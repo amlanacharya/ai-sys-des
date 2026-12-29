@@ -3270,7 +3270,7 @@ The LLM has a small part here: reading competitor pages and explaining price cha
 Three ways to improve a model's answers. Each one repairs a different kind of failure.
 metrics: Knows today's terms / House style / Cost to change / Proof
 learn: Tell missing facts from bad habits>2; Start with the prompt>3; Keep changing facts outside>4; Know what tuning is good at>5; Change one thing at a time>6
-legend: req=claim, data=text, res=letter, job=training, ctl=score
+legend: req=claim, data=text, res=letter, job=training, ctl=score, bad=wrong letter
 nodes:
 claim 0,0 laptop - claim | A customer reports a burst pipe. The insurer owes them a decision letter.
 prompt 1,1 orange doc Prompt~rules, examples | Everything the model sees for this one letter.
@@ -3350,7 +3350,7 @@ flows: data:terms>prompt req:claim>prompt>model@0.5 job:old>tune>model@0.5 res:m
 The answer is wrong. Find out whether the search or the writing failed, then repair that half.
 metrics: Page found / Claims supported / Checked on / When it fails
 learn: Split the problem in two>2; Measure the search alone>3; Check each claim>4; Repair the chunks>5; Test each change>6
-legend: req=question, data=pages, res=answer, ctl=scores, job=new chunks
+legend: req=question, data=pages, res=answer, ctl=scores, job=new chunks, bad=wrong answer
 nodes:
 tech 0,0 phone - technician | Stands in front of a washing machine and needs the right page now.
 qs 0,2 cyl - 60 questions | Real questions, each with the page that answers it.
@@ -3509,7 +3509,7 @@ flows: ctl:plan>router req:user>router>pre@0.4 data:pre>dec@1.9 req:dec>ea@2.6 r
 A model can only do what its tools allow. Design them for a reader who has nothing but the description.
 metrics: Tools offered / Tokens per result / Bad calls / Works in
 learn: Build a tool for a task>2; Write a description that works>3; Check shape, then meaning>4; Return useful errors>5; Share tools over MCP>6
-legend: req=call, data=member data, res=result, ctl=error, bad=refused
+legend: req=call, data=member data, res=result, ctl=error
 nodes:
 user 0,0 phone - member | Wants to move a class from Tuesday to Thursday.
 model 1,1 orange brain Assistant~LLM | Reads the tool list, chooses one and fills in the arguments.
@@ -3518,22 +3518,22 @@ tool 3,1 green tool Tools~4 tasks | move_booking, find_class, my_bookings, ask_s
 srv 3,1 green server MCP server~same tools | The same four tools, offered in a standard way.
 api 4,2 blue server Gym system~38 endpoints | The old system behind everything, with 9,000 members.
 other 4,0 laptop - staff app | Another program that needs the same tools.
-edges: user<>model model<>tool:-1 model>check check>tool tool<>api tool>model/B:2- check>srv srv<>api srv>model/B other>srv
+edges: user<>model model<>api:-1 model>check check>tool tool<>api tool>model/B:2- check>srv srv<>api srv>model/B other>srv
 == The brief | Problem | It asked for every member, then gave up
 A gym gives its assistant all 38 endpoints of the booking system. Asked to move one class, it calls `list_members`, receives 9,000 rows, and loses track of the question.
 Nothing is broken. The endpoints were made for programmers, who know what to call and can throw away what they do not need.
 * Key idea: a model reads every word that a tool returns, and pays for it.
 assume: The gym and its numbers are made up.
-add: user model tool api
-pos: tool=2,2 api=3,3
-flows: req:user>model>tool>api data:api>tool>model@3 data:api>tool>model@3.2 data:api>tool>model@3.4
+add: user model api
+pos: api=2,2
+flows: req:user>model>api data:api>model@2 data:api>model@2.2 data:api>model@2.4 data:api>model@2.6
 set: 0=38! 1=180,000! 2=many! 3=one app
 == One task | Concept | A tool is a job, not an endpoint
 Ask what people want done: find a class, move a booking, see my bookings, reach a person. That is **four tools**. Each may call several endpoints behind the scenes.
 Return what the next decision needs: class, day, free places. Leave out internal codes, and give long lists page by page.
 * Good to know: `move_booking` can cancel and book in one transaction. With two separate tools, the model may stop halfway.
 ~ 38 endpoints became 4 tools
-add: check
+add: check tool
 chips: tool=4 tools
 flows: req:user>model>check>tool>api data:api>tool@4.6 res:tool>model@5.6
 set: 0=4+ 1=300+
@@ -3646,7 +3646,7 @@ It allows known hotels only, never lets a passport number into an email, and ask
 add: gate boss
 chips: gate=unknown address
 flows: bad:web>agent bad:agent>gate@1.4 ctl:gate>boss@2.4 ctl:boss>gate@3.2
-set: 2=known places+ 3=ask, and wait
+set: 2=known places+ 3=be stopped+
 see: walls-2=Deny, ask or allow
 == Quarantine | Technique | The one who reads the page holds no tools
 Split the agent. A **reader** opens the page and fills in a form: name, price, free rooms. It has no tools and no private data, so an order in the page finds nobody who could carry it out.
@@ -3669,7 +3669,7 @@ flows: req:user>agent bad:web>read@0.4 data:read>agent@1.8 req:agent>gate>out@2.
 All servers are green, and the answer was wrong. Record enough to explain it, and notice the next one.
 metrics: Can explain it / Bad answers seen by / Traces kept / Becomes a test
 learn: Read one answer as a tree>2; Record what you need to replay>3; Measure quality in production>4; Keep the right traces>5; Turn failures into tests>6
-legend: req=question, data=spans, res=score, ctl=alert, job=new test
+legend: req=question, data=spans, res=score, job=new test, bad=wrong answer
 nodes:
 user 0,0 phone - passenger | Asks whether a delayed ticket can be refunded.
 app 1,1 orange code Chat app~adds trace ID | Runs the steps and gives all of them the same ID.

@@ -19,7 +19,7 @@ const loadContent = () => vm.runInNewContext(`${contentScript()}\n;({ LESSONS, L
 const repeats = xs => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
 const labNames = () => [...contentScript().matchAll(/^  (\w+): \{ title:/gm)].map(m => m[1]);
 const textOf = l => JSON.stringify([l.sub, l.nodes, l.steps, l.quiz]);
-const longest = q => q.o.every((o, i) => i === q.a || o.length < q.o[q.a].length);
+const longest = q => q.a >= 0 && q.o.every((o, i) => i === q.a || o.length < q.o[q.a].length);
 
 const RULES = {
   labs: ({ LESSONS, LABS }) => {
@@ -38,6 +38,7 @@ const RULES = {
     ...(l.refs || l.steps.some(s => s.src || s.own) ? [`${l.id}: has a source field. Move it to the reference list`] : []),
     ...l.steps.flatMap(s => s.p.filter(p => /^\w+: ?\S+( \||$)|^(ref|own|src|source): /i.test(p)).map(p => `${l.id}: "${p.slice(0, 40)}" is not a line type and would show as text`))
   ]),
+  format: () => ['more', 'basics'].flatMap(id => readBlock(id).split('\n').filter(x => x.startsWith('== ') && x.split(' | ').length !== 3).map(x => `"${x.slice(0, 50)}" needs exactly: == Short name | Tag | Headline`)),
   references: ({ LESSONS, REFS }) => {
     const items = REFS.flatMap(g => g.items), ids = LESSONS.map(l => l.id);
     return [
@@ -121,7 +122,7 @@ const progress = async browser => {
   await open(`memory-${steps}`); await page.locator('#again').click();
   expect(await page.locator('.qz button[disabled]').count() === 0, '"Try again" should clear the answers');
   await open('home'); await page.locator('[data-home=refs]').last().click();
-  expect(await page.locator('#home h1').innerText() === 'References', 'the References tab did not open');
+  expect(await page.waitForFunction(() => document.querySelector('#home h1')?.textContent === 'References', null, { timeout: 5000 }).catch(() => false), 'the References tab did not open');
   await context.close();
   return problems;
 };
