@@ -206,8 +206,10 @@ const progress = async browser => {
   const other = await context.newPage(), answer = async (p, id) => { await p.goto(`${PAGE_URL}#${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`); await p.locator('.qz button').first().click(); };
   await other.goto(PAGE_URL); await answer(page, 'plan'); await answer(other, 'execute');
   expect(await other.evaluate(() => { const a = JSON.parse(localStorage.getItem('aisys-quiz')).answers; return a.plan && a.execute; }), 'a second open tab overwrote answers');
-  await open('home'); await page.locator('[data-home=refs]').last().click();
-  expect(await page.waitForFunction(() => document.querySelector('#home h1')?.textContent === 'References', null, { timeout: 5000 }).catch(() => false), 'the References tab did not open');
+  await open('home'); await page.locator('.foot a[href="#references"]').click();
+  expect(await page.waitForFunction(() => document.querySelector('#home h1')?.textContent === 'References', null, { timeout: 5000 }).catch(() => false), 'the References link in the footer did not open the list');
+  await page.locator('[data-home=basics]').click();
+  expect(await page.waitForFunction(() => document.querySelector('[data-home=basics][aria-pressed=true]') && document.querySelector('.cards'), null, { timeout: 5000 }).catch(() => false), 'a track button did not lead back from the references');
   await context.close();
   return problems;
 };

@@ -1,6 +1,6 @@
 # 0002 A reference names its lessons, lessons name no references
 
-- Date: 2026-12-29 · Status: accepted
+- Date: 2026-12-29 · Status: accepted. The tab was replaced by a footer link, see 0005
 
 ## Context
 Sources were written inside lessons in three formats, and 18 of 77 lessons had links. The owner wants none in lessons and one tab, last.

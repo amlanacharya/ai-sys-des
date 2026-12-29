@@ -100,7 +100,9 @@ code{background:var(--lilac);border-radius:5px;padding:1px 5px;overflow-wrap:any
 .cards a,#home .cont{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;text-decoration:none;line-height:1.4}
 .cards a:hover{border-color:var(--ink)}.cards i{grid-row:span 2;width:44px;height:44px;border-radius:12px;border:1.5px solid #23201c;color:#23201c;display:grid;place-items:center}
 .cards b{align-self:end}.cards span{font-size:13px;color:var(--soft)}.cards .done{background:var(--leafsoft)}
-#home .refs{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));list-style:none;padding:0;margin:0}.refs li{border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:var(--card)}.refs a{color:inherit;display:inline-flex;align-items:center;min-height:32px;overflow-wrap:anywhere}.refs span{display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px}.refs span a{color:var(--soft)}
+.refs{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.refs details+details{border-top:1px solid var(--line)}.refs summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer;font-weight:700}.refs summary::-webkit-details-marker{display:none}.refs summary .ic{transition:transform .15s}.refs [open] summary .ic{transform:rotate(90deg)}.refs [open] summary{background:var(--leafsoft)}.refs summary em{margin-left:auto;font-style:normal;font-weight:400;color:var(--soft)}
+.refs ul{list-style:none;margin:0;padding:0}.refs li{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 20px;padding:4px 12px;border-top:1px solid var(--line);font-size:14px;line-height:1.45}.refs a{color:inherit;overflow-wrap:anywhere;padding:3px 0;display:inline-block}.refs span{display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px}.refs span a{color:var(--soft)}
+#home .foot{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}.foot a{min-height:44px;display:inline-flex;align-items:center}.refs .fine{margin:0;padding:10px 12px;border-top:1px solid var(--line)}.refs .fine a{display:inline;padding:0}
 .paths{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start}.path{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;line-height:1.4}.path.on{border-color:var(--ink)}#home .path h3{margin:0;font-size:16px}.path p,.path small{font-size:13px;color:var(--soft)}
 .path .meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.path .meter i{display:block;height:100%;background:var(--good)}.path .btn{color:inherit;text-decoration:none;background:var(--leaf);padding:8px 14px;justify-content:start}.path summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700}.path summary::-webkit-details-marker{display:none}.path summary .ic{transition:transform .15s}.path [open] summary .ic{transform:rotate(90deg)}
 .path li a{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 12px;align-items:center;min-height:52px;padding:6px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line)}.path li i{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}.path li small{display:block}.path .half i{border-color:var(--ink)}.path .half small{color:var(--warn);font-weight:700}.path .ok i{background:var(--leafsoft);border-color:var(--good);color:var(--good)}.path .ok small{color:var(--good);font-weight:700}
@@ -6535,7 +6537,8 @@ const parseFlow = f => { const [, kind, path, at] = f.match(/^(\w+):([\w>]+)(?:@
 <script id="app">
 {
 const $ = id => document.getElementById(id);
-const refsHtml = () => REFS.map(g => `<div><h2>${esc(g.topic)}</h2><ul class="refs">${g.items.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><span>${r.ids.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join('')}</span></li>`).join('')}</ul></div>`).join('') + `<div><h2>Credits</h2><p class="fine">The format is inspired by <a href="https://designed-to-scale.vercel.app/" target="_blank" rel="noopener">Designed to Scale</a> by Dilum Sanjaya. Many AI design lessons answer <a href="https://github.com/amitshekhariitbhu/ai-engineering-interview-questions" target="_blank" rel="noopener">interview questions collected by Amit Shekhar</a>. Drawings, labs and text are new.</p></div>`;
+const refsHtml = () => `<div class="refs">${REFS.map(g => `<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${esc(g.topic)}<em>${g.items.length}</em></summary><ul>${g.items.map(r => `<li><div><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></div><span>${r.ids.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join('')}</span></li>`).join('')}</ul></details>`).join('')}<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Credits</summary><p class="fine">The format is inspired by <a href="https://designed-to-scale.vercel.app/" target="_blank" rel="noopener">Designed to Scale</a> by Dilum Sanjaya. Many AI design lessons answer <a href="https://github.com/amitshekhariitbhu/ai-engineering-interview-questions" target="_blank" rel="noopener">interview questions collected by Amit Shekhar</a>. Drawings, labs and text are new.</p></details></div>`;
+const footHtml = () => `<footer class="foot fine"><a href="#references">References (${REFS.flatMap(g => g.items).length})</a></footer>`;
 const stored = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 const GROUPS = t => [...new Set(LESSONS.filter(l => l.track === t).map(l => l.group))];
@@ -6689,7 +6692,7 @@ const filterNav = () => { const q = $('find').value.trim().toLowerCase(); $('nav
 const drawNav = () => {
   const row = (l, i) => `<a href="#${l.id}-1" ${i === li ? 'aria-current="page"' : ''}><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><span>${l.name}</span><em>${count(l.id)}/${l.steps.length}</em></a>`;
   const old = $('find')?.value || '';
-  $('nav').innerHTML = `<div class="opts" role="group" aria-label="Track">${TRACKS.map(([k, t]) => `<button data-track="${k}" aria-pressed="${k === track}">${t}<small>${LESSONS.filter(l => l.track === k).length}</small></button>`).join('')}<button data-home="refs">References</button></div><input type="text" id="find" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off">${GROUPS(track).map(g => { const ls = LESSONS.map((l, i) => [l, i]).filter(([l]) => l.group === g); return `<details ${(L().track === track ? g === L().group : g === GROUPS(track)[0]) ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>${g}</span><em>${ls.length}</em></summary>${ls.map(([l, i]) => row(l, i)).join('')}</details>`; }).join('')}`;
+  $('nav').innerHTML = `<div class="opts" role="group" aria-label="Track">${TRACKS.map(([k, t]) => `<button data-track="${k}" aria-pressed="${k === track}">${t}<small>${LESSONS.filter(l => l.track === k).length}</small></button>`).join('')}</div><input type="text" id="find" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off">${GROUPS(track).map(g => { const ls = LESSONS.map((l, i) => [l, i]).filter(([l]) => l.group === g); return `<details ${(L().track === track ? g === L().group : g === GROUPS(track)[0]) ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>${g}</span><em>${ls.length}</em></summary>${ls.map(([l, i]) => row(l, i)).join('')}</details>`; }).join('')}`;
   $('find').value = old; if (old) filterNav();
   $('prog').textContent = `Step ${si + 1}/${L().steps.length}`;
 };
@@ -6744,17 +6747,16 @@ const lessonsHtml = () => {
 const drawHome = () => {
   clearInterval(tick); flows = []; document.body.classList.add('athome'); $('nav').classList.remove('open');
   $('prog').textContent = `${LESSONS.filter(isDone).length} of ${LESSONS.length} done`;
-  const on = onRefs() ? 'refs' : track, tab = (k, t, n) => `<button class="btn" data-home="${k}" aria-pressed="${k === on}">${t} (${n})</button>`;
-  const page = onRefs() ? { top: '<h1>References</h1><p>The papers, standards and docs behind the lessons. Under each one are the lessons it supports.</p>', list: refsHtml() } : lessonsHtml();
-  $('home').innerHTML = `${page.top}<div class="tracks" role="group" aria-label="Track">${TRACKS.map(([k, t]) => tab(k, t, LESSONS.filter(l => l.track === k).length)).join('')}${tab('refs', 'References', REFS.flatMap(g => g.items).length)}</div>${page.list}`;
+  const tab = (k, t, n) => `<button class="btn" data-home="${k}" aria-pressed="${!onRefs() && k === track}">${t} (${n})</button>`;
+  const page = onRefs() ? { top: '<h1 tabindex="-1">References</h1><p>The papers, standards and docs behind the lessons. Under each one are the lessons it supports.</p>', list: refsHtml() } : lessonsHtml();
+  $('home').innerHTML = `${page.top}<div class="tracks" role="group" aria-label="Track">${TRACKS.map(([k, t]) => tab(k, t, LESSONS.filter(l => l.track === k).length)).join('')}</div>${page.list}${onRefs() ? '' : footHtml()}`;
 };
 const openTab = k => {
-  if (k !== 'refs') track = k;
-  const hash = k === 'refs' ? '#references' : '#home';
-  if (location.hash !== hash) location.hash = hash; else drawHome();
+  track = k;
+  if (location.hash !== '#home') location.hash = '#home'; else drawHome();
 };
 const show = move => {
-  const p = read(); if (!p) { drawHome(); if (move) { scrollTo(0, 0); $('home').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } return; }
+  const p = read(); if (!p) { drawHome(); if (move) { scrollTo(0, 0); $('home').querySelector(onRefs() ? 'h1' : '[aria-pressed=true]').focus({ preventScroll: true }); } return; }
   const from = document.body.classList.contains('athome'), fresh = from || p[0] !== li || !nodes.size;
   document.body.classList.remove('athome'); portrait = svg.clientWidth < 560; [li, si] = p;
   last = `${L().id}-${si + 1}`; try { localStorage.setItem('aisys-last', last); } catch {}
