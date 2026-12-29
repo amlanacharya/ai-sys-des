@@ -5,10 +5,15 @@ An interactive course on system design, with an AI track and a Basics track. One
 ## Check a change
 
 ```
-node check.js             content rules, needs only Node
-node check.js --browser   also opens every step at two widths, needs Playwright
-node check.js --save      records the addresses of new lessons
+node check.js                  content rules, needs Node and Git
+node check.js --browser        also tests the rules and opens every step at two widths, needs Playwright
+node check.js --save           records the addresses of new lessons
+node --test check.test.js      only the rule tests
 ```
+
+Each run writes `verification_report.json` and `verification_summary.md` to `.artifacts/verification/`, which Git ignores.
+The check compares `addresses.json` with `origin/main`. If it cannot find that, run `git fetch origin main`.
+A new rule needs a case in `check.test.js` that breaks it and one that passes.
 
 ## What is in index.html
 

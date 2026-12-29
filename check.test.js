@@ -1,0 +1,79 @@
+// Each rule in check.js is shown one page that breaks it and one that passes.
+// Run: node --test check.test.js
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const { RULES, load, watch } = require('./check.js');
+
+const PAGE = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const SAVED = JSON.parse(fs.readFileSync(path.join(__dirname, 'addresses.json'), 'utf8'));
+
+const swap = (from, to) => html => {
+  const next = html.replace(from, to);
+  assert.notStrictEqual(next, html, `the test page no longer contains ${from}`);
+  return next;
+};
+const inLessons = change => html => { const i = html.indexOf('id="more">'); return html.slice(0, i) + change(html.slice(i)); };
+const problems = (rule, change = x => x, extra = {}) => RULES[rule]({ ...load(change(PAGE)), saved: SAVED, main: SAVED, ...extra });
+
+const inContent = code => swap('<script id="content">\n', `<script id="content">\n${code}\n`);
+const note = text => inLessons(swap(/^\* ([^:\n]+): .*$/m, (_, label) => `* ${label}: ${text}`));
+const lab = parts => swap(/^const PATHS = /m, `Object.assign(LABS, {\n  probe: { title: 'Probe', init: { n: 1 }, ui: [], out: s => String(s.n), ${parts} }\n});\nconst PATHS = `);
+const without = id => Object.fromEntries(Object.entries(SAVED).filter(([k]) => k !== id));
+const someId = Object.keys(SAVED)[0];
+
+const breaks = (rule, name, change, message, extra) => test(`${rule} rejects ${name}`, () => {
+  const found = problems(rule, change, extra);
+  assert.ok(found.some(p => message.test(p)), `expected ${message}, got: ${found.join('; ') || 'no problem'}`);
+});
+const allows = (rule, name, change, extra) => test(`${rule} allows ${name}`, () => assert.deepStrictEqual([...problems(rule, change, extra)], []));
+
+for (const rule of Object.keys(RULES)) allows(rule, 'the current page');
+
+breaks('page', 'document in a function nobody calls', inContent('const sneaky = () => document.title;'), /"document\.t".*app script/);
+breaks('page', 'document passed on', inContent('const sneaky = () => String(document);'), /content script uses/);
+breaks('page', 'localStorage', inContent("const sneaky = () => localStorage.getItem('x');"), /localStorage/);
+breaks('page', 'a timer', inContent('const sneaky = f => setTimeout(f, 10);'), /setTimeout/);
+allows('page', 'the same words in text', inContent("const sample = ['Read the document. Then close the window.', 'the document', 'chat history'];"));
+test('load rejects a content script that uses the page at once', () => assert.throws(() => load(inContent('document.title = 1;')(PAGE)), /document is not defined/));
+
+breaks('labs', 'two labs with one name', html => { const [a, b] = [...html.matchAll(/^  (\w+): \{ title:/gm)].map(m => m[1]); return swap(`  ${b}: { title:`, `  ${a}: { title:`)(html); }, /defined twice/);
+breaks('labs', 'a lab that fails at the end of a slider', lab("ui: [range('n', 'N', 0, 5, 1)], out: s => String(s.n === 5 ? NaN : 1)"), /"probe" fails: shows undefined, NaN or Infinity with \{"n":5\}/);
+breaks('labs', 'a lab that fails for one choice', lab("ui: [seg('n', 'N', [['a', 'A'], ['b', 'B']])], out: s => (s.n === 'b' ? null.x : 'ok')"), /"probe" fails: .*"n":"b"/);
+breaks('labs', 'a lab that fails after pressing a button', lab('acts: { go: s => ({ n: s.n - 1 }) }, out: s => String(1 / s.n)'), /"probe" fails: .*"n":0/);
+test('labs allows a lab that works in every state', () => {
+  const found = problems('labs', lab("ui: [range('n', 'N', 0, 5, 1)], acts: { go: s => ({ n: s.n + 1 }) }"));
+  assert.deepStrictEqual([...found], ['lab "probe" is never used. Delete it']);
+});
+
+breaks('sources', 'a link', note('See https://arxiv.org/abs/1706.03762'), /names a source/);
+breaks('sources', 'a title from the reference list', note('Read lost in the middle before you start.'), /names the source "Lost in the Middle"/);
+breaks('sources', 'the part of a title after the colon', note('See Effective harnesses for long-running agents.'), /names the source "Effective harnesses for long-running agents"/);
+allows('sources', 'a short technique name that is also a title', note('This loop is called ReAct, and Tree of Thoughts extends it.'));
+
+test('sources names a listed title once', () => assert.strictEqual(problems('sources', note('Read Lost in the Middle.')).length, 1));
+
+breaks('format', 'an unknown tag', inLessons(swap('| Problem |', '| Puzzle |')), /unknown tag "Puzzle"/);
+breaks('diagram', 'an edge to an unknown node', inLessons(swap('edges: ', 'edges: nobody>nowhere ')), /unknown node/);
+breaks('references', 'a link without https', swap('| https://', '| http://'), /needs an https link/);
+breaks('links', 'a "see" line to a missing step', inLessons(swap(/^see: (\w+)-\d+/m, 'see: $1-99')), /missing or itself/);
+
+breaks('addresses', 'a lost lesson', x => x, /gone: had 3 steps, now 0/, { saved: { ...SAVED, gone: 3 }, main: SAVED });
+breaks('addresses', 'an id removed by hand from addresses.json', x => x, new RegExp(`addresses.json: ${someId} has`), { saved: without(someId) });
+breaks('addresses', 'a step count lowered by hand', x => x, new RegExp(`addresses.json: ${someId} has`), { saved: { ...SAVED, [someId]: 1 } });
+breaks('addresses', 'a missing origin/main', x => x, /git fetch origin main/, { main: null });
+allows('addresses', 'a lesson that is new since origin/main', x => x, { main: without(someId) });
+
+breaks('quizzes', 'an answer far longer than the others', inLessons(swap(/^(\?\? .*?\| )\*([^|]+?) \|/m, (_, a, b) => `${a}*${b} ${'and more detail '.repeat(9)}|`)), /gives the answer away/);
+breaks('quizzes', 'a question with no right answer', inLessons(swap(/^(\?\? .*?\| )\*/m, '$1')), /one marked with \*/);
+breaks('size', 'a page over the limit', html => html + require('crypto').randomBytes(300 * 1024).toString('base64'), /KB gzipped/);
+
+test('the browser check reports page and console errors, and ignores blocked web requests', async () => {
+  const browser = await require('playwright').chromium.launch(), page = await browser.newPage(), found = [];
+  try {
+    watch(page, found, () => 'here');
+    await page.route(/^https?:/, r => r.abort());
+    await page.setContent('<script>console.log("fine")</script><img src="https://example.com/x.png">');
+    assert.deepStrictEqual(found, []);
+    await page.setContent('<script>console.error("bad"); throw Error("worse")</script>');
+    assert.deepStrictEqual(found.sort(), ['here: console error: bad', 'here: worse']);
+  } finally { await browser.close(); }
+});

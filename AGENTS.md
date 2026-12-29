@@ -3,17 +3,21 @@ One static page that teaches system design. No build step.
 
 ## Commands
 - Check every change: `node check.js`
-- Before a push: `node check.js --browser`
+- Before a merge: `node check.js --browser`. It also runs the rule tests
+- Reports: `.artifacts/verification/verification_summary.md`
 
 ## Hard rules
-- Lessons contain no sources. References go in the reference list. Checked by `check.js`.
-- Never rename a lesson id or remove a step: readers have links and progress. Checked by `check.js` against `addresses.json`.
-- The `content` script never touches the page. Checked by `check.js`, which runs it in Node.
-- Two labs never share a name. Checked by `check.js`.
+- Lessons contain no sources. References go in the reference list. Partly checked by `check.js`: it finds links and listed titles of four words or more.
+- Never rename a lesson id or remove a step: readers have links and progress. Checked by `check.js` against `addresses.json`, which may not lose anything that is on `origin/main`.
+- The `content` script never touches the page. Checked by `check.js`, also inside functions.
+- Two labs never share a name, and a lab works at both ends of each slider and for every choice. Checked by `check.js`.
+- The page logs no console errors. Checked by `check.js --browser`.
 - Wrong quiz options are as specific as the right one. Partly checked by `check.js`.
 
 ## Look here
 - Lesson, lab and reference formats: README.md
 - Terms: GLOSSARY.md
 - Decisions: docs/adr/
+- Repeated mistakes: docs/PATTERN_BUFFER.md
+- A new rule in `check.js` needs a case in `check.test.js` that breaks it
 - Specs and tickets: .scratch/

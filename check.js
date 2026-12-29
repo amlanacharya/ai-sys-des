@@ -1,47 +1,83 @@
 #!/usr/bin/env node
 // node check.js            check the content
-// node check.js --browser  also open every step in Chromium (needs Playwright)
+// node check.js --browser  also test the rules and open every step in Chromium (needs Playwright)
 // node check.js --save     record the addresses of new lessons
-const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib');
+const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { spawnSync, execFile } = require('child_process');
 
 const at = name => path.join(__dirname, name);
-const html = fs.readFileSync(at('index.html'), 'utf8');
-const MAX_GZIP = 300 * 1024, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]];
+const MAX_GZIP = 300 * 1024, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
 
-const readBlock = id => {
-  const m = html.match(new RegExp(`<script type="text/plain" id="${id}">([\\s\\S]*?)</script>`));
-  if (!m) throw Error(`index.html has no text block "${id}"`);
-  return m[1];
+const load = html => {
+  const readBlock = id => {
+    const m = html.match(new RegExp(`<script type="text/plain" id="${id}">([\\s\\S]*?)</script>`));
+    if (!m) throw Error(`index.html has no text block "${id}"`);
+    return m[1];
+  };
+  const script = html.match(/<script id="content">\n([\s\S]*?)<\/script>/)?.[1];
+  if (!script) throw Error('index.html has no script "content"');
+  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow }';
+  return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock }), html, script, readBlock };
 };
-const contentScript = () => html.match(/<script id="content">\n([\s\S]*?)<\/script>/)[1];
-const loadContent = () => vm.runInNewContext(`${contentScript()}\n;({ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow })`, { readBlock });
+const addressesOnDisk = () => JSON.parse(fs.readFileSync(at('addresses.json'), 'utf8'));
+const addressesOnMain = () => {
+  const r = spawnSync('git', ['show', 'origin/main:addresses.json'], { cwd: __dirname, encoding: 'utf8' });
+  return r.status === 0 ? JSON.parse(r.stdout) : null;
+};
 
 const repeats = xs => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
-const labNames = () => [...contentScript().matchAll(/^  (\w+): \{ title:/gm)].map(m => m[1]);
+const labNames = script => [...script.matchAll(/^  (\w+): \{ title:/gm)].map(m => m[1]);
 const textOf = l => JSON.stringify([l.sub, l.nodes, l.steps, l.quiz]);
 const TAGS = ['Problem', 'Concept', 'Technique', 'Solution', 'Numbers', 'Trade-off', 'Failure', 'Recap'];
 const reads = f => { try { return f(); } catch { return null; } };
 const fails = f => { try { f(); } catch (e) { return e.message; } };
 const longest = q => q.a >= 0 && q.o.every((o, i) => i === q.a || o.length < q.o[q.a].length);
 
+// Uses of the page, written so that words like "document" in lesson text do not match.
+const PAGE = /(?<![\w.'"-])(?:(?:document|window|globalThis|navigator|location|history)(?:\??\.\w|\[)|(?:localStorage|sessionStorage)\b|(?:alert|fetch|matchMedia|getComputedStyle|addEventListener|requestAnimationFrame|setTimeout|setInterval)\(|(?<=[=(,:?]\s*)(?:document|window|globalThis)\s*[;,)])/g;
+
+// Titles of four words or more. Shorter ones, such as "ReAct", are often the technique a lesson teaches.
+const longTitles = REFS => REFS.flatMap(g => g.items).flatMap(r => { const t = r.title.replace(/\s*\(\d{4}\)$/, ''); return [...new Set([t, ...t.split(': ')])]; }).filter(t => t.split(/\s+/).length >= 4);
+
+// The first state, both ends of each slider, every choice, and a few presses of each button.
+const labStates = l => {
+  const after = (f, times) => Array.from({ length: times }).reduce(all => [...all, f(all.at(-1))], [{ ...l.init }]).slice(1);
+  const choices = c => ({ range: () => [c.min, c.max], seg: () => c.opts.map(o => o[0]), toggle: () => [true, false], text: () => [''] })[c.type]?.() || [];
+  return [{ ...l.init }, ...l.ui.flatMap(c => choices(c).map(v => ({ ...l.init, [c.k]: v }))), ...Object.values(l.acts || {}).flatMap(f => after(f, 5)), ...(l.tick ? after(l.tick, 20) : [])];
+};
+const labFault = l => {
+  let last = l.init;
+  return fails(() => labStates(l).forEach(s => { last = s; if (/undefined|NaN|Infinity/.test(l.out({ ...s }))) throw Error('shows undefined, NaN or Infinity'); }))?.concat(` with ${JSON.stringify(last).slice(0, 120)}`);
+};
+
 const RULES = {
-  labs: ({ LESSONS, LABS }) => {
-    const defined = labNames(), used = LESSONS.flatMap(l => l.steps.slice(0, -1).map(s => s.lab).filter(Boolean));
+  page: ({ script, html }) => {
+    const start = html.indexOf(script);
+    return [...script.matchAll(PAGE)].map(m => `index.html:${html.slice(0, start + m.index).split('\n').length} the content script uses "${m[0]}". Move it to the app script`);
+  },
+  labs: ({ LESSONS, LABS, script }) => {
+    const defined = labNames(script), used = LESSONS.flatMap(l => l.steps.slice(0, -1).map(s => s.lab).filter(Boolean));
     return [
       ...repeats(defined).map(n => `lab "${n}" is defined twice, so the later one wins. Rename one`),
       ...Object.keys(LABS).filter(n => !defined.includes(n)).map(n => `lab "${n}" is not written as "  ${n}: { title:", so repeats cannot be seen`),
       ...used.filter(n => !LABS[n]).map(n => `lab "${n}" is used but not defined`),
       ...repeats(used).map(n => `lab "${n}" is used on two steps and would share its state`),
-      ...Object.entries(LABS).map(([n, l]) => [n, fails(() => { if (/undefined|NaN/.test(l.out({ ...l.init }))) throw Error('shows undefined or NaN'); })]).filter(x => x[1]).map(([n, e]) => `lab "${n}" fails in its first state: ${e}`),
+      ...Object.entries(LABS).map(([n, l]) => [n, labFault(l)]).filter(x => x[1]).map(([n, e]) => `lab "${n}" fails: ${e}`),
       ...defined.filter(n => !used.includes(n)).map(n => `lab "${n}" is never used. Delete it`)
     ];
   },
-  sources: ({ LESSONS }) => LESSONS.flatMap(l => [
-    ...(/cheat sheet/i.test(textOf(l)) ? [`${l.id}: mentions the cheat sheet. Remove it`] : []),
-    ...(/https?:\/\/(?!\w*\.?example)[\w-]+\.\w|\bet al\b|\bRFC \d+|\barXiv\b/i.test(textOf(l)) ? [`${l.id}: names a source. Move it to the reference list`] : []),
-    ...(l.refs || l.steps.some(s => s.src || s.own) ? [`${l.id}: has a source field. Move it to the reference list`] : [])
-  ]),
-  format: ({ LESSONS }) => [
+  sources: ({ LESSONS, REFS }) => {
+    const titles = longTitles(REFS).map(t => [t, JSON.stringify(t).slice(1, -1).toLowerCase()]);
+    return LESSONS.flatMap(l => {
+      const text = textOf(l), low = text.toLowerCase();
+      return [
+        ...(low.includes('cheat sheet') ? [`${l.id}: mentions the cheat sheet. Remove it`] : []),
+        ...(/https?:\/\/(?!\w*\.?example)[\w-]+\.\w|\bet al\b|\bRFC \d+|\barXiv\b/i.test(text) ? [`${l.id}: names a source. Move it to the reference list`] : []),
+        ...titles.filter(([, t]) => low.includes(t)).map(([t]) => `${l.id}: names the source "${t}". Keep it in the reference list only`),
+        ...(l.refs || l.steps.some(s => s.src || s.own) ? [`${l.id}: has a source field. Move it to the reference list`] : [])
+      ];
+    });
+  },
+  format: ({ LESSONS, readBlock }) => [
     ...['more', 'basics'].flatMap(id => readBlock(id).split('\n').filter(x => x.startsWith('== ') && x.split(' | ').length !== 3).map(x => `"${x.slice(0, 50)}" needs exactly: == Short name | Tag | Headline`)),
     ...LESSONS.flatMap(l => l.steps.flatMap(s => s.p.filter(p => /^\w+: ?\S+( \||$)|^(ref|own|src|source): /i.test(p)).map(p => `${l.id}: "${p.slice(0, 40)}" is not a line type and would show as text`))),
     ...LESSONS.flatMap(l => l.steps.flatMap((s, i) => [!s.note && 'needs a "* Label: text" note', !TAGS.includes(s.tag) && `has the unknown tag "${s.tag}"`].filter(Boolean).map(t => `${l.id}-${i + 1} ${t}`)))
@@ -81,9 +117,10 @@ const RULES = {
       ...LESSONS.filter(l => /\blesson \d/i.test(textOf(l))).map(l => `${l.id}: refers to a lesson by number, which changes with the order. Use its name`)
     ];
   },
-  addresses: ({ LESSONS }) => {
-    const now = Object.fromEntries(LESSONS.map(l => [l.id, l.steps.length])), old = JSON.parse(fs.readFileSync(at('addresses.json')));
+  addresses: ({ LESSONS, saved: old, main }) => {
+    const now = Object.fromEntries(LESSONS.map(l => [l.id, l.steps.length]));
     return [
+      ...(main ? Object.keys(main).filter(id => !(old[id] >= main[id])).map(id => `addresses.json: ${id} has ${main[id]} steps on origin/main, now ${old[id] || 0}. Restore it, readers have links to it`) : ['cannot read addresses.json on origin/main. Run "git fetch origin main"']),
       ...repeats(LESSONS.map(l => l.id)).map(id => `lesson id "${id}" is used twice`),
       ...LESSONS.filter(l => !/^[a-z]+$/.test(l.id)).map(l => `lesson id "${l.id}" must be lowercase letters only`),
       ...Object.keys(old).filter(id => !(now[id] >= old[id])).map(id => `${id}: had ${old[id]} steps, now ${now[id] || 0}. Links to them would break`),
@@ -99,15 +136,26 @@ const RULES = {
       ...(share > MAX_LONGEST ? [`the right option is the longest in ${Math.round(share * 100)}% of questions, limit ${MAX_LONGEST * 100}%`] : [])
     ];
   },
-  size: () => { const n = zlib.gzipSync(html).length; return n > MAX_GZIP ? [`index.html is ${Math.round(n / 1024)} KB gzipped, limit ${MAX_GZIP / 1024}. See docs/adr/0001`] : []; }
+  size: ({ html }) => { const n = zlib.gzipSync(html).length; return n > MAX_GZIP ? [`index.html is ${Math.round(n / 1024)} KB gzipped, limit ${MAX_GZIP / 1024}. See docs/adr/0001`] : []; }
 };
+
+const watch = (page, problems, where) => {
+  page.on('pageerror', e => problems.push(`${where()}: ${e.message}`));
+  // Web requests are blocked during the check, so their load errors are expected.
+  page.on('console', m => { if (m.type() === 'error' && !/^https?:/.test(m.location().url)) problems.push(`${where()}: console error: ${m.text()}`); });
+};
+
+const PAGE_URL = `file://${at('index.html')}`;
+const blockWeb = page => page.route(/^https?:/, r => r.abort());
+// Leaves the page first, because a new hash alone does not reload it.
+const opener = page => async hash => { await page.goto('about:blank'); await page.goto(`${PAGE_URL}#${hash}`); };
 
 const walk = async (browser, [width, height]) => {
   const page = await browser.newPage({ viewport: { width, height } }), problems = [];
   let where = 'start';
-  page.on('pageerror', e => problems.push(`${width}px ${where}: ${e.message}`));
-  await page.route(/^https?:/, r => r.abort());
-  await page.goto('file://' + at('index.html'));
+  watch(page, problems, () => `${width}px ${where}`);
+  await blockWeb(page);
+  await page.goto(PAGE_URL);
   const hashes = await page.evaluate(() => ['home', 'references', ...LESSONS.flatMap(l => l.steps.map((_, i) => `${l.id}-${i + 1}`))]);
   for (where of hashes) {
     const bad = await page.evaluate(async h => {
@@ -124,10 +172,12 @@ const walk = async (browser, [width, height]) => {
 
 const progress = async browser => {
   const context = await browser.newContext(), page = await context.newPage(), problems = [];
+  context.on('page', p => watch(p, problems, () => 'progress'));
+  watch(page, problems, () => 'progress');
   const expect = (ok, text) => ok || problems.push(`progress: ${text}`);
-  const open = async hash => { await page.goto('about:blank'); await page.goto(`file://${at('index.html')}#${hash}`); };
+  const open = opener(page);
   const card = id => page.locator(`.cards a[href="#${id}-1"]`).innerText();
-  await page.route(/^https?:/, r => r.abort());
+  await blockWeb(page);
   await open('home');
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('aisys-done', JSON.stringify({ rag: LESSONS.find(l => l.id === 'rag').steps.map((_, i) => i) })); });
   await open('home');
@@ -149,8 +199,8 @@ const progress = async browser => {
   expect(await page.locator('.qz button[disabled]').count() === 0, '"Try again" should clear the answers');
   await open('home');
   expect((await card('memory')).includes('Done'), 'a finished lesson lost its mark after "Try again"');
-  const other = await context.newPage(), answer = async (p, id) => { await p.goto(`file://${at('index.html')}#${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`); await p.locator('.qz button').first().click(); };
-  await other.goto(`file://${at('index.html')}`); await answer(page, 'plan'); await answer(other, 'execute');
+  const other = await context.newPage(), answer = async (p, id) => { await p.goto(`${PAGE_URL}#${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`); await p.locator('.qz button').first().click(); };
+  await other.goto(PAGE_URL); await answer(page, 'plan'); await answer(other, 'execute');
   expect(await other.evaluate(() => { const a = JSON.parse(localStorage.getItem('aisys-quiz')).answers; return a.plan && a.execute; }), 'a second open tab overwrote answers');
   await open('home'); await page.locator('[data-home=refs]').last().click();
   expect(await page.waitForFunction(() => document.querySelector('#home h1')?.textContent === 'References', null, { timeout: 5000 }).catch(() => false), 'the References tab did not open');
@@ -160,10 +210,11 @@ const progress = async browser => {
 
 const paths = async browser => {
   const page = await browser.newPage({ viewport: { width: 390, height: 860 } }), problems = [];
+  watch(page, problems, () => 'paths');
   const expect = (ok, text) => ok || problems.push(`paths: ${text}`);
-  const open = async hash => { await page.goto('about:blank'); await page.goto(`file://${at('index.html')}#${hash}`); };
+  const open = opener(page);
   const text = selector => page.locator(selector).allInnerTexts().then(t => t[0] || '');
-  await page.route(/^https?:/, r => r.abort());
+  await blockWeb(page);
   await open('home');
   const all = await page.evaluate(() => PATHS.map(p => ({ name: p.name, ids: p.ids, steps: p.ids.map(id => lessonOf(id).steps.length) })));
   for (const { name, ids, steps } of all) {
@@ -198,17 +249,47 @@ const inBrowser = async () => {
   try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser), paths(browser)])).flat(); } finally { await browser.close(); }
 };
 
-const main = async () => {
-  const flags = process.argv.slice(2), content = loadContent(), { LESSONS } = content;
-  if (flags.includes('--save')) {
-    const old = JSON.parse(fs.readFileSync(at('addresses.json')));
-    LESSONS.forEach(l => { old[l.id] = Math.max(old[l.id] || 0, l.steps.length); });
-    fs.writeFileSync(at('addresses.json'), JSON.stringify(old, null, 2) + '\n');
-  }
-  const problems = Object.entries(RULES).flatMap(([name, rule]) => rule(content).map(p => `${name}: ${p}`));
-  if (flags.includes('--browser')) problems.push(...await inBrowser());
-  problems.forEach(p => console.log(p));
-  console.log(`${problems.length ? 'FAIL' : 'PASS'}: ${LESSONS.length} lessons, ${LESSONS.reduce((a, l) => a + l.steps.length, 0)} steps, ${problems.length} problems`);
-  process.exitCode = problems.length ? 1 : 0;
+const testRules = async () => {
+  const args = ['--test', '--test-reporter=tap', at('check.test.js')];
+  const r = await new Promise(done => execFile(process.execPath, args, (error, stdout, stderr) => done({ ok: !error, stdout, stderr })));
+  const failed = [...r.stdout.matchAll(/^\s*not ok \d+ - (.*)$/gm)].map(m => `check.test.js: "${m[1]}" failed. Run "node --test check.test.js"`);
+  return r.ok ? [] : failed.length ? failed : [`check.test.js did not run: ${(r.stderr || r.stdout).trim().slice(0, 200)}`];
 };
-main().catch(e => { console.log(`FAIL: ${e.message}`); process.exitCode = 1; });
+
+const run = async (name, f) => {
+  const problems = await Promise.resolve().then(f).catch(e => [`stopped: ${e.message}`]);
+  return { name, status: problems.length ? 'FAIL' : 'PASS', problems };
+};
+const report = (profile, checks) => {
+  const status = checks.every(c => c.status === 'PASS') ? 'PASS' : 'FAIL', finished = new Date().toISOString();
+  const lines = checks.flatMap(c => [`- ${c.status} ${c.name}`, ...c.problems.map(p => `  - ${p}`)]);
+  fs.mkdirSync(at(OUT), { recursive: true });
+  fs.writeFileSync(at(`${OUT}/verification_report.json`), JSON.stringify({ status, profile, finished, checks }, null, 2) + '\n');
+  fs.writeFileSync(at(`${OUT}/verification_summary.md`), `# Verification: ${status}\n\nProfile: ${profile}. Finished: ${finished}\n\n${lines.join('\n')}\n`);
+  return status;
+};
+
+const save = ({ LESSONS }) => {
+  const old = addressesOnDisk();
+  LESSONS.forEach(l => { old[l.id] = Math.max(old[l.id] || 0, l.steps.length); });
+  fs.writeFileSync(at('addresses.json'), JSON.stringify(old, null, 2) + '\n');
+};
+
+const main = async () => {
+  const flags = process.argv.slice(2), full = flags.includes('--browser');
+  let content;
+  const checks = [await run('load', () => { content = load(fs.readFileSync(at('index.html'), 'utf8')); return []; })];
+  if (content) {
+    if (flags.includes('--save')) save(content);
+    checks.push(await run('addresses file', () => { Object.assign(content, { saved: addressesOnDisk(), main: addressesOnMain() }); return []; }));
+    for (const [name, rule] of Object.entries(RULES)) checks.push(await run(name, () => rule(content)));
+  }
+  if (full) checks.push(...await Promise.all([run('rule tests', testRules), run('browser', inBrowser)]));
+  const status = report(full ? 'full' : 'fast', checks), problems = checks.flatMap(c => c.problems.map(p => `${c.name}: ${p}`));
+  problems.forEach(p => console.log(p));
+  console.log(`${status}: ${content ? `${content.LESSONS.length} lessons, ${content.LESSONS.reduce((a, l) => a + l.steps.length, 0)} steps, ` : ''}${problems.length} problems`);
+  process.exitCode = status === 'PASS' ? 0 : 1;
+};
+
+module.exports = { RULES, load, watch };
+if (require.main === module) main();
