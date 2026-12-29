@@ -33,7 +33,7 @@ A suggested order of **Lessons** for one kind of reader. It can cross **Groups**
 _Avoid_: Track, roadmap, playlist
 
 **Reference**:
-A paper, standard, post or documentation page that supports one or more **Lessons**. It appears only in the References tab.
+A paper, standard, post or documentation page that supports one or more **Lessons**. It appears only in the reference list, which a small link in the page footer opens.
 A source is where a claim came from; written inside a **Lesson** it is a mistake.
 _Avoid_: Citation, resource
 

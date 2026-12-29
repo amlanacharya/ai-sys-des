@@ -103,7 +103,7 @@ Start it with `  name: { title:` as above, so that the check can find repeated n
 
 ## Add a reference
 
-Lessons contain no sources. A sentence may report a finding when the finding is the lesson, but its title and link go here. Each reference is one line under a `# Topic` in the `references` block, with the ids of the lessons it supports:
+The list opens from a small link in the footer of the home page. Lessons contain no sources. A sentence may report a finding when the finding is the lesson, but its title and link go here. Each reference is one line under a `# Topic` in the `references` block, with the ids of the lessons it supports:
 
 ```
 Title (year) | https://link | lesson otherlesson
