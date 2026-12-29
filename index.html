@@ -68,7 +68,7 @@ main{max-width:1500px;margin:auto;padding:14px 16px 100px;display:grid;gap:14px;
 </div></header>
 <main>
 <style>
-#nav{font-size:14px}#nav h2{font-size:15px;margin-bottom:8px}
+#nav{font-size:14px}
 #nav a{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;border:1.5px solid transparent;border-radius:10px;color:inherit;text-decoration:none;line-height:1.3}
 #nav a span{flex:1}#nav a em{font-style:normal;color:var(--soft);font-size:13px}#nav a[aria-current]{background:var(--leaf);border-color:var(--ink);font-weight:700}#nav a[aria-current] em{color:inherit}
 #nav a>i{width:32px;height:32px;border-radius:9px;border:1.5px solid #23201c;color:#23201c;display:grid;place-items:center;flex:none}
@@ -2114,7 +2114,7 @@ set: 0=memory! 1=- 2=- 3=found by users!
 == Datasets | Solution | Same examples, pinned versions
 Build a **golden set** of a few hundred examples written by experts. Add samples of real traffic with personal data removed, generated edge cases and attacks.
 Pin the dataset, prompt, model and judge. Otherwise two scores cannot be compared.
-* Good to know: keep a held-out split that nobody tunes on, or you will simply learn the test.
+* Good to know: keep a held-out split that nobody tunes on, or you will learn the test.
 + Versioned datasets
 + Runner with cached outputs
 add: data
@@ -4250,7 +4250,7 @@ flows: job:w>pl>tab job:pl>root@1 job:root>mid@1.9 job:mid>leaf@2.8
 set: 3=1 + one per index!
 == Plan | Failure | The index exists, and nobody uses it
 Ask the database what it plans to do with **EXPLAIN**. Common surprises: a function around the column, a pattern that starts with a wildcard, or a filter that matches half of the table.
-In the last case, the scan really is faster.
+In the last case, the scan is faster.
 * Good to know: test with realistic data. On a tiny table, the planner always prefers a scan.
 + EXPLAIN before and after
 chips: pl=EXPLAIN
@@ -4857,7 +4857,7 @@ gw2 3,1 orange gate Gateway 2~same limits | A second gateway that must count tog
 edges: g<>gw s<>gw gw<>r gw>api gw2>api gw2<>r
 == The brief | Problem | One customer's loop is everyone's outage
 A customer writes a script with a bug. It calls your API a thousand times a second. All other customers get errors.
-No attack, no bad intent. You simply had no limit.
+No attack, no bad intent. You had no limit.
 * Key idea: capacity is shared. Without limits, the loudest client gets it all.
 assume: The API is illustrative.
 add: g s gw
@@ -6000,7 +6000,6 @@ const LABS = {
 };
 
 
-// Labs for lessons 6 to 35. Same rules as labs.js: pure functions, state in, HTML out.
 const verdict = (ok, good, bad) => say(ok ? good : bad, ok ? 'good' : 'bad');
 const plot = (body, h = 170) => `<svg class="plot" viewBox="0 0 320 ${h}" role="img" aria-label="Chart">${body}</svg>`;
 const poly = (pts, cls) => `<polyline class="${cls}" points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>`;
@@ -6090,7 +6089,7 @@ Object.assign(LABS, {
     out: s => { const p = s.g ? Math.max(45, Math.min(66, s.p)) : s.p, rev = x => x * (1000 - 5 * x), X = v => 10 + v * 1.5, Y = v => 150 - v / 50000 * 130, pts = Array.from({ length: 41 }, (_, i) => [X(i * 5), Y(rev(i * 5))]); return plot(`${s.g ? `<rect class="bandf" x="${X(45)}" y="10" width="${X(66) - X(45)}" height="140"/>` : ''}<line class="ax" x1="10" x2="310" y1="150" y2="150"/>${poly(pts, 'ln')}<circle class="dot" cx="${X(p)}" cy="${Y(rev(p))}" r="7"/><text x="160" y="166">price</text>`) + figs([['Price charged', num(p), p === s.p ? 'g' : 'y'], ['Units sold', num(1000 - 5 * p)], ['Revenue', num(rev(p)), 'l']]) + say(p !== s.p ? `Held at ${p}. Floor 45, and at most 10% above yesterday's 60.` : s.p === 100 ? 'This is the peak.' : s.g ? 'Inside the limits.' : 'No limits. The model could charge anything.', p !== s.p ? 'warn' : ''); } }
 });
 
-// Labs for the basics track. Same rules: pure functions, state in, HTML out.
+// Labs for the Basics track.
 
 const lbRun = ({ pol, slow }) => {
   const speed = [2, slow ? .5 : 2, 2], q = [0, 0, 0], got = [0, 0, 0]; let wait = 0;
@@ -6171,7 +6170,6 @@ Object.assign(LABS, {
     out: s => (s.log.length ? rows(s.log) : say('Tap "Pay" twice, as an impatient buyer would.')) + figs([['Charged', num(s.charged * 500), s.charged > 1 ? 'bad' : s.charged ? 'g' : ''], ['Taps', s.n]]) + (s.n > 1 ? verdict(s.charged === 1, 'Tapped more than once, charged once.', 'She pays more than once and calls her bank.') : '') }
 });
 
-// Reads the short lesson format in more1.txt and more2.txt into the shape that LESSONS uses.
 const MOVES = { plan: ['acting', 'wait'], acting: ['check'], check: ['acting', 'plan', 'pr', 'wait'], pr: [], wait: [] };
 const STATE_NAMES = { plan: 'Investigate', acting: 'Fix', check: 'Verify', pr: 'Propose', wait: 'Ask a person' };
 const LOOP_START = { at: 'plan', errors: 4, same: 0, plans: 1, msg: '14:05, checkout errors at 4%. Pick the next move.', tone: '' };
@@ -6288,6 +6286,7 @@ Object.assign(LABS, {
     out: s => { const n = s.chats * s.pct / 100, hit = n * s.bad / 100; return figs([['Judged each day', num(n)], ['Bad ones in the sample', num(hit, hit < 10 ? 1 : 0), hit >= 100 ? 'g' : 'bad'], ['Cost a day', '$' + num(n * .004, n * .004 < 10 ? 2 : 0), 'o']]) + verdict(hit >= 100, 'Enough to see a change from one day to the next.', 'Too few for one day. Chance alone moves this number. Compare whole weeks.'); } }
 });
 
+// Reads the lesson text blocks into the shape that LESSONS uses.
 const COMMON = { req: 'request', res: 'answer', data: 'data', ctl: 'control', tool: 'tool call', job: 'batch job', alt: 'fallback' };
 const pairs = (s, sep) => Object.fromEntries((s || '').split(sep).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const mark = v => { const t = v.trim(), c = t.slice(-1); return c === '+' ? [t.slice(0, -1), 'good'] : c === '!' ? [t.slice(0, -1), 'bad'] : t; };
@@ -6349,7 +6348,7 @@ const ICON = {
 // Which nodes and edges exist at a step.
 const words = s => s ? s.split(' ') : [];
 const shown = (L, n) => L.steps.slice(0, n + 1).reduce((a, s) => [...new Set([...a.filter(x => !words(s.drop).includes(x)), ...words(s.add)])], []);
-const parseEdge = e => { const [, a, dir, b, bend, r, f, t] = e.match(/^(\w+)(<>|>)(\w+)(?:\/([AB]))?(:(\d*)-(\d*))?$/); return { a, b, both: dir === "<>", bend, from: +f || 1, to: +t || 99 }; };
+const parseEdge = e => { const [, a, dir, b, bend, f, t] = e.match(/^(\w+)(<>|>)(\w+)(?:\/([AB]))?(?::(\d*)-(\d*))?$/); return { a, b, both: dir === "<>", bend, from: +f || 1, to: +t || 99 }; };
 const edgesAt = (L, n) => { const v = shown(L, n); return L.edges.map(parseEdge).filter(e => v.includes(e.a) && v.includes(e.b) && n + 1 >= e.from && n + 1 <= e.to); };
 const parseFlow = f => { const [, kind, path, at] = f.match(/^(\w+):([\w>]+)(?:@([\d.]+))?$/); return { kind, path: path.split('>'), at: +at || 0 }; };
 </script>
@@ -6411,7 +6410,7 @@ const art = {
   block: n => { const f = FILL[n.c], rack = n.rack ? [14, 28].map(d => `<path d="M${-W} ${d - Z}L0 ${H + d - Z}L${W} ${d - Z}" fill="none" stroke="#23201c" stroke-opacity=".28" stroke-width="1.5"/>`).join('') : ''; return `<clipPath id="hx"><path d="${HEX}"/></clipPath><path d="M0 ${-H + 6}L${W + 12} 7L0 ${H + 14}L${-W - 12} 7Z" fill="#000" opacity=".08" stroke="#000" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#hx)"><path d="M${-W} ${-Z}L0 ${H - Z}V${H + 2}L${-W - 2} 2Z" fill="${f[1]}"/><path d="M${W} ${-Z}L0 ${H - Z}V${H + 2}L${W + 2} 2Z" fill="${f[2]}"/><path d="M0 ${-Z - H - 2}L${W + 2} ${-Z}L0 ${H - Z}L${-W - 2} ${-Z}Z" fill="${f[0]}"/>${rack}</g><path class="hull" d="${HEX}" fill="none" stroke="#23201c" stroke-width="2.2"/><path class="gi" transform="translate(-11 -70) scale(.92)" d="${ICON[n.i]}"/><text y="-22" ${n.t.length > 10 ? `textLength="104" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(n.t)}</text>${n.s ? `<text class="s" y="-5" ${n.s.length > 12 ? `textLength="104" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(n.s)}</text>` : ''}`; },
   cyl: n => { const r = n.big ? 50 : 40, e = r * .42, z = n.big ? 64 : 50; return `<ellipse cy="8" rx="${r + 9}" ry="${e + 7}" fill="#000" opacity=".1"/><path class="hull" d="M${-r} ${-z}V0A${r} ${e} 0 0 0 ${r} 0V${-z}" fill="${FILL.lilac[1]}" stroke="#23201c" stroke-width="2.2"/><path d="M${r * .35} ${e - z}V${e - 2}A${r} ${e} 0 0 0 ${r - 1} 0V${-z}Z" fill="${FILL.lilac[2]}" opacity=".7"/><path d="M${-r} ${-z * .52}A${r} ${e} 0 0 0 ${r} ${-z * .52}" fill="none" stroke="#23201c" stroke-opacity=".4" stroke-width="1.6"/><ellipse cy="${-z}" rx="${r}" ry="${e}" fill="${FILL.lilac[0]}" stroke="#23201c" stroke-width="2.2"/>${pill(n.t, e + 20)}`; },
   phone: n => slab(52, 30, 12, GREY) + `<g transform="translate(-14 -86) skewY(-26)"><rect x="-5" y="6" width="38" height="76" rx="7" fill="#57504a" stroke="#23201c" stroke-width="2"/><rect width="36" height="76" rx="6" fill="#fffaf2" stroke="#23201c" stroke-width="2"/><path d="M6 16h18M6 24h12" stroke="#cfc4b4" stroke-width="5" stroke-linecap="round"/><path d="M14 38h16M10 47h20" stroke="#c9b7ea" stroke-width="5" stroke-linecap="round"/><path d="M6 61h16" stroke="#a9d290" stroke-width="5" stroke-linecap="round"/></g>` + pill(n.t, 48),
-  laptop: n => slab(56, 32, 10, GREY) + `<path d="M-34 -14L-4 -31L34 -10L4 8Z" fill="#cfc4b4" stroke="#23201c" stroke-width="2" stroke-linejoin="round"/><path d="M-22 -14L-4 -24L20 -11L2 -1Z" fill="#8f8577"/><path d="M-34 -14V-54L-4 -71V-31Z" fill="#57504a" stroke="#23201c" stroke-width="2" stroke-linejoin="round" transform="translate(0 0)"/><path d="M-30 -20V-51L-8 -63.500V-32.500Z" fill="#fffaf2"/><path d="M-26 -42L-13 -49.500M-26 -34L-17 -39" stroke="#c9b7ea" stroke-width="4" stroke-linecap="round"/>` + pill(n.t, 50),
+  laptop: n => slab(56, 32, 10, GREY) + `<path d="M-34 -14L-4 -31L34 -10L4 8Z" fill="#cfc4b4" stroke="#23201c" stroke-width="2" stroke-linejoin="round"/><path d="M-22 -14L-4 -24L20 -11L2 -1Z" fill="#8f8577"/><path d="M-34 -14V-54L-4 -71V-31Z" fill="#57504a" stroke="#23201c" stroke-width="2" stroke-linejoin="round"/><path d="M-30 -20V-51L-8 -63.500V-32.500Z" fill="#fffaf2"/><path d="M-26 -42L-13 -49.500M-26 -34L-17 -39" stroke="#c9b7ea" stroke-width="4" stroke-linecap="round"/>` + pill(n.t, 50),
   docs: n => slab(54, 31, 10, GREY) + [0, 1, 2, 3].map(i => `<path d="M-32 ${-14 - i * 9}L2 ${-33 - i * 9}L34 ${-15 - i * 9}L0 ${4 - i * 9}Z" fill="${i % 2 ? '#e6dcf6' : '#fffaf2'}" stroke="#23201c" stroke-width="1.8" stroke-linejoin="round"/>`).join('') + `<path d="M-14 -44L6 -55M-6 -39L14 -50" stroke="#a88be0" stroke-width="3" stroke-linecap="round"/>` + pill(n.t, 50)
 };
 
@@ -6514,7 +6513,7 @@ const drawNav = () => {
   $('find').value = old; if (old) filterNav();
   $('prog').textContent = `Step ${si + 1}/${L().steps.length}`;
 };
-const beside = d => { const p = peers(li), k = p.indexOf(li) + d; return d > 0 ? p[k % p.length] : p[k]; };
+const lessonAfter = () => { const p = peers(li); return LESSONS[p[(p.indexOf(li) + 1) % p.length]]; };
 const next = () => si < L().steps.length - 1 ? [li, si + 1] : null;
 const back = () => si ? [li, si - 1] : null;
 const go = p => { location.hash = !p ? 'home' : `${LESSONS[p[0]].id}-${p[1] + 1}`; };
@@ -6523,7 +6522,7 @@ const nextLabel = () => si < L().steps.length - 1 ? `Next: ${L().steps[si + 1].n
 const toQuiz = () => { const q = [...$('lab').querySelectorAll('.qz')].find(x => !x.querySelector(':disabled')); q.scrollIntoView({ block: 'center' }); q.querySelector('button').focus({ preventScroll: true }); };
 const drawQuiz = () => { $('lab').innerHTML = quizHtml(); $('next').querySelector('span').textContent = nextLabel(); };
 const nextLessonHtml = () => {
-  const p = pathOf(L()), l = p ? nextInPath(p, L().id) : LESSONS[beside(1)];
+  const p = pathOf(L()), l = p ? nextInPath(p, L().id) : lessonAfter();
   return l ? `<p><a class="see" href="${p ? resumeAt(l) : `#${l.id}-1`}">Next ${p ? `in ${p.name}` : 'lesson'}: ${l.name}</a></p>` : '';
 };
 const draw = (fresh, move) => {
@@ -6539,7 +6538,7 @@ const draw = (fresh, move) => {
   if (fresh) track = l.track;
   drawNav(); drawNodes(fresh); drawEdges(); fit(); sig = ''; drawLab(); setFlows(); beat();
   const on = $('rail').querySelector('.on'); $('rail').scrollLeft = on.offsetLeft - $('rail').clientWidth / 2 + 42;
-  if (move) { $('side').scrollTop = 0; if (innerWidth < 1100) scrollTo({ top: fresh ? 0 : $('stage').getBoundingClientRect().top + scrollY - 70, behavior: 'auto' }); }
+  if (move) { $('side').scrollTop = 0; if (innerWidth < 1100) scrollTo({ top: fresh ? 0 : $('stage').getBoundingClientRect().top + scrollY - 70 }); }
 };
 const read = () => { const m = location.hash.match(/^#([a-z]+)-(\d+)$/), i = m ? LESSONS.findIndex(l => l.id === m[1]) : -1; return i < 0 ? null : [i, Math.max(0, Math.min(LESSONS[i].steps.length - 1, m[2] - 1))]; };
 let last = null; try { last = localStorage.getItem('aisys-last'); } catch {}

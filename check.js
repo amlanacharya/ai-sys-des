@@ -145,12 +145,17 @@ const watch = (page, problems, where) => {
   page.on('console', m => { if (m.type() === 'error' && !/^https?:/.test(m.location().url)) problems.push(`${where()}: console error: ${m.text()}`); });
 };
 
+const PAGE_URL = `file://${at('index.html')}`;
+const blockWeb = page => page.route(/^https?:/, r => r.abort());
+// Leaves the page first, because a new hash alone does not reload it.
+const opener = page => async hash => { await page.goto('about:blank'); await page.goto(`${PAGE_URL}#${hash}`); };
+
 const walk = async (browser, [width, height]) => {
   const page = await browser.newPage({ viewport: { width, height } }), problems = [];
   let where = 'start';
   watch(page, problems, () => `${width}px ${where}`);
-  await page.route(/^https?:/, r => r.abort());
-  await page.goto('file://' + at('index.html'));
+  await blockWeb(page);
+  await page.goto(PAGE_URL);
   const hashes = await page.evaluate(() => ['home', 'references', ...LESSONS.flatMap(l => l.steps.map((_, i) => `${l.id}-${i + 1}`))]);
   for (where of hashes) {
     const bad = await page.evaluate(async h => {
@@ -170,9 +175,9 @@ const progress = async browser => {
   context.on('page', p => watch(p, problems, () => 'progress'));
   watch(page, problems, () => 'progress');
   const expect = (ok, text) => ok || problems.push(`progress: ${text}`);
-  const open = async hash => { await page.goto('about:blank'); await page.goto(`file://${at('index.html')}#${hash}`); };
+  const open = opener(page);
   const card = id => page.locator(`.cards a[href="#${id}-1"]`).innerText();
-  await page.route(/^https?:/, r => r.abort());
+  await blockWeb(page);
   await open('home');
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('aisys-done', JSON.stringify({ rag: LESSONS.find(l => l.id === 'rag').steps.map((_, i) => i) })); });
   await open('home');
@@ -194,8 +199,8 @@ const progress = async browser => {
   expect(await page.locator('.qz button[disabled]').count() === 0, '"Try again" should clear the answers');
   await open('home');
   expect((await card('memory')).includes('Done'), 'a finished lesson lost its mark after "Try again"');
-  const other = await context.newPage(), answer = async (p, id) => { await p.goto(`file://${at('index.html')}#${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`); await p.locator('.qz button').first().click(); };
-  await other.goto(`file://${at('index.html')}`); await answer(page, 'plan'); await answer(other, 'execute');
+  const other = await context.newPage(), answer = async (p, id) => { await p.goto(`${PAGE_URL}#${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`); await p.locator('.qz button').first().click(); };
+  await other.goto(PAGE_URL); await answer(page, 'plan'); await answer(other, 'execute');
   expect(await other.evaluate(() => { const a = JSON.parse(localStorage.getItem('aisys-quiz')).answers; return a.plan && a.execute; }), 'a second open tab overwrote answers');
   await open('home'); await page.locator('[data-home=refs]').last().click();
   expect(await page.waitForFunction(() => document.querySelector('#home h1')?.textContent === 'References', null, { timeout: 5000 }).catch(() => false), 'the References tab did not open');
@@ -207,9 +212,9 @@ const paths = async browser => {
   const page = await browser.newPage({ viewport: { width: 390, height: 860 } }), problems = [];
   watch(page, problems, () => 'paths');
   const expect = (ok, text) => ok || problems.push(`paths: ${text}`);
-  const open = async hash => { await page.goto('about:blank'); await page.goto(`file://${at('index.html')}#${hash}`); };
+  const open = opener(page);
   const text = selector => page.locator(selector).allInnerTexts().then(t => t[0] || '');
-  await page.route(/^https?:/, r => r.abort());
+  await blockWeb(page);
   await open('home');
   const all = await page.evaluate(() => PATHS.map(p => ({ name: p.name, ids: p.ids, steps: p.ids.map(id => lessonOf(id).steps.length) })));
   for (const { name, ids, steps } of all) {
