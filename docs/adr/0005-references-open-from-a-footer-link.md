@@ -6,7 +6,7 @@
 The References tab sat beside the two tracks and filled about 11 screens on a desktop and 27 on a phone. The owner meant references as a footnote.
 
 ## Decision
-A small link in the footer of the home page opens the reference list at `#references`. The list folds by topic. Credits are in the same footer. Lessons still hold no sources, see 0002.
+A small link in the footer of the home page opens the reference list at `#references`. The list folds by topic. Credits are the last fold of the list. Lessons still hold no sources, see 0002.
 
 ## Rejected options
 - Footnotes under each lesson, or numbered marks in the text. Both put sources back into lessons.
