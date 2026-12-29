@@ -1,0 +1,45 @@
+# AI systems course
+
+An interactive course that teaches how systems are designed, one short lesson at a time.
+
+## Language
+
+**Track**:
+One of the two halves of the course: AI systems or Basics.
+_Avoid_: Course, section
+
+**Group**:
+A named set of **Lessons** on one theme inside a **Track**.
+_Avoid_: Category, module
+
+**Lesson**:
+One topic taught in 5 to 10 **Steps**, ending in a **Quiz**. It stands alone.
+_Avoid_: Design, page, chapter
+
+**Step**:
+One idea with a headline, a short text and a state of the diagram. Its address never changes.
+_Avoid_: Slide, screen
+
+**Lab**:
+Something the reader changes to see an effect. It belongs to a **Step**.
+_Avoid_: Demo, widget, simulator
+
+**Quiz**:
+The questions on the last **Step**. All options look equally likely to someone who skipped the **Lesson**.
+_Avoid_: Test, exam
+
+**Path**:
+A suggested order of **Lessons** for one kind of reader. It can cross **Groups**.
+_Avoid_: Track, roadmap, playlist
+
+**Reference**:
+A paper, standard, post or documentation page that supports one or more **Lessons**. It appears only in the References tab.
+_Avoid_: Source, citation, resource
+
+**Assumption**:
+A number or example in a **Lesson** that was chosen for illustration and not measured.
+_Avoid_: Own note
+
+**Finished**:
+Every **Step** seen and every **Quiz** question answered. A wrong answer counts.
+_Avoid_: Passed, complete
