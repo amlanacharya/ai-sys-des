@@ -22,7 +22,7 @@ A new rule needs a case in `check.test.js` that breaks it and one that passes.
 | `<script id="more">` | Lessons of the AI track, as text |
 | `<script id="basics">` | Lessons of the Basics track, as text |
 | `<script id="references">` | All references |
-| `<script id="content">` | The five oldest lessons, the labs, the parser, reading paths, icons and colors. Never touches the page |
+| `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |
 | `<script id="app">` | Drawing, addresses, progress |
 
 ## Add a lesson
@@ -78,11 +78,10 @@ Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag
 - `flows` are `kind:a>b>c@delay`. Each hop needs an edge that is visible in the step.
 - `set` is `figure=value`, counted from 0. It stays until a later step changes it. End with `+` for good or `!` for bad.
 - `lab` attaches a lab from `LABS`. Each lab belongs to one step, never the last one, which shows the quiz.
+- `flowsBy` names a lab whose `flows` move the dots, in place of the step's own `flows`. Required when the step's lab has `flows`.
 - `see` links to a related lesson and step. One per step. Every lesson needs at least one.
 
 **Quiz.** The questions follow the last step. At least two, three options each, `*` before the right one. Make the wrong ones as specific and as long as the right one.
-
-The five oldest lessons are objects in `content`. They use the same fields, with the figures of each step in `m`. Write new lessons as text.
 
 ## Add a lab
 

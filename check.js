@@ -62,7 +62,11 @@ const RULES = {
       ...used.filter(n => !LABS[n]).map(n => `lab "${n}" is used but not defined`),
       ...repeats(used).map(n => `lab "${n}" is used on two steps and would share its state`),
       ...Object.entries(LABS).map(([n, l]) => [n, labFault(l)]).filter(x => x[1]).map(([n, e]) => `lab "${n}" fails: ${e}`),
-      ...defined.filter(n => !used.includes(n)).map(n => `lab "${n}" is never used. Delete it`)
+      ...defined.filter(n => !used.includes(n)).map(n => `lab "${n}" is never used. Delete it`),
+      ...LESSONS.flatMap(l => l.steps.flatMap((s, i) => [
+        LABS[s.lab]?.flows && !s.flowsBy && `lab "${s.lab}" moves the dots, but the step does not say so. Add "flowsBy: ${s.lab}"`,
+        s.flowsBy && !LABS[s.flowsBy]?.flows && `"flowsBy: ${s.flowsBy}" names a lab that is missing or has no flows`
+      ].filter(Boolean).map(t => `${l.id}-${i + 1} ${t}`)))
     ];
   },
   sources: ({ LESSONS, REFS }) => {
