@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI systems, step by step</title>
-<meta name="claude:search" content="An interactive course on AI system design. 71 lessons in two tracks. The AI track covers LLM serving, RAG, memory, agents, voice, search, media, evaluation, moderation, document AI, code systems, agent internals, harness engineering and domain systems. The basics track covers load balancing, caching, databases, queues, reliability and classic designs. The reader steps through animated isometric diagrams, moves sliders in small labs and answers quick checks. Warm paper look with pastel blocks and monospace type. Also: system design interview prep, architecture explainer.">
+<meta name="claude:search" content="An interactive course on AI system design. 77 lessons in two tracks. The AI track covers LLM serving, RAG, memory, agents, voice, search, media, evaluation, moderation, document AI, code systems, engineering fundamentals, agent internals, harness engineering and domain systems. The basics track covers load balancing, caching, databases, queues, reliability and classic designs. The reader steps through animated isometric diagrams, moves sliders in small labs and answers quick checks. Warm paper look with pastel blocks and monospace type. Also: system design interview prep, architecture explainer.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f1e8dc,#1b1917);--card:light-dark(#faf5ec,#262320);--stage:light-dark(#f8f0e4,#211e1b);--ink:light-dark(#23201c,#f2eadf);--soft:light-dark(#665d52,#b9ad9e);--line:light-dark(#d9ccba,#453f38);--grid:light-dark(#e6d9c6,#332e29);--edge:light-dark(#23201c,#d9cdbd);--hard:light-dark(#23201c,#000);--chip:light-dark(#fffaf2,#312d29);--leaf:light-dark(#cfe5b6,#4b6b35);--leafsoft:light-dark(#e6f0d9,#2c3a23);--lilac:light-dark(#e6ddf4,#3a3149);--good:light-dark(#2f7d32,#93d08a);--bad:light-dark(#b3261e,#ff9d92);--warn:light-dark(#8a5a00,#f0c46a);--badbg:light-dark(#f8dcd8,#4a2823);--warnbg:light-dark(#f9e8c6,#46371b);--o:#f3b07a;--g:#a9d290;--l:#c9b7ea;--y:#f3cf78;--b:#a9c7ef;--n:#cfc4b4}
@@ -424,6 +424,394 @@ The engine runs the graph, agents exchange typed results on a board, state survi
 * One line: keep shared state outside the prompts, and enforce limits in the tools.
 flows: req:job>eng>a1 req:eng>a2@1 data:a1>board>critic@2 ctl:eng>state@2.4 data:board>gate@3.6 alt:gate>act@4.6
 ?? A payment step timed out, so the engine retries it. What prevents paying twice? | A longer timeout | Saving state more often | *An idempotency key on the payment | The first call may have worked even though the reply was lost. The key lets the payment system recognise the repeat.
+
+@problem | Start with the problem | flag | orange | AI engineering fundamentals
+A solar installer takes three days to send a quote. Before choosing any technology, find out why.
+metrics: Outcome / Judgment steps / Exact steps / Added when
+learn: Name the outcome>2; Map the work as done today>3; Split judgment from rules>4; Add complexity on evidence>5
+legend: req=request, data=information, ctl=decision, res=quote
+ref: Anthropic: Building effective agents | https://www.anthropic.com/engineering/building-effective-agents
+nodes:
+cust 0,0 laptop - customer | "What would panels on my roof cost?"
+sales 1,1 orange users Sales~today | Reads the email, checks the roof, finds prices and writes the quote by hand.
+survey 2,0 blue image Site survey~photos | Roof area, pitch and shade. Needs a trained eye.
+price 2,2 green card Prices~exact | Panel and labour rates. One right answer.
+assist 3,1 yellow chip Assistant~drafts | Reads the request and drafts the quote.
+ok 4,0 green flag Approval~a person | Nothing reaches a customer without it.
+quote 5,1 docs - quote | The deliverable, in the approved template.
+edges: cust>sales sales>survey sales>price sales>assist survey>assist price>assist assist>ok ok>quote
+== The pull | Problem | "We need a multi-agent system" | Anthropic
+The first proposal is three agents, a vector database and a router. Nobody has asked why quotes take three days.
+Anthropic's advice: find the **simplest solution** and add complexity only when needed.
+* Key idea: every technology solves a particular problem. Name yours first.
+add: cust sales
+flows: req:cust>sales
+set: 0=not named! 1=unknown! 2=unknown! 3=fashion!
+== Outcome | Solution | Say what "better" means | Anthropic
+"Quotes out within one day, with no pricing errors." Now every idea can be tested against it.
+* Good to know: if you cannot say how you would measure it, you cannot tell if the build worked.
++ A measurable outcome
+chips: sales=target: 1 day
+flows: req:cust>sales res:sales>cust@1.5
+set: 0=1 day+
+== Today's work | Technique | Follow one quote by hand | Anthropic
+Sales waits two days for survey photos. Writing the quote takes twenty minutes.
+The bottleneck is **collecting information**, not writing.
+* Good to know: an upload form for roof photos may remove more delay than any model.
++ Survey and price list as inputs
+add: survey price
+flows: data:sales>survey data:sales>price@0.6
+== Judgment or rule | Trade-off | Some steps must be exact | Anthropic
+Reading a vague email and judging shade take **judgment**. Multiplying rates by quantity does not.
+> def quote(panels, hours):
+>     return (panels * RATE["panel"]
+>           + hours * RATE["labour"])
+* Good to know: a model should not do the arithmetic, and should not decide who may approve a discount.
++ Code for prices, a model for language
+add: assist
+flows: req:sales>assist data:survey>assist@0.8 data:price>assist@1
+set: 1=model helps+ 2=code+
+lab: need
+== Evidence | Numbers | Add a layer when something measured fails | Anthropic
+Start with organised files and a person approving. Add an integration, retrieval or orchestration when a **measured limit** asks for it.
+* Good to know: this is not a ladder you must climb. Many teams stop early, correctly.
++ Human approval before sending
+add: ok quote
+flows: req:assist>ok res:ok>quote@1.2
+set: 3=evidence+
+== Recap | Recap | Outcome, work, then tools | Anthropic
+Name the outcome, follow the work, separate judgment from rules, and build the minimum that delivers.
+* One line: the best architecture is the smallest one that meets the need.
+flows: req:cust>sales>assist data:survey>assist@0.6 data:price>assist@0.9 req:assist>ok@2 res:ok>quote@3
+?? Quotes are slow because survey photos arrive late. What should come first? | A faster model | A vector database | *Fix how photos are collected | The delay is in getting information. No model changes that.
+
+@workspace | The workspace is the product | doc | blue | AI engineering fundamentals
+Before building an agent, organise what a new employee would need to write that quote.
+metrics: Finds the rules / Loads / Policy held by / New task needs
+learn: Organise like a new hire will read it>2; Write a map, not a manual>3; Choose push or pull>5; Enforce what must hold>5
+legend: req=request, data=file, ctl=enforced rule, res=draft
+ref: AGENTS.md | https://agents.md/
+ref: Claude Code docs: Memory | https://code.claude.com/docs/en/memory
+ref: Gemini CLI: GEMINI.md context files | https://geminicli.com/docs/cli/gemini-md/
+ref: Anthropic: Effective context engineering | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+nodes:
+user 0,0 laptop - sales | "Draft a quote for the Rao roof."
+model 1,1 yellow chip Model~+ harness | Reads the map, then opens what the task needs.
+map 2,0 docs - AGENTS.md | What lives where, and the few rules.
+flow 3,1 docs - quote.md | The steps for this task.
+files 4,0 cyl - files | Prices, templates and customer records.
+app 2,2 green lock App~policy | Adds mandatory rules and checks access.
+edges: user>model model<>map model<>flow model<>files user>app app>model
+== Scattered | Problem | The knowledge lives in three heads | AGENTS.md
+Prices are in a spreadsheet, shade rules in a chat thread, the template on someone's laptop. No model can use what it cannot find.
+* Key idea: files and folders are durable. Organise them first.
+see: context-1=Instructions and context
+add: user model
+flows: req:user>model
+set: 0=cannot! 1=a pasted blob! 2=hope! 3=a new agent!
+== Folders | Solution | One place per kind of thing | AGENTS.md
+> solar/
+>   AGENTS.md
+>   knowledge/  prices.csv
+>   workflows/  quote.md
+>   templates/  quote.docx
+>   customers/  rao/
+>   outputs/
+Facts, procedures, templates and records stay apart, so each can change alone.
+* Good to know: one workspace can serve quotes, follow-ups and reports.
++ A shared workspace in Git
+add: files
+flows: data:model>files data:files>model@1.2
+set: 0=in folders+ 3=a new workflow file+
+== Map | Technique | A map, not an agent | AGENTS.md, Claude Code docs
+> knowledge/  approved facts
+> workflows/  how to do tasks
+> customers/  records
+> Read only what you need.
+> Do not invent prices.
+> Ask before sending anything.
+Tools load instruction files differently: Gemini CLI looks for `GEMINI.md`. Keep **one source** and point the others at it.
+* Good to know: keep the map short. Detail belongs in the folders it points to.
++ AGENTS.md as the map
+add: map flow
+flows: data:model>map data:model>flow@1 data:flow>model@2
+set: 1=only what is needed+
+lab: pull
+== Level by level | Technique | Map, then workflow, then records | Anthropic
+The model reads the map, picks `quote.md`, and only then opens the price list and this customer's folder.
+* Good to know: prompt engineering asks how to word the request. Context engineering asks what information, tools and limits the task needs.
+~ Detail loads on demand
+flows: data:model>map data:model>flow@0.8 data:model>files@1.6 res:model>user@2.8
+== Push or pull | Trade-off | Who chooses the context? | Anthropic
+**Push**: your application picks the files. Predictable. **Pull**: the model looks them up. Flexible.
+Use both: the app **enforces** discount limits and access, the model finds the optional detail.
+* Good to know: a sentence in Markdown guides behaviour. It does not secure anything.
++ Mandatory policy enforced by the app
+add: app
+flows: req:user>app ctl:app>model@1.1 data:model>files@2.2
+set: 2=code+
+== Recap | Recap | Organise, map, load, enforce | AGENTS.md, Anthropic
+One workspace serves quotes, follow-ups and reports, with no separate deployed agent for each.
+* One line: the right context at the right time, not the most.
+flows: req:user>app>model data:model>map@1.4 data:model>flow@2 data:model>files@2.6 res:model>user@3.6
+?? Only a manager may approve a 15% discount. Where does that rule belong? | In AGENTS.md only | In the workflow file only | *In code that checks who is approving | Instructions can be ignored or talked around. Access rules need enforcement outside the model.
+
+@parts | Model, harness, tool, skill | gear | green | AI engineering fundamentals
+Words that get mixed up in meetings. One quote request shows what each part does.
+metrics: Words reused / Arithmetic by / Integrations / Tested like
+learn: Name each part>2; Tell a tool from a skill>3; Give exact work to code>4; Reuse software habits>5
+legend: req=request, tool=call, data=information, res=answer
+ref: Model Context Protocol: Introduction | https://modelcontextprotocol.io/docs/getting-started/intro
+ref: Agent Skills | https://agentskills.io/home
+ref: Anthropic: Building effective agents | https://www.anthropic.com/engineering/building-effective-agents
+nodes:
+user 0,0 laptop - sales | Asks for a quote.
+harness 1,1 orange gear Harness~runs the loop | Calls the model, runs tools, manages context and permissions.
+model 2,0 yellow chip Model~language | Understands the request and writes the text.
+skill 2,2 docs - quote skill | Instructions, a template and an optional script.
+calc 3,1 green gear calc()~exact | Ordinary code that works out the price.
+mcp 4,0 blue gate MCP server~CRM | A standard way to reach the customer system.
+mem 4,2 cyl - memory | What persists between tasks.
+edges: user>harness harness<>model harness<>skill harness<>calc harness<>mcp harness<>mem
+== Muddle | Problem | "The agent forgot the price" | Anthropic
+Was it the model, the context, the tool or the memory? With one word for everything, nobody can fix it.
+* Key idea: name the part, then fix that part.
+see: harness-1=What a harness is
+add: user harness
+flows: req:user>harness
+set: 0=agent! 1=the model! 2=one each! 3=by eye!
+== Core | Concept | Model, harness, agent | Anthropic
+The **model** reads and writes. The **harness** runs the loop and holds permissions. Together, pursuing a goal, they act as an **agent**.
+* Good to know: a **workflow** is a path you defined in advance. An agent chooses its own path. Prefer the workflow when the steps are known.
++ Model inside a harness
+add: model
+flows: req:user>harness data:harness>model@1 data:model>harness@2
+set: 0=model + harness+
+== Skill and tool | Technique | One tells how, the other does | Agent Skills, MCP
+A **tool** is something that runs, with a defined interface. A **skill** is reusable instructions that may include scripts.
+**MCP** is a protocol for connecting applications to outside tools and data.
+* Good to know: a skill is text the model may follow. A tool is code that behaves the same each time.
++ Skill for the procedure
++ MCP server for the customer system
+add: skill mcp
+flows: data:skill>harness tool:harness>mcp@1.1 data:mcp>harness@2.2
+set: 2=one protocol+
+== Exact work | Trade-off | Language to models, sums to code | Anthropic
+The model can read "about twenty panels, two-storey house". Code turns 20 panels and 14 hours into a price.
+* Try it: sort each task into model or code.
++ Deterministic price tool
+add: calc
+flows: tool:harness>calc data:calc>harness@1
+set: 1=code+
+lab: semantic
+== Old habits | Solution | It is still software | Agent Skills
+Skills are versioned packages, instruction files are configuration, tools are small utilities, and **evaluations** are tests for behaviour.
+* Good to know: keep them in Git. A changed prompt deserves a review like changed code.
++ Versioning, interfaces and evaluations
+add: mem
+flows: data:harness>mem data:mem>harness@1.2
+set: 3=evals+
+== Recap | Recap | Each part has one job | MCP, Agent Skills
+Model for language, harness for control, tools for action, skills for know-how, memory for what lasts.
+* One line: use models for meaning and code for exactness.
+flows: req:user>harness data:harness>model@0.8 tool:harness>calc@1.6 tool:harness>mcp@2.4 res:harness>user@3.4
+?? Which job should not be left to a model? | Summarising a complaint | Drafting a polite reply | *Calculating the outstanding balance | The balance has one right answer. Query or compute it, then let the model explain it.
+
+@portable | Portable knowledge | globe | lilac | AI engineering fundamentals
+The company switches model providers. What does it have to rebuild?
+metrics: After a switch / Expert know-how / Past decisions / Final say
+learn: Keep knowledge in open formats>2; Write down how experts judge>3; Record decisions and failures>4; Keep people where it matters>5
+legend: req=task, data=knowledge, ctl=review, res=record
+ref: AGENTS.md | https://agents.md/
+ref: Agent Skills | https://agentskills.io/home
+nodes:
+a 0,0 yellow chip Model A~today | The current provider.
+b 0,2 yellow chip Model B~tomorrow | A different provider or a local model.
+ws 1,1 cyl - workspace | Knowledge, skills, decisions and tests in open formats.
+expert 2,0 laptop - senior installer | Knows when a roof quote is risky.
+log 3,1 docs - decisions/ | What was chosen, what failed and why.
+review 4,0 green flag Human review~approve | Before anything that cannot be undone.
+edges: a<>ws b<>ws expert>ws ws<>log log>review
+== Locked in | Problem | It was all in one chat history | AGENTS.md
+Months of corrections live inside one vendor's conversations. A switch starts from nothing.
+* Key idea: tools are replaceable. Your knowledge should not be.
+see: remember-1=Agent memory across incidents
+add: a ws
+flows: data:a>ws
+set: 0=rebuild! 1=in heads! 2=forgotten! 3=unclear!
+== Open formats | Solution | Files you can read without the tool | AGENTS.md, Agent Skills
+Markdown, CSV, JSON, YAML and SQL can be read by people and by any model.
+Models still behave differently, so run the **same tasks** on each and compare.
+* Good to know: keep the test tasks in the workspace too.
++ Knowledge outside the vendor
+add: b
+flows: data:b>ws data:ws>b@1.2
+set: 0=swap and test+
+lab: swap
+== Expertise | Technique | Capture judgment, not only facts | Agent Skills
+> Before quoting a roof:
+> - shade after 3 pm? ask photos
+> - tiles older than 30 years?
+>   send an installer first
+> - not sure? say so, escalate
+A price list is information. When to **stop and ask** is expertise.
+* Good to know: interview your best person with real past cases, and record the reasons.
++ The installer's checklist
+add: expert
+flows: data:expert>ws
+set: 1=in a checklist+
+== Memory | Technique | Decisions and dead ends | AGENTS.md
+> 2026-05-02 decision
+> Quote micro-inverters on shaded
+> roofs. String inverter failed
+> on two sites. Owner: Meera.
+New staff and new models build on it, and nobody repeats the experiment.
+* Good to know: give each record a date and an owner.
++ Decision records under version control
+add: log
+flows: res:ws>log data:log>ws@1.2
+set: 2=recorded+
+== People | Trade-off | Assist first, automate where safe | Agent Skills
+Intent, then the model finds context and proposes, a person reviews, the approved action runs, and the result is recorded.
+* Good to know: keep a person where judgment, accountability or an irreversible step is involved.
++ Review before execution
+add: review
+flows: data:a>ws res:ws>log@1 req:log>review@2
+set: 3=a person+
+== Recap | Recap | Open, explained, recorded, reviewed | AGENTS.md, Agent Skills
+Knowledge in readable files, expert judgment written down, decisions recorded, people on the irreversible steps.
+* One line: change the model without losing the company's memory.
+flows: data:expert>ws data:ws>b@1 res:ws>log@1.8 req:log>review@2.8
+?? What is most likely to be lost when you change providers? | CSV price lists | Files in Git | *Corrections that exist only in chat history | Anything that was never written to your own files stays behind.
+
+@complexity | Choose complexity deliberately | split | yellow | AI engineering fundamentals
+Someone asks for a memory agent, a router agent and a reviewer agent. Which problem does each solve?
+metrics: Agents / Records / Access control / Recovery
+learn: Start with one agent>2; Dissolve the problem>3; Know where files stop working>4; Enforce guarantees outside the model>5
+legend: req=task, data=data, ctl=control, res=result
+ref: Anthropic: Building effective agents | https://www.anthropic.com/engineering/building-effective-agents
+ref: Anthropic: How we built our multi-agent research system | https://www.anthropic.com/engineering/multi-agent-research-system
+ref: Temporal: What is Temporal? | https://docs.temporal.io/temporal
+nodes:
+one 0,0 orange loop One agent~+ workspace | Handles quotes, summaries and reports.
+git 1,1 docs - Git + files | Team knowledge and history.
+db 2,0 cylb - database | Orders and bookings that change at the same time.
+search 2,2 blue search Search index~large corpus | Thousands of manuals and permits.
+auth 3,1 pink lock Identity~access | Decides who may see which customer.
+flow 4,0 green clock Workflow engine~durable | Permit jobs that run for weeks and survive restarts.
+helpers 4,2 lilac users Extra agents~isolated | Independent research, each with its own context.
+edges: one<>git one<>db one<>search one>auth one>flow one<>helpers
+== Too much | Problem | Five agents to send a quote | Anthropic
+Each extra agent adds coordination, delay, repeated work and a new way to fail.
+* Key idea: start with one agent. Add another when independence delivers something you can measure.
+see: shipagent-3=Adding more agents
+add: one
+chips: one=5 proposed
+set: 0=five! 1=in a prompt! 2=a prompt! 3=rerun!
+== Dissolve | Solution | The problem may not need an agent | Anthropic
+A "memory agent" may mean **decisions were never written down**. A "prompt router" may mean the **folders are a mess**.
+Reuse what you have: Git, your database, your identity provider.
+* Good to know: ask what would disappear if the knowledge were written down and easy to find.
++ One agent and a tidy workspace
+add: git
+flows: data:one>git data:git>one@1.1
+set: 0=one+
+== When it pays | Trade-off | Independent work, isolated context | Anthropic
+Anthropic's research system beat a single agent by **90.2%** on its internal research eval. It also reported multi-agent systems using about **15x** the tokens of a chat.
+* Try it: describe the job and see whether more agents are justified.
++ Helpers only for independent work
+add: helpers
+flows: req:one>helpers res:helpers>one@1.2
+lab: more
+== Boundaries | Technique | Where files are not enough | Temporal
+Many writers at once need a **transactional database**. A large corpus needs **search**. Work lasting weeks needs **durable workflows**.
+* Good to know: each row is a requirement first and a product second.
++ Database, search and workflow engine
+add: db search flow
+flows: data:one>db data:one>search@0.6 ctl:one>flow@1.2
+set: 1=a database+ 3=resumes+
+lab: need2
+== Guarantees | Failure | "Please do not show other customers" | Anthropic
+A prompt is not access control. Tenant isolation, spending limits and business rules need **code that refuses**.
+* Good to know: design for failure too. Decide what happens when the model or a tool is down.
++ Identity provider enforces access
+add: auth
+flows: ctl:one>auth
+set: 2=enforced+
+== Recap | Recap | Earn every layer | Anthropic, Temporal
+Files and one agent first, then the database, search, workflows or helpers that a real requirement demands.
+* One line: complexity needs evidence.
+flows: data:one>git ctl:one>auth@0.8 data:one>db@1.6 ctl:one>flow@2.4
+?? Two staff book the same installation crew at once. What prevents it? | A second agent that watches | A clearer instruction file | *A transaction in the database | Concurrency is a solved database problem. Do not rebuild it with prompts.
+
+@practice | Practice: delivery assistant | book | pink | AI engineering fundamentals
+A team exercise: help the installer deliver projects, starting with no framework and no vector database.
+metrics: Workflow / Skills / Compared on / Next step
+learn: Map the manual work>2; Write skills with acceptance criteria>3; Compare two models>4; Justify what comes next>6
+legend: req=task, data=file, ctl=check, res=deliverable
+ref: AGENTS.md | https://agents.md/
+ref: Agent Skills | https://agentskills.io/home
+ref: Model Context Protocol: Introduction | https://modelcontextprotocol.io/docs/getting-started/intro
+ref: Anthropic: Building effective agents | https://www.anthropic.com/engineering/building-effective-agents
+nodes:
+work 0,0 docs - manual steps | Requirements, design review, risks, status, customer updates.
+space 1,1 cyl - workspace | Folder tree and AGENTS.md.
+skills 2,0 docs - skills | One per task, with acceptance criteria.
+models 3,1 yellow chip Two models~same tasks | Identical inputs, compared outputs.
+crm 2,2 blue gate Integration~read only | Project records through an API or MCP.
+evals 4,0 green chart Evaluate~scores | Accuracy, time, tokens and failures.
+next 5,1 orange flag Proposal~with evidence | What to add, and why.
+edges: work>space space>skills skills>models space<>crm models>evals evals>next
+== The brief | Problem | Build it small, on purpose | Anthropic
+The assistant reads requirements, reviews the system design, lists risks, writes status reports and drafts customer updates.
+* Key idea: eight exercises, each with something you can show.
+add: work
+set: 0=unmapped! 1=none! 2=nothing! 3=opinion!
+== Map | Solution | Exercises 1 and 2: the work and the workspace | AGENTS.md
+Write how a project runs today and what each step reads. Then turn that into folders and an `AGENTS.md`.
+* Good to know: show a task list, a folder tree and the map.
++ Workflow map and workspace
+add: space
+flows: data:work>space
+set: 0=mapped+
+== Skills | Technique | Exercise 3: say when it is done | Agent Skills
+> # Weekly status skill
+> Read: projects/<id>/
+> Write: outputs/status.md
+> Done when:
+> - every risk has an owner
+> - every date has a source
+* Good to know: a skill without a done condition cannot be evaluated.
++ Skills with acceptance criteria
+add: skills
+flows: data:space>skills
+set: 1=with done rules+
+== Two models | Technique | Exercises 4 and 5: compare, then connect | AGENTS.md, MCP
+Run identical tasks on two models. Then add **one** integration, read only at first, through an API or MCP.
+* Good to know: if only one model can use your workspace, the knowledge is in the prompt, not in the files.
++ A second model and one integration
+add: models crm
+flows: req:skills>models data:space>crm@0.8 data:crm>space@2
+set: 2=same tasks+
+== Evaluate | Numbers | Exercises 6 and 7: measure and look for gaps | Anthropic
+Record accuracy, latency, tokens and every failure. Then review security, recovery and scale.
+* Try it: tick what your assistant has, and see what still blocks production.
++ Scores and a gap review
+add: evals
+flows: ctl:models>evals
+lab: gaps
+== Propose | Trade-off | Exercise 8: earn the next layer | Anthropic
+"Search fails on 9 of 30 questions because manuals are too long to open" justifies retrieval. "Everyone uses RAG" does not.
+* Good to know: proposing nothing new is a valid result.
++ A proposal backed by failures
+add: next
+flows: ctl:models>evals res:evals>next@1.2
+set: 3=evidence+
+== Recap | Recap | Map, build, compare, measure, propose | Anthropic, Agent Skills
+A working assistant from files and skills, tested on two models, with a clear list of what it cannot do yet.
+* One line: the tools are replaceable, the judgment is not.
+flows: data:work>space>skills req:skills>models@1.6 ctl:models>evals@2.4 res:evals>next@3.2
+?? The assistant sometimes reports dates that appear in no file. Best first step? | Add a second agent | Switch to a bigger model | *Require a source for every date and check it | Turn the failure into an acceptance criterion, then measure whether it stops.
 
 @plan | Agent planning | list | orange | Agent internals
 Since 14:05, 4% of checkouts fail. An on-call agent has to decide what to do first.
@@ -889,7 +1277,7 @@ Each level is stronger and less flexible than the one before. Add one when a mis
 flows: req:you>vendor data:vendor>rules@1 tool:vendor>block@1.8 tool:vendor>check@2.6 res:check>client@3.6
 ?? The agent has twice named a variable badly. Which level fits? | Block all edits to that file | A sandbox | *Tell or show it in the instructions | Style costs little when wrong and needs judgement. A sentence is enough.
 
-@context | Instructions and context | docs | blue | Harness engineering
+@context | Instructions and context | doc | blue | Harness engineering
 Everything the model sees on a turn competes for the same space. Most of it is yours to decide.
 metrics: Instructions / Test output / Tools loaded / Long sessions
 learn: Write only what the agent cannot find>2; Load detail when needed>3; Cut output at the source>4; Choose compaction, reset or helper>5
@@ -5125,6 +5513,28 @@ Object.assign(LABS, {
     out: s => { const m = 196 * Math.sqrt(2 * .6 * .4 / (s.n * s.k)); return figs([['Chance alone, 95%', '±' + num(m) + ' points', 'o'], ['Your gain', s.gain + ' points', s.gain > m ? 'g' : 'bad']]) + verdict(s.gain > m, 'Larger than the chance margin.', 'Could easily be luck.') + say('Rough guide: assumes 60% success and independent attempts.'); } }
 });
 
+const pick = (k, label, map) => seg(k, label, Object.entries(map).map(([key, v]) => [key, v[0]]));
+const NEEDS = { quote: ['Draft a quote email', 'Model', 'Language and tone, checked by a person.'], price: ['Work out the price', 'Code', 'One right answer.'], shade: ['Judge shade from photos', 'Model + person', 'Judgment, with an expert for unclear cases.'], disc: ['Allow a discount', 'Code', 'Authorization must be enforced.'] };
+const PULLS = { quote: ['Draft a quote', ['AGENTS.md', 'quote.md', 'prices.csv', 'customers/rao']], status: ['Weekly status', ['AGENTS.md', 'status.md', 'projects/rao']], brand: ['Fix a typo in a template', ['AGENTS.md', 'templates/']] };
+const SIZES = { team: ['Team notes', 'Files and Git'], manuals: ['50,000 manual pages', 'Search index, retrieval'], crews: ['Crew bookings', 'Transactional database'], permit: ['Six week permit job', 'Durable workflow'], tenant: ['Customer data', 'Authorization and isolation'] };
+
+Object.assign(LABS, {
+  need: { title: 'Model or code?', init: { t: 'quote' }, ui: [pick('t', 'Step', NEEDS)],
+    out: s => { const [, who, why] = NEEDS[s.t]; return figs([['Give it to', who, who === 'Code' ? 'g' : 'o']]) + say(why); } },
+  semantic: { title: 'Sort the task', init: { t: 'price' }, ui: [pick('t', 'Task', NEEDS)],
+    out: s => { const [, who, why] = NEEDS[s.t]; return figs([['Belongs to', who, who === 'Code' ? 'g' : 'o']]) + say(why); } },
+  pull: { title: 'What gets opened?', init: { t: 'quote' }, ui: [pick('t', 'Task', PULLS)],
+    out: s => rows(PULLS[s.t][1].map(f => [f, 'loaded', 'good'])) + say(`${PULLS[s.t][1].length} items loaded. The rest of the workspace stays on disk.`) },
+  swap: { title: 'Switch the model', init: { files: false, tests: false }, ui: [toggle('files', 'Corrections are written into files'), toggle('tests', 'Common test tasks exist')],
+    out: s => rows([['Price list and templates', 'kept', 'good'], ['Corrections from past work', s.files ? 'kept' : 'lost', s.files ? 'good' : 'gone'], ['Proof the new model copes', s.tests ? 'run the tasks' : 'none', s.tests ? 'good' : 'warn']]) + verdict(s.files && s.tests, 'Switching is a test run.', 'Switching is a rebuild or a gamble.') },
+  more: { title: 'Are more agents justified?', init: { split: false, clean: false, write: true }, ui: [toggle('split', 'Parts are independent'), toggle('clean', 'Each part needs its own context'), toggle('write', 'They would edit the same files')],
+    out: s => { const yes = s.split && s.clean && !s.write; return figs([['Use', yes ? 'Several agents' : 'One agent', yes ? 'l' : 'g']]) + say(s.write ? 'Shared writes collide. Keep one writer.' : yes ? 'Independent, isolated work. Measure that it helps.' : 'Nothing gains from splitting yet.'); } },
+  need2: { title: 'What does the requirement need?', init: { t: 'team' }, ui: [pick('t', 'Requirement', SIZES)],
+    out: s => figs([['Use', SIZES[s.t][1], 'g']]) },
+  gaps: { title: 'Ready for production?', init: { a: true, b: false, c: false }, ui: [toggle('a', 'Scores on identical tasks'), toggle('b', 'Access checked in code'), toggle('c', 'Recovery after a failure')],
+    out: s => { const missing = [['a', 'evaluation'], ['b', 'security'], ['c', 'recovery']].filter(([k]) => !s[k]).map(x => x[1]); return verdict(!missing.length, 'The basics are covered. Check scale next.', `Still missing: ${missing.join(', ')}.`); } }
+});
+
 const COMMON = { req: 'request', res: 'answer', data: 'data', ctl: 'control', tool: 'tool call', job: 'batch job', alt: 'fallback' };
 const pairs = (s, sep) => Object.fromEntries((s || '').split(sep).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const mark = v => { const t = v.trim(), c = t.slice(-1); return c === '+' ? [t.slice(0, -1), 'good'] : c === '!' ? [t.slice(0, -1), 'bad'] : t; };
@@ -5312,7 +5722,7 @@ const count = id => (done[id] || []).length;
 const drawNav = () => {
   const row = (l, i) => `<a href="#${l.id}-1" ${i === li ? 'aria-current="page"' : ''}><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><span>${l.name}</span><em>${count(l.id)}/${l.steps.length}</em></a>`;
   const old = $('find')?.value || '';
-  $('nav').innerHTML = `<div class="opts" role="group" aria-label="Track">${TRACKS.map(([k, t]) => `<button data-track="${k}" aria-pressed="${k === track}">${t}<small>${LESSONS.filter(l => l.track === k).length}</small></button>`).join('')}</div><input type="text" id="find" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off">${GROUPS(track).map(g => { const ls = LESSONS.map((l, i) => [l, i]).filter(([l]) => l.group === g); return `<details ${(L().track === track ? g === L().group : g === GROUPS(track)[0]) ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>${g}</span><em>${ls.length}</em></summary>${ls.map(([l, i]) => row(l, i)).join('')}</details>`; }).join('')}<p>${track === 'ai' ? 'Based on pages 2 to 22 of an AI System Design cheat sheet (questions by Amit Shekhar). Agent internals and Harness engineering lessons use the papers and posts listed at the end of each.' : 'Written from public papers, standards and vendor docs. Each step names its source.'} Format inspired by <a style="display:inline;padding:0;min-height:0;border:0;text-decoration:underline" href="https://designed-to-scale.vercel.app/">Designed to Scale</a> by Dilum Sanjaya. Drawings, labs and text are new.</p>`;
+  $('nav').innerHTML = `<div class="opts" role="group" aria-label="Track">${TRACKS.map(([k, t]) => `<button data-track="${k}" aria-pressed="${k === track}">${t}<small>${LESSONS.filter(l => l.track === k).length}</small></button>`).join('')}</div><input type="text" id="find" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off">${GROUPS(track).map(g => { const ls = LESSONS.map((l, i) => [l, i]).filter(([l]) => l.group === g); return `<details ${(L().track === track ? g === L().group : g === GROUPS(track)[0]) ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>${g}</span><em>${ls.length}</em></summary>${ls.map(([l, i]) => row(l, i)).join('')}</details>`; }).join('')}<p>${track === 'ai' ? 'Based on pages 2 to 22 of an AI System Design cheat sheet (questions by Amit Shekhar). Fundamentals, Agent internals and Harness engineering lessons use the papers and posts listed at the end of each.' : 'Written from public papers, standards and vendor docs. Each step names its source.'} Format inspired by <a style="display:inline;padding:0;min-height:0;border:0;text-decoration:underline" href="https://designed-to-scale.vercel.app/">Designed to Scale</a> by Dilum Sanjaya. Drawings, labs and text are new.</p>`;
   $('find').value = old; if (old) filterNav();
   $('prog').textContent = `Step ${si + 1}/${L().steps.length}`;
 };
