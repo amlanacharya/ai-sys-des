@@ -33,7 +33,7 @@ legend: req=request, data=data
 nodes:
 api 0,0 orange gear API~subtitle | Description.
 store 1,1 cyl - store | Description.
-edges: api>store
+edges: api<>store
 == Short name | Tag | Headline
 Paragraph with **bold** and `code`.
 > a line of code shown as a block
@@ -60,8 +60,10 @@ Paragraph.
 - `metrics` names the four figures above the diagram. `set` changes them.
 - `learn` gives each point and the step that teaches it.
 - `legend` names the moving dots. Kinds: `req res data ctl tool job alt bad`. Each has a default name; for `bad` it is "blocked".
-- `nodes` are `name column,row color icon Title~subtitle | text shown on click`. Icons are the keys of `ICON`, colors those of `FILL`. Other shapes: `laptop phone docs cyl cylb`, with `-` as the icon and no subtitle. Keep column + row even, so that boxes do not touch.
+- `nodes` are `name column,row color icon Title~subtitle | text shown on click`. Icons are listed below. Other shapes: `laptop phone docs cyl cylb`, with `-` as the icon and no subtitle. Keep column + row even, so that boxes do not touch.
 - `edges` are `a>b` or `a<>b`. Add `/A` or `/B` to choose the corner, and `:2-5`, `:2-` or `:-5` to show it only on those steps.
+
+Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag gauge cloud search lock users server globe clock heart mic wave image play bell card chart scale code book cart mail tag cross phone brain`.
 
 **Step lines**
 
@@ -86,7 +88,14 @@ A lab is an object in `LABS`, and its functions never touch the page:
 - `out(state)` returns HTML. Use `bar`, `figs`, `rows`, `say` and `verdict`.
 - Optional: `acts`, one function per button that returns the next state. `tick(state)` runs `every` so many milliseconds. `flows(state)` drives the dots of a step that names the lab in `flowsBy`.
 
-Start it with `  name: { title:` so that the check can find repeated names.
+```js
+Object.assign(LABS, {
+  wait: { title: 'How long is the queue?', init: { jobs: 100, workers: 5 }, ui: [range('jobs', 'Jobs', 10, 500, 10), range('workers', 'Workers', 1, 20, 1)],
+    out: s => { const t = s.jobs / s.workers; return bar('Wait', t / 5, num(t) + ' s', t > 60 ? 'bad' : 'g') + verdict(t <= 60, 'Under a minute.', 'Add workers.'); } }
+});
+```
+
+Start it with `  name: { title:` as above, so that the check can find repeated names.
 
 ## Add a reference
 
@@ -102,7 +111,7 @@ Title (year) | https://link | lesson otherlesson
 
 ## Progress
 
-Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the lessons finished before quizzes counted, and `aisys-last` the last step opened.
+Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, and `aisys-last` the last step opened.
 
 ## Why it is built this way
 

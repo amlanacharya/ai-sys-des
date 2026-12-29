@@ -4,9 +4,9 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] AI engineering fundamentals is the first group
-- [ ] Beginner, agent builder and interview paths, each showing progress
-- [ ] Every lesson has at least one link to a related lesson
-- [ ] No text refers to a lesson by number
+- [x] AI engineering fundamentals is the first group
+- [x] Beginner, agent builder and interview paths, each showing progress
+- [x] Every lesson has at least one link to a related lesson
+- [x] No text refers to a lesson by number

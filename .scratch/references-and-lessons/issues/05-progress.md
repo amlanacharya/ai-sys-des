@@ -4,9 +4,9 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Reload keeps answers
-- [ ] Steps seen but quiz open shows "Quiz left"
-- [ ] A lesson finished before this change still shows as done
-- [ ] Try again clears one lesson's answers
+- [x] Reload keeps answers
+- [x] Steps seen but quiz open shows "Quiz left"
+- [x] A lesson finished before this change still shows as done
+- [x] Try again clears one lesson's answers

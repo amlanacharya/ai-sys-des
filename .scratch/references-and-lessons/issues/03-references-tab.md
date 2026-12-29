@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] No source line, resource list or cheat sheet mention anywhere in lessons, home or sidebar
-- [ ] The tab is last, has its own address and works on a phone
-- [ ] Every lesson has at least one reference and every link answered when checked
-- [ ] Assumed numbers are still marked in lessons
-- [ ] The check fails if any of this comes back
+- [x] No source line, resource list or cheat sheet mention anywhere in lessons, home or sidebar
+- [x] The tab is last, has its own address and works on a phone
+- [x] Every lesson has at least one reference and every link answered when checked
+- [x] Assumed numbers are still marked in lessons
+- [x] The check fails if any of this comes back

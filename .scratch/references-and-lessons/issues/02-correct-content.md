@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Four labs appear on the four steps they were written for
-- [ ] A result over 25 tasks is a possible number
-- [ ] The shortener recap matches its own ratio
-- [ ] The index lesson agrees with its lab on the number of pages read
-- [ ] The cache lesson tells how a slow reader can put an old value back
+- [x] Four labs appear on the four steps they were written for
+- [x] A result over 25 tasks is a possible number
+- [x] The shortener recap matches its own ratio
+- [x] The index lesson agrees with its lab on the number of pages read
+- [x] The cache lesson tells how a slow reader can put an old value back

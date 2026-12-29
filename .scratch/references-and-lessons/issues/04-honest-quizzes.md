@@ -4,8 +4,8 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Every lesson has at least two questions
-- [ ] The right option is the longest in at most 45% of questions
-- [ ] Every question has exactly one right option and an explanation
+- [x] Every lesson has at least two questions
+- [x] The right option is the longest in at most 45% of questions
+- [x] Every question has exactly one right option and an explanation

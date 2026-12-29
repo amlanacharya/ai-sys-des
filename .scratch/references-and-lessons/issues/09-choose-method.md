@@ -4,9 +4,9 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Follows the lesson format, with a diagram, at least one working lab and two questions
-- [ ] Uses one fresh, concrete example throughout
-- [ ] Facts were checked against primary references, listed in the References tab
-- [ ] Numbers that are not measured are marked as assumptions
+- [x] Follows the lesson format, with a diagram, at least one working lab and two questions
+- [x] Uses one fresh, concrete example throughout
+- [x] Facts were checked against primary references, listed in the References tab
+- [x] Numbers that are not measured are marked as assumptions

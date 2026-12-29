@@ -4,8 +4,8 @@
 
 **Blocked by:** 03, 05, 06
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Every line type the parser accepts is described
-- [ ] The reference list and paths are described
-- [ ] The check command is named for people and agents
+- [x] Every line type the parser accepts is described
+- [x] The reference list and paths are described
+- [x] The check command is named for people and agents

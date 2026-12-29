@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Runs in under 10 seconds with no install and exits non-zero on a problem
-- [ ] Finds the two repeated labs that exist today
-- [ ] Fails when an old address is lost
-- [ ] A browser option opens every step at two widths and reports errors and overflow
+- [x] Runs in under 10 seconds with no install and exits non-zero on a problem
+- [x] Finds the two repeated labs that exist today
+- [x] Fails when an old address is lost
+- [x] A browser option opens every step at two widths and reports errors and overflow

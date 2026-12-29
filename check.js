@@ -147,6 +147,11 @@ const progress = async browser => {
   expect((await card('memory')).includes('Done'), 'an answered quiz should finish the lesson');
   await open(`memory-${steps}`); await page.locator('#again').click();
   expect(await page.locator('.qz button[disabled]').count() === 0, '"Try again" should clear the answers');
+  await open('home');
+  expect((await card('memory')).includes('Done'), 'a finished lesson lost its mark after "Try again"');
+  const other = await context.newPage(), answer = async (p, id) => { await p.goto(`file://${at('index.html')}#${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`); await p.locator('.qz button').first().click(); };
+  await other.goto(`file://${at('index.html')}`); await answer(page, 'plan'); await answer(other, 'execute');
+  expect(await other.evaluate(() => { const a = JSON.parse(localStorage.getItem('aisys-quiz')).answers; return a.plan && a.execute; }), 'a second open tab overwrote answers');
   await open('home'); await page.locator('[data-home=refs]').last().click();
   expect(await page.waitForFunction(() => document.querySelector('#home h1')?.textContent === 'References', null, { timeout: 5000 }).catch(() => false), 'the References tab did not open');
   await context.close();
