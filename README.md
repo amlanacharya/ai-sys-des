@@ -78,7 +78,7 @@ Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag
 - `flows` are `kind:a>b>c@delay`. Each hop needs an edge that is visible in the step.
 - `set` is `figure=value`, counted from 0. It stays until a later step changes it. End with `+` for good or `!` for bad.
 - `lab` attaches a lab from `LABS`. Each lab belongs to one step, never the last one, which shows the quiz.
-- `flowsBy` names a lab whose `flows` move the dots, in place of the step's own `flows`.
+- `flowsBy` names a lab whose `flows` move the dots, in place of the step's own `flows`. Required when the step's lab has `flows`.
 - `see` links to a related lesson and step. One per step. Every lesson needs at least one.
 
 **Quiz.** The questions follow the last step. At least two, three options each, `*` before the right one. Make the wrong ones as specific and as long as the right one.

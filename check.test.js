@@ -39,6 +39,9 @@ breaks('labs', 'two labs with one name', html => { const [a, b] = [...html.match
 breaks('labs', 'a lab that fails at the end of a slider', lab("ui: [range('n', 'N', 0, 5, 1)], out: s => String(s.n === 5 ? NaN : 1)"), /"probe" fails: shows undefined, NaN or Infinity with \{"n":5\}/);
 breaks('labs', 'a lab that fails for one choice', lab("ui: [seg('n', 'N', [['a', 'A'], ['b', 'B']])], out: s => (s.n === 'b' ? null.x : 'ok')"), /"probe" fails: .*"n":"b"/);
 breaks('labs', 'a lab that fails after pressing a button', lab('acts: { go: s => ({ n: s.n - 1 }) }, out: s => String(1 / s.n)'), /"probe" fails: .*"n":0/);
+breaks('labs', 'a lab with flows on a step without flowsBy', inLessons(swap('\nflowsBy: breaker', '')), /gateway-8 lab "breaker" moves the dots.*Add "flowsBy: breaker"/);
+breaks('labs', 'flowsBy naming a lab without flows', inLessons(swap('\nflowsBy: breaker', '\nflowsBy: kv')), /gateway-8 "flowsBy: kv" names a lab/);
+breaks('labs', 'flowsBy naming an unknown lab', inLessons(swap('\nflowsBy: breaker', '\nflowsBy: nowhere')), /gateway-8 "flowsBy: nowhere" names a lab/);
 test('labs allows a lab that works in every state', () => {
   const found = problems('labs', lab("ui: [range('n', 'N', 0, 5, 1)], acts: { go: s => ({ n: s.n + 1 }) }"));
   assert.deepStrictEqual([...found], ['lab "probe" is never used. Delete it']);
