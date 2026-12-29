@@ -43,7 +43,7 @@ flowchart LR
 
 | Module | Hides | Interface |
 | :--- | :--- | :--- |
-| Content script | Two lesson formats, the text parser, lab maths, group order | `LESSONS`, `LABS`, `REFS`, `TRACKS`. Needs one function that returns a text block by id. No DOM |
+| Content script | Two lesson formats, the text parser, lab maths, group order | `LESSONS`, `LABS`, `REFS`, `TRACKS`, `PATHS`, the icon and color tables, and functions that say what a step shows. Needs one function that returns a text block by id. No DOM |
 | App script | Diagrams, animation, routing, storage | The page itself |
 | `check.js` | How content is loaded in Node, every rule | Exit code, one line per problem that says how to fix it |
 
@@ -80,7 +80,7 @@ sequenceDiagram
 ## Risks
 
 - **Nobody runs the check.** Nothing forces it yet. A pre-push hook or CI job is the next step if a mistake gets through.
-- **A parser error blanks the page.** Accepted, because the check runs the same parser.
+- **A parser error blanks the page.** Accepted, because the check runs the same parser, for lessons, arrows and moving dots.
 - **A site can move or close.** The check does not call the network, so links need an occasional manual run.
 
 ## Rollout and rollback

@@ -6,7 +6,7 @@
 Sources were written inside lessons in three formats, and 18 of 77 lessons had links. The owner wants none in lessons and one tab, last.
 
 ## Decision
-One reference list, grouped by topic. Each entry has a title, a link and the ids of the lessons it supports. Lessons hold no source data.
+One reference list, grouped by topic. Each entry has a title, a link and the ids of the lessons it supports. Lessons hold no source data. A sentence may still report a finding when the finding is what the lesson teaches.
 
 ## Rejected options
 - Hidden source lines in each lesson, collected by the tab. The same link was already repeated with 57 lines for 38 links, and titles would drift.

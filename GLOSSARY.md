@@ -34,12 +34,13 @@ _Avoid_: Track, roadmap, playlist
 
 **Reference**:
 A paper, standard, post or documentation page that supports one or more **Lessons**. It appears only in the References tab.
-_Avoid_: Source, citation, resource
+A source is where a claim came from; written inside a **Lesson** it is a mistake.
+_Avoid_: Citation, resource
 
 **Assumption**:
 A number or example in a **Lesson** that was chosen for illustration and not measured.
 _Avoid_: Own note
 
 **Finished**:
-Every **Step** seen and every **Quiz** question answered. A wrong answer counts.
+Every **Step** seen and every **Quiz** question answered. A wrong answer counts. The page shows it as "Done".
 _Avoid_: Passed, complete

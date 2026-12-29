@@ -14,11 +14,14 @@ const readBlock = id => {
   return m[1];
 };
 const contentScript = () => html.match(/<script id="content">\n([\s\S]*?)<\/script>/)[1];
-const loadContent = () => vm.runInNewContext(`${contentScript()}\n;({ LESSONS, LABS, REFS, PATHS, seeOf })`, { readBlock });
+const loadContent = () => vm.runInNewContext(`${contentScript()}\n;({ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow })`, { readBlock });
 
 const repeats = xs => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
 const labNames = () => [...contentScript().matchAll(/^  (\w+): \{ title:/gm)].map(m => m[1]);
 const textOf = l => JSON.stringify([l.sub, l.nodes, l.steps, l.quiz]);
+const TAGS = ['Problem', 'Concept', 'Technique', 'Solution', 'Numbers', 'Trade-off', 'Failure', 'Recap'];
+const reads = f => { try { return f(); } catch { return null; } };
+const fails = f => { try { f(); } catch (e) { return e.message; } };
 const longest = q => q.a >= 0 && q.o.every((o, i) => i === q.a || o.length < q.o[q.a].length);
 
 const RULES = {
@@ -29,16 +32,36 @@ const RULES = {
       ...Object.keys(LABS).filter(n => !defined.includes(n)).map(n => `lab "${n}" is not written as "  ${n}: { title:", so repeats cannot be seen`),
       ...used.filter(n => !LABS[n]).map(n => `lab "${n}" is used but not defined`),
       ...repeats(used).map(n => `lab "${n}" is used on two steps and would share its state`),
+      ...Object.entries(LABS).map(([n, l]) => [n, fails(() => { if (/undefined|NaN/.test(l.out({ ...l.init }))) throw Error('shows undefined or NaN'); })]).filter(x => x[1]).map(([n, e]) => `lab "${n}" fails in its first state: ${e}`),
       ...defined.filter(n => !used.includes(n)).map(n => `lab "${n}" is never used. Delete it`)
     ];
   },
   sources: ({ LESSONS }) => LESSONS.flatMap(l => [
     ...(/cheat sheet/i.test(textOf(l)) ? [`${l.id}: mentions the cheat sheet. Remove it`] : []),
     ...(/https?:\/\/(?!\w*\.?example)[\w-]+\.\w|\bet al\b|\bRFC \d+|\barXiv\b/i.test(textOf(l)) ? [`${l.id}: names a source. Move it to the reference list`] : []),
-    ...(l.refs || l.steps.some(s => s.src || s.own) ? [`${l.id}: has a source field. Move it to the reference list`] : []),
-    ...l.steps.flatMap(s => s.p.filter(p => /^\w+: ?\S+( \||$)|^(ref|own|src|source): /i.test(p)).map(p => `${l.id}: "${p.slice(0, 40)}" is not a line type and would show as text`))
+    ...(l.refs || l.steps.some(s => s.src || s.own) ? [`${l.id}: has a source field. Move it to the reference list`] : [])
   ]),
-  format: () => ['more', 'basics'].flatMap(id => readBlock(id).split('\n').filter(x => x.startsWith('== ') && x.split(' | ').length !== 3).map(x => `"${x.slice(0, 50)}" needs exactly: == Short name | Tag | Headline`)),
+  format: ({ LESSONS }) => [
+    ...['more', 'basics'].flatMap(id => readBlock(id).split('\n').filter(x => x.startsWith('== ') && x.split(' | ').length !== 3).map(x => `"${x.slice(0, 50)}" needs exactly: == Short name | Tag | Headline`)),
+    ...LESSONS.flatMap(l => l.steps.flatMap(s => s.p.filter(p => /^\w+: ?\S+( \||$)|^(ref|own|src|source): /i.test(p)).map(p => `${l.id}: "${p.slice(0, 40)}" is not a line type and would show as text`))),
+    ...LESSONS.flatMap(l => l.steps.flatMap((s, i) => [!s.note && 'needs a "* Label: text" note', !TAGS.includes(s.tag) && `has the unknown tag "${s.tag}"`].filter(Boolean).map(t => `${l.id}-${i + 1} ${t}`)))
+  ],
+  diagram: ({ LESSONS, ICON, FILL, shown, edgesAt, parseEdge, parseFlow }) => LESSONS.flatMap(l => {
+    const known = id => id in l.nodes, bad = l.edges.filter(e => { const x = reads(() => parseEdge(e)); return !x || !known(x.a) || !known(x.b); });
+    const look = [[l.icon, l.color], ...Object.values(l.nodes).filter(n => n.c).map(n => [n.i, n.c])];
+    return [
+      ...bad.map(e => `${l.id}: edge "${e}" is malformed or names an unknown node`),
+      ...look.filter(([i, c]) => !ICON[i] || !FILL[c]).map(([i, c]) => `${l.id}: unknown icon or color "${i} ${c}"`),
+      ...(bad.length ? [] : l.steps.flatMap((s, n) => {
+        const ids = shown(l, n), edges = edgesAt(l, n), joined = (a, b) => edges.some(e => e.a === a && e.b === b || e.both && e.a === b && e.b === a);
+        return [
+          ...ids.filter(id => !known(id)).map(id => `shows unknown node "${id}"`),
+          ...[...Object.keys(s.chips || {}), ...Object.keys(s.pos || {})].filter(id => !ids.includes(id)).map(id => `labels or moves "${id}", which is not shown`),
+          ...(s.flows || []).filter(f => { const x = reads(() => parseFlow(f)); return !x || x.path.length < 2 || x.path.slice(1).some((b, i) => !joined(x.path[i], b)); }).map(f => `flow "${f}" is malformed or has a hop with no arrow`)
+        ].map(t => `${l.id}-${n + 1} ${t}`);
+      }))
+    ];
+  }),
   references: ({ LESSONS, REFS }) => {
     const items = REFS.flatMap(g => g.items), ids = LESSONS.map(l => l.id);
     return [
@@ -109,6 +132,9 @@ const progress = async browser => {
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('aisys-done', JSON.stringify({ rag: LESSONS.find(l => l.id === 'rag').steps.map((_, i) => i) })); });
   await open('home');
   expect((await card('rag')).includes('Done'), 'a lesson finished before quizzes counted lost its mark');
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('aisys-done')); d.rag.pop(); localStorage.setItem('aisys-done', JSON.stringify(d)); });
+  await open('home');
+  expect((await card('rag')).includes('Done'), 'a finished lesson lost its mark when a step was added');
   const steps = await page.evaluate(() => LESSONS.find(l => l.id === 'memory').steps.length);
   for (let i = 1; i <= steps; i++) await open(`memory-${i}`);
   await open('home');
@@ -146,4 +172,4 @@ const main = async () => {
   console.log(`${problems.length ? 'FAIL' : 'PASS'}: ${LESSONS.length} lessons, ${LESSONS.reduce((a, l) => a + l.steps.length, 0)} steps, ${problems.length} problems`);
   process.exitCode = problems.length ? 1 : 0;
 };
-main();
+main().catch(e => { console.log(`FAIL: ${e.message}`); process.exitCode = 1; });

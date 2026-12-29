@@ -17,7 +17,7 @@ node check.js --save      records the addresses of new lessons
 | `<script id="more">` | Lessons of the AI track, as text |
 | `<script id="basics">` | Lessons of the Basics track, as text |
 | `<script id="references">` | All references |
-| `<script id="content">` | The five oldest lessons, the labs, the parser, reading paths. Never touches the page |
+| `<script id="content">` | The five oldest lessons, the labs, the parser, reading paths, icons and colors. Never touches the page |
 | `<script id="app">` | Drawing, addresses, progress |
 
 ## Add a lesson
@@ -47,6 +47,9 @@ flows: req:api>store res:store>api@1.5
 set: 0=slow! 1=2 s+ 2=4 GB
 lab: name
 see: other-3=Link text
+== Recap | Recap | Headline of the last step
+Paragraph.
+* One line: the lesson in one sentence.
 ?? Question | Wrong | *Right | Wrong | Why.
 ?? Second question | *Right | Wrong | Wrong | Why.
 ```
@@ -56,28 +59,38 @@ see: other-3=Link text
 - `@id` uses lowercase letters only and becomes the address `#id-1`. Do not rename it, and do not remove steps.
 - `metrics` names the four figures above the diagram. `set` changes them.
 - `learn` gives each point and the step that teaches it.
-- `legend` names the moving dots. Kinds: `req res data ctl tool job alt bad`.
-- `nodes` are `name column,row color icon Title~subtitle | text shown on click`. Colors: `orange blue green yellow pink lilac`. Other shapes: `laptop phone docs cyl cylb`, with `-` as the icon. Keep column + row even, so that boxes do not touch.
-- `edges` are `a>b` or `a<>b`. Add `/A` or `/B` to choose the corner, and `:2-5` to show it only on those steps.
+- `legend` names the moving dots. Kinds: `req res data ctl tool job alt bad`. Each has a default name; for `bad` it is "blocked".
+- `nodes` are `name column,row color icon Title~subtitle | text shown on click`. Icons are the keys of `ICON`, colors those of `FILL`. Other shapes: `laptop phone docs cyl cylb`, with `-` as the icon and no subtitle. Keep column + row even, so that boxes do not touch.
+- `edges` are `a>b` or `a<>b`. Add `/A` or `/B` to choose the corner, and `:2-5`, `:2-` or `:-5` to show it only on those steps.
 
 **Step lines**
 
+- Every step needs one `* Label: text` note.
 - Tags: `Problem Concept Technique Solution Numbers Trade-off Failure Recap`.
-- `add` and `drop` show and remove nodes from this step on. `pos: api=2,0` moves one for this step only.
+- `add` and `drop` show and remove nodes from this step on. `pos: api=2,0` moves one for this step only. `chips` puts a label above nodes, separated by `;`.
 - `flows` are `kind:a>b>c@delay`. Each hop needs an edge that is visible in the step.
-- `set` is `figure=value`. End with `+` for good or `!` for bad.
-- `lab` attaches an exercise from `LABS`. Each lab belongs to one step.
-- `see` links to a related lesson and step. Every lesson needs one.
+- `set` is `figure=value`, counted from 0. It stays until a later step changes it. End with `+` for good or `!` for bad.
+- `lab` attaches a lab from `LABS`. Each lab belongs to one step, never the last one, which shows the quiz.
+- `see` links to a related lesson and step. One per step. Every lesson needs at least one.
 
 **Quiz.** The questions follow the last step. At least two, three options each, `*` before the right one. Make the wrong ones as specific and as long as the right one.
 
+The five oldest lessons are objects in `content`. They use the same fields, with the figures of each step in `m`. Write new lessons as text.
+
 ## Add a lab
 
-A lab is a pure function in `LABS`: `init` is its state, `ui` its controls, `out` turns the state into HTML. Start it with `  name: { title:` so that the check can find repeated names.
+A lab is an object in `LABS`, and its functions never touch the page:
+
+- `title`, and `init`, the first state.
+- `ui`, a list of controls: `range(key, label, min, max, step, format)`, `seg(key, label, [[value, text]])`, `pick(key, label, map)`, `toggle(key, label)`, `text(key, label)`, `act([name, text])`.
+- `out(state)` returns HTML. Use `bar`, `figs`, `rows`, `say` and `verdict`.
+- Optional: `acts`, one function per button that returns the next state. `tick(state)` runs `every` so many milliseconds. `flows(state)` drives the dots of a step that names the lab in `flowsBy`.
+
+Start it with `  name: { title:` so that the check can find repeated names.
 
 ## Add a reference
 
-Lessons contain no sources. Each reference is one line under a `# Topic` in the `references` block, with the ids of the lessons it supports:
+Lessons contain no sources. A sentence may report a finding when the finding is the lesson, but its title and link go here. Each reference is one line under a `# Topic` in the `references` block, with the ids of the lessons it supports:
 
 ```
 Title (year) | https://link | lesson otherlesson
@@ -89,7 +102,7 @@ Title (year) | https://link | lesson otherlesson
 
 ## Progress
 
-Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the lessons finished before quizzes counted.
+Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the lessons finished before quizzes counted, and `aisys-last` the last step opened.
 
 ## Why it is built this way
 

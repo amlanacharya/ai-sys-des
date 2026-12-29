@@ -445,10 +445,10 @@ price 2,2 green card Prices~exact | Panel and labour rates. One right answer.
 assist 3,1 yellow chip Assistant~drafts | Reads the request and drafts the quote.
 ok 4,0 green flag Approval~a person | Nothing reaches a customer without it.
 quote 5,1 docs - quote | The deliverable, in the approved template.
-edges: cust>sales sales>survey sales>price sales>assist survey>assist price>assist assist>ok ok>quote
+edges: cust<>sales sales>survey sales>price sales>assist survey>assist price>assist assist>ok ok>quote
 == The pull | Problem | "We need a multi-agent system"
 The first proposal is three agents, a vector database and a router. Nobody has asked why quotes take three days.
-Anthropic's advice: find the **simplest solution** and add complexity only when needed.
+Find the **simplest solution** and add complexity only when needed.
 * Key idea: every technology solves a particular problem. Name yours first.
 add: cust sales
 flows: req:cust>sales
@@ -505,7 +505,7 @@ map 2,0 docs - AGENTS.md | What lives where, and the few rules.
 flow 3,1 docs - quote.md | The steps for this task.
 files 4,0 cyl - files | Prices, templates and customer records.
 app 2,2 green lock App~policy | Adds mandatory rules and checks access.
-edges: user>model model<>map model<>flow model<>files user>app app>model
+edges: user<>model model<>map model<>flow model<>files user>app app>model
 == Scattered | Problem | The knowledge lives in three heads
 Prices are in a spreadsheet, shade rules in a chat thread, the template on someone's laptop. No model can use what it cannot find.
 * Key idea: files and folders are durable. Organise them first.
@@ -574,7 +574,7 @@ skill 2,2 docs - quote skill | Instructions, a template and an optional script.
 calc 3,1 green gear calc()~exact | Ordinary code that works out the price.
 mcp 4,0 blue gate MCP server~CRM | A standard way to reach the customer system.
 mem 4,2 cyl - memory | What persists between tasks.
-edges: user>harness harness<>model harness<>skill harness<>calc harness<>mcp harness<>mem
+edges: user<>harness harness<>model harness<>skill harness<>calc harness<>mcp harness<>mem
 == Muddle | Problem | "The agent forgot the price"
 Was it the model, the context, the tool or the memory? With one word for everything, nobody can fix it.
 * Key idea: name the part, then fix that part.
@@ -1020,7 +1020,7 @@ store 3,1 cylb - long term | Facts, incidents and runbooks with source, date and
 filt 4,0 pink shield Scope filter~first | Drops memories this team is not allowed to see.
 next 5,1 laptop - next incident | Loads team rules and searches for the rest.
 web 2,2 docs - customer ticket | Outside text the agent read during the incident.
-edges: agent<>full agent<>work work>save save>store store>filt filt>next web>agent
+edges: agent<>full agent<>work work>save save>store store<>filt filt<>next web>agent
 == The repeat | Problem | The same hour, lost twice
 Checkout took an hour to diagnose: a slow outside call made while a database connection was held. Then search does the same.
 Memory is two problems: inside one long run, and from one run to the next.
@@ -1297,7 +1297,7 @@ A 2026 study found context files did **not generally raise success** and added *
 + Five lines nobody could guess
 set: 0=5 lines+
 == Disclosure | Technique | Point, do not paste
-OpenAI describes an AGENTS.md of about **100 lines** used as a table of contents into `docs/`.
+One team keeps its AGENTS.md at about **100 lines** and uses it as a table of contents into `docs/`.
 A **skill** shows only its name and one line until it is used. Rules can also attach to a path, so billing rules load only for billing files.
 * Good to know: a section that starts "when you work on" probably wants to move out.
 + Skills and path rules
@@ -1444,7 +1444,7 @@ flows: req:agent>perm bad:perm>repo@1
 set: 0=denied+ 1=denied+
 == Detour | Failure | It writes a script instead
 The edit is refused, so the agent writes `tmp.py` that opens the file, and runs it.
-The docs say plainly that command patterns are **not a security boundary**. A longer list always leaves another way.
+Command patterns are **not a security boundary**. A longer list always leaves another way.
 * Try it: take each route against each defence.
 + (the gap) a script walks past the rule
 add: script
@@ -1481,7 +1481,7 @@ see: injection-3=The three powers of an agent
 >             ast.ImportFrom):
 >           assert n.module != bad, (
 >             f"{f}: use booking")
-OpenAI enforces fixed layers with custom checks, because agents copy what they find.
+One team enforces fixed layers with custom checks, because agents copy what they find.
 * Good to know: this short version only reads "from db import" lines. Extend it, or use an import linter.
 + Layer rule as a test
 add: layer
@@ -3518,7 +3518,7 @@ tool 3,1 green tool Tools~4 tasks | move_booking, find_class, my_bookings, ask_s
 srv 3,1 green server MCP server~same tools | The same four tools, offered in a standard way.
 api 4,2 blue server Gym system~38 endpoints | The old system behind everything, with 9,000 members.
 other 4,0 laptop - staff app | Another program that needs the same tools.
-edges: user<>model model<>api:-1 model>check check>tool tool<>api tool>model/B:2- check>srv srv<>api srv>model/B other>srv
+edges: user<>model model<>api:-1 model<>check check>tool tool<>api tool>model/B:2- check>srv srv<>api srv>model/B other>srv
 == The brief | Problem | It asked for every member, then gave up
 A gym gives its assistant all 38 endpoints of the booking system. Asked to move one class, it calls `list_members`, receives 9,000 rows, and loses track of the question.
 Nothing is broken. The endpoints were made for programmers, who know what to call and can throw away what they do not need.
@@ -5502,6 +5502,7 @@ Time, Clocks, and the Ordering of Events in a Distributed System (1978) | https:
 Stripe docs: Idempotent requests | https://docs.stripe.com/api/idempotent_requests | pay
 Modern Treasury: Accounting for developers | https://www.moderntreasury.com/journal/accounting-for-developers-part-i | pay
 </script>
+<script>const readBlock = id => document.getElementById(id).textContent;</script>
 <script id="content">
 // Lesson content. Edges: "a>b" or "a<>b", then A or B for the bend, then :from-to step range.
 // Flows: "kind:a>b>c@delaySeconds". Every hop must follow an edge that is visible in that step.
@@ -5623,7 +5624,7 @@ const LESSONS = [
     { n: 'Streaming', tag: 'Solution', h: 'Show the first word, not the last',
       p: ['A 500-token answer takes seconds to finish. If the user sees nothing until then, the product feels broken.', 'So the API keeps a **server-sent events** stream open and forwards each token as it decodes. The wait drops from the whole answer to the first token.', 'After the last token, the full turn is saved.'],
       note: ['Good to know', 'If the user closes the tab, cancel the generation too. Otherwise the GPU keeps writing for nobody.'],
-      ch: [['+', 'SSE stream from the first token'], ['+', 'Chat store, sharded by user ID']], 
+      ch: [['+', 'SSE stream from the first token'], ['+', 'Chat store, sharded by user ID']],
       drop: 'raw clean pre sft pref safe rel', add: 'you chat big store', pos: { big: [2, 0] }, flows: ['req:you>chat>big', 'res:big>chat>you@1.6', 'res:big>chat>you@1.85', 'res:big>chat>you@2.1', 'res:big>chat>you@2.35', 'data:chat>store@3.8'], m: [['first token', 'good'], ['no', 'bad'], 'one', ['unchecked', 'bad']] },
     { n: 'State', tag: 'Solution', h: 'Resend the past on every turn',
       p: ['Ask "and in winter?" and the model has no idea what you mean. The **orchestrator** rebuilds the whole context for each turn: system prompt, memory, history, then your new message.', 'That makes every turn longer and more expensive than the last. When history no longer fits, summarise or drop the oldest turns.'],
@@ -5695,7 +5696,7 @@ const LESSONS = [
     { n: 'Redact', tag: 'Technique', h: 'Mask personal data before it leaves',
       p: ['Support tickets are full of emails, phone numbers and ID numbers. Every team would have to remember to remove them.', 'The gateway does it once, for all: detect, mask, then call the provider. It also enforces which teams may use which models and regions.'],
       note: ['Trade-off', 'Patterns catch formats such as emails and IDs. Names and addresses need a trained detector, which adds latency.'],
-      ch: [['+', 'Redaction before each provider call'], ['+', 'Model allowlist and audit log']], 
+      ch: [['+', 'Redaction before each provider call'], ['+', 'Model allowlist and audit log']],
       chips: { gw: 'masking' }, flows: ['req:teamB>gw>limits>route>provB', 'res:provB>route@3'], m: [['none', 'good'], ['capped', 'good'], 'paid again', ['app is down', 'bad']], lab: 'redact' },
     { n: 'Cache', tag: 'Trade-off', h: 'Similar is not the same',
       p: ['An **exact cache** is safe but only helps identical prompts. A **semantic cache** embeds the question and returns the answer of the nearest one it has seen.', 'That saves the whole call, until "cancel order 123" matches "cancel order 456".', 'Never cache answers that are personal or change with time. Scope keys by tenant and set an expiry.'],
@@ -5714,7 +5715,7 @@ const LESSONS = [
       assume: 'Limits in the lab: 3 failures to open, 4 ticks of cool-down.', flowsBy: 'breaker', m: [['none', 'good'], ['capped', 'good'], ['from cache', 'good'], ['falls back', 'good']], lab: 'breaker' },
     { n: 'Recap', tag: 'Recap', h: 'Model access becomes a utility',
       p: ['One call passes auth, limits, redaction, cache and routing, then reaches a provider that is known to be healthy. The gateway stays stateless, and the counters live in Redis.', 'Expect this follow-up: "the gateway is now a single point of failure". Run several instances across zones, and decide what happens when Redis is unreachable.'],
-      note: ['One line', 'One proxy that does auth, quotas, routing, caching, fallback and audit.'], 
+      note: ['One line', 'One proxy that does auth, quotas, routing, caching, fallback and audit.'],
       flows: ['req:teamA>gw>limits>route>provA', 'res:provA>route>limits>gw>teamA@2.9', 'req:teamB>gw>cache@1', 'res:cache>gw>teamB@2.4'], m: [['none', 'good'], ['capped', 'good'], ['from cache', 'good'], ['falls back', 'good']], lab: 'quiz' }
   ],
   quiz: [
@@ -5753,7 +5754,7 @@ const LESSONS = [
     { n: 'Size it', tag: 'Numbers', h: '200 million vectors is 819 GB',
       p: ['10M documents at 20 chunks each is 200M chunks. At 1,024 dimensions in float32, that is **819 GB** before any index overhead.', 'So shard it, and shrink the numbers. int8 takes it to 205 GB, and binary to about 26 GB.'],
       note: ['Trade-off', 'Smaller vectors lose some precision. A common fix is to search the small ones, then rescore the top few hundred with the full ones.'],
-      ch: [['+', 'Index split into shards'], ['~', 'int8 vectors']], 
+      ch: [['+', 'Index split into shards'], ['~', 'int8 vectors']],
       chips: { index: '205 GB, int8' }, flows: ['data:embed>index', 'data:embed>index@0.25', 'data:embed>index@0.5', 'data:src>parse>embed@0.3'], m: [['205 GB', 'good'], ['yes', 'bad'], ['no', 'bad'], ['picks one', 'bad']], lab: 'vectors' },
     { n: 'Permissions', tag: 'Solution', h: 'Filter inside the search, not after it',
       p: ['Store the allowed groups on every chunk. Search only where they overlap with the user\'s groups. This is a **pre-filter**, and the user still gets a full top k.', 'A **post-filter** searches everything, then removes what the user may not see. Often little or nothing is left.', 'Asking the model "please do not show X" is not a control at all.'],
@@ -5834,7 +5835,7 @@ const LESSONS = [
     { n: 'Control', tag: 'Solution', h: 'Forgetting has to reach every copy',
       p: ['Users can view, edit and delete what is stored, and open a **temporary chat** that is never remembered.', 'Deleting is harder than it looks. The fact may live in the store, the profile, the raw log and last night\'s backup. If the log stays, the next extraction can bring it back.'],
       note: ['How to test it', 'Plant a fact in chat 1 and check that it is used in chat 5. Then delete it, and check that chat 6 does not know it.'],
-      ch: [['+', 'View, edit, delete, temporary chat'], ['~', 'Deletes reach logs and backups']], 
+      ch: [['+', 'View, edit, delete, temporary chat'], ['~', 'Deletes reach logs and backups']],
       flows: ['ctl:you>asst>log', 'ctl:asst>extract>recon>store@0.8', 'ctl:store>prof@3'], m: [['yes', 'good'], ['resolved', 'good'], ['one lookup', ''], ['full', 'good']], lab: 'forget' },
     { n: 'Recap', tag: 'Recap', h: 'Extract, reconcile, store, retrieve',
       p: ['The write path runs after the reply and keeps the store clean. The read path runs before it and stays inside a budget. The user can see and change all of it.', 'Reconciling and user control separate good memory from creepy memory.'],
@@ -6288,7 +6289,7 @@ const COMMON = { req: 'request', res: 'answer', data: 'data', ctl: 'control', to
 const pairs = (s, sep) => Object.fromEntries((s || '').split(sep).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const mark = v => { const t = v.trim(), c = t.slice(-1); return c === '+' ? [t.slice(0, -1), 'good'] : c === '!' ? [t.slice(0, -1), 'bad'] : t; };
 const parseNode = l => {
-  const [, id, u, v, kind, i, t, s, d] = l.match(/^(\w+) (-?[\d.]+),(-?[\d.]+) (\w+) (\S+) (.+?)(?:~(.+?))? \| (.+)$/);
+  const [, id, u, v, kind, i, t, s, d] = l.match(/^(\w+) (-?[\d.]+),(-?[\d.]+) (\w+) (\S+) (.+?)(?:~(.+?))? \| (.+)$/) || (() => { throw Error(`node line "${l}"`); })();
   const base = { u: +u, v: +v, t, d };
   return [id, ['laptop', 'phone', 'docs'].includes(kind) ? { ...base, k: kind } : kind.startsWith('cyl') ? { ...base, k: 'cyl', big: kind === 'cylb' ? 1 : 0 } : { ...base, c: kind, i, s, rack: i === 'chip' ? 1 : 0 }];
 };
@@ -6320,50 +6321,50 @@ const parseLesson = text => {
   });
   return { id, name, icon, color, group, sub, mins: Math.ceil(steps.length * 1.3), metrics: field('metrics').split(' / '), learn: field('learn').split('; ').map(x => { const [t, k] = x.split('>'); return [t.trim(), +k]; }), legend: { ...COMMON, ...pairs(field('legend'), ',') }, nodes: Object.fromEntries(lines.slice(lines.indexOf('nodes:') + 1).filter(l => l.includes(' | ')).map(parseNode)), edges: field('edges').split(' '), steps, quiz };
 };
-const parseLessons = text => ("\n" + text).split("\n@").slice(1).map(parseLesson);
+const parseLessons = text => ("\n" + text).split("\n@").slice(1).map(t => { try { return parseLesson(t); } catch (e) { throw Error(`lesson "${t.split(' ')[0]}" cannot be read: ${e.message}`); } });
 const parseRefs = text => text.trim().split(/^# /m).slice(1).map(b => { const [topic, ...ls] = b.trim().split('\n'); return { topic, items: ls.filter(Boolean).map(l => { const [title, url, ids] = l.split(' | '); return { title, url, ids: ids.split(' ') }; }) }; });
 
 const seeOf = s => { const [to, t] = s.split('='), k = to.lastIndexOf('-'); return { id: to.slice(0, k), step: +to.slice(k + 1), t }; };
-// check.js supplies readBlock, because Node has no document.
-const block = globalThis.readBlock || (id => document.getElementById(id).textContent);
 const TRACKS = [['ai', 'AI systems'], ['basics', 'Basics']];
 LESSONS.forEach(l => Object.assign(l, { track: 'ai', group: 'Serving and knowledge' }));
-[['more', 'ai'], ['basics', 'basics']].forEach(([id, track]) => LESSONS.push(...parseLessons(block(id)).map(l => ({ ...l, track }))));
+[['more', 'ai'], ['basics', 'basics']].forEach(([id, track]) => LESSONS.push(...parseLessons(readBlock(id)).map(l => ({ ...l, track }))));
 const GROUP_ORDER = ['AI engineering fundamentals', ...LESSONS.map(l => l.group)];
 LESSONS.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
-const REFS = parseRefs(block('references'));
+const REFS = parseRefs(readBlock('references'));
 const PATHS = [
   ['New to this', 'How systems work, then how AI fits in', 'request latency cache problem parts workspace method rag chatgpt complexity practice evals'],
   ['Agent builder', 'From one loop to a harness you can trust', 'problem parts control plan tooling execute reflect remember context hooks walls injection longrun measure tracing shipagent'],
   ['Interview prep', 'Sizing first, then full designs', 'sizing latency cache shard queue shortener feed chat chatgpt inference gateway rag ragtest recs fraud evals']
 ].map(([name, about, ids]) => ({ name, about, ids: ids.split(' ') }));
+const lessonOf = id => LESSONS.find(l => l.id === id);
+
+const FILL = { orange: ['#fbd9b8', '#f3b07a', '#e79a5f'], blue: ['#d3e3f8', '#a9c7ef', '#8fb2e2'], green: ['#d5ebc5', '#a9d290', '#8dbd72'], yellow: ['#fbe6ae', '#f3cf78', '#e3b954'], pink: ['#f9d3d0', '#eda79e', '#dc8f86'], lilac: ['#e6dcf6', '#c9b7ea', '#b39edb'] };
+const ICON = {
+  chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', key: 'M12 15a4 4 0 1 0-8 0 4 4 0 0 0 8 0M11 12l9-9M15 8l3 3', list: 'M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11', split: 'M4 12h6l5-6h5M10 12l5 6h5M17 3l3 3-3 3M17 15l3 3-3 3', loop: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', chat: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5', gate: 'M4 20V8l8-5 8 5v12M9 20v-8h6v8', gear: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5', tool: 'M14 7a4 4 0 0 1 5-4l-2.500 3 1.500 1.500L21 5a4 4 0 0 1-5 5L8 19a2 2 0 0 1-3-3z', filter: 'M4 5h16l-6 8v6l-4-2v-4z', doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', rank: 'M5 20V10M12 20V4M19 20v-7', flag: 'M6 21V4h12l-3 4 3 4H6', gauge: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', cloud: 'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10-1 4.500 4.500 0 0 1 0 9z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', users: 'M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M3 20c0-4 3-6 6-6s6 2 6 6M16 6a3 3 0 0 1 0 5M18 14c2 1 3 3 3 6', server: 'M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01M12 8h5M12 16h5', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', heart: 'M12 20l-7-7a4.500 4.500 0 0 1 7-6 4.500 4.500 0 0 1 7 6zM6 12h3l2-3 2 5 1-2h4', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4', wave: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', play: 'M4 5h16v14H4zM10 9l5 3-5 3z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', card: 'M3 6h18v12H3zM3 10h18M7 15h4', chart: 'M4 4v16h16M7 15l4-5 3 3 5-7', scale: 'M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16', book: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14', cart: 'M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', cross: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z', phone: 'M7 3h10v18H7zM11 18h2', brain: 'M12 5a3 3 0 0 0-6 1 3 3 0 0 0-1 6 3 3 0 0 0 2 5 3 3 0 0 0 5 1zM12 5a3 3 0 0 1 6 1 3 3 0 0 1 1 6 3 3 0 0 1-2 5 3 3 0 0 1-5 1z'
+};
+
+// Which nodes and edges exist at a step.
+const words = s => s ? s.split(' ') : [];
+const shown = (L, n) => L.steps.slice(0, n + 1).reduce((a, s) => [...new Set([...a.filter(x => !words(s.drop).includes(x)), ...words(s.add)])], []);
+const parseEdge = e => { const [, a, dir, b, bend, r, f, t] = e.match(/^(\w+)(<>|>)(\w+)(?:\/([AB]))?(:(\d*)-(\d*))?$/); return { a, b, both: dir === "<>", bend, from: +f || 1, to: +t || 99 }; };
+const edgesAt = (L, n) => { const v = shown(L, n); return L.edges.map(parseEdge).filter(e => v.includes(e.a) && v.includes(e.b) && n + 1 >= e.from && n + 1 <= e.to); };
+const parseFlow = f => { const [, kind, path, at] = f.match(/^(\w+):([\w>]+)(?:@([\d.]+))?$/); return { kind, path: path.split('>'), at: +at || 0 }; };
 </script>
 <script id="app">
 {
 const $ = id => document.getElementById(id);
-const nameOf = id => LESSONS.find(l => l.id === id).name;
-const refsHtml = () => REFS.map(g => `<div><h2>${esc(g.topic)}</h2><ul class="refs">${g.items.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><span>${r.ids.map(id => `<a href="#${id}-1">${nameOf(id)}</a>`).join('')}</span></li>`).join('')}</ul></div>`).join('') + `<div><h2>Credits</h2><p class="fine">The format is inspired by <a href="https://designed-to-scale.vercel.app/" target="_blank" rel="noopener">Designed to Scale</a> by Dilum Sanjaya. Many AI design lessons answer <a href="https://github.com/amitshekhariitbhu/ai-engineering-interview-questions" target="_blank" rel="noopener">interview questions collected by Amit Shekhar</a>. Drawings, labs and text are new.</p></div>`;
+const refsHtml = () => REFS.map(g => `<div><h2>${esc(g.topic)}</h2><ul class="refs">${g.items.map(r => `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><span>${r.ids.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join('')}</span></li>`).join('')}</ul></div>`).join('') + `<div><h2>Credits</h2><p class="fine">The format is inspired by <a href="https://designed-to-scale.vercel.app/" target="_blank" rel="noopener">Designed to Scale</a> by Dilum Sanjaya. Many AI design lessons answer <a href="https://github.com/amitshekhariitbhu/ai-engineering-interview-questions" target="_blank" rel="noopener">interview questions collected by Amit Shekhar</a>. Drawings, labs and text are new.</p></div>`;
 const stored = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 const GROUPS = t => [...new Set(LESSONS.filter(l => l.track === t).map(l => l.group))];
 const peers = i => LESSONS.map((l, j) => j).filter(j => LESSONS[j].track === LESSONS[i].track);
 const NS = 'http://www.w3.org/2000/svg';
 const PX = 148, PY = 84, W = 60, H = 34, Z = 46;
-const FILL = { orange: ['#fbd9b8', '#f3b07a', '#e79a5f'], blue: ['#d3e3f8', '#a9c7ef', '#8fb2e2'], green: ['#d5ebc5', '#a9d290', '#8dbd72'], yellow: ['#fbe6ae', '#f3cf78', '#e3b954'], pink: ['#f9d3d0', '#eda79e', '#dc8f86'], lilac: ['#e6dcf6', '#c9b7ea', '#b39edb'] };
 const KIND = { req: '#f3a45f', res: '#86c06a', data: '#a88be0', ctl: '#6d9fe8', tool: '#e8bb3f', job: '#a89b8a', alt: '#e8bb3f', bad: '#dd4b3e' };
-const ICON = {
-  chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', key: 'M12 15a4 4 0 1 0-8 0 4 4 0 0 0 8 0M11 12l9-9M15 8l3 3', list: 'M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11', split: 'M4 12h6l5-6h5M10 12l5 6h5M17 3l3 3-3 3M17 15l3 3-3 3', loop: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', chat: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5', gate: 'M4 20V8l8-5 8 5v12M9 20v-8h6v8', gear: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5', tool: 'M14 7a4 4 0 0 1 5-4l-2.500 3 1.500 1.500L21 5a4 4 0 0 1-5 5L8 19a2 2 0 0 1-3-3z', filter: 'M4 5h16l-6 8v6l-4-2v-4z', doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', rank: 'M5 20V10M12 20V4M19 20v-7', flag: 'M6 21V4h12l-3 4 3 4H6', gauge: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', cloud: 'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10-1 4.500 4.500 0 0 1 0 9z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', users: 'M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M3 20c0-4 3-6 6-6s6 2 6 6M16 6a3 3 0 0 1 0 5M18 14c2 1 3 3 3 6', server: 'M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01M12 8h5M12 16h5', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2', heart: 'M12 20l-7-7a4.500 4.500 0 0 1 7-6 4.500 4.500 0 0 1 7 6zM6 12h3l2-3 2 5 1-2h4', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4', wave: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', play: 'M4 5h16v14H4zM10 9l5 3-5 3z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', card: 'M3 6h18v12H3zM3 10h18M7 15h4', chart: 'M4 4v16h16M7 15l4-5 3 3 5-7', scale: 'M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16', book: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14', cart: 'M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', tag: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', cross: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z', phone: 'M7 3h10v18H7zM11 18h2', brain: 'M12 5a3 3 0 0 0-6 1 3 3 0 0 0-1 6 3 3 0 0 0 2 5 3 3 0 0 0 5 1zM12 5a3 3 0 0 1 6 1 3 3 0 0 1 1 6 3 3 0 0 1-2 5 3 3 0 0 1-5 1z'
-};
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
-const words = s => s ? s.split(' ') : [];
 
-// Scene model: which nodes, edges and positions exist at a step.
-const shown = (L, n) => L.steps.slice(0, n + 1).reduce((a, s) => [...new Set([...a.filter(x => !words(s.drop).includes(x)), ...words(s.add)])], []);
-const parseEdge = e => { const [, a, dir, b, bend, r, f, t] = e.match(/^(\w+)(<>|>)(\w+)(?:\/([AB]))?(:(\d*)-(\d*))?$/); return { a, b, both: dir === "<>", bend, from: +f || 1, to: +t || 99 }; };
-const edgesAt = (L, n) => { const v = shown(L, n); return L.edges.map(parseEdge).filter(e => v.includes(e.a) && v.includes(e.b) && n + 1 >= e.from && n + 1 <= e.to); };
-const parseFlow = f => { const [, kind, path, at] = f.match(/^(\w+):([\w>]+)(?:@([\d.]+))?$/); return { kind, path: path.split('>'), at: +at || 0 }; };
 const ab = ([u, v]) => [(u + v) / 2, (u - v) / 2];
 const uv = ([a, b]) => [a + b, a - b];
 const route = (p, q, bend) => { const [a1, b1] = ab(p), [a2, b2] = ab(q); return a1 === a2 || b1 === b2 ? [p, q] : [p, uv(bend === 'A' ? [a2, b1] : [a1, b2]), q]; };
@@ -6374,10 +6375,10 @@ const labState = hot.labs || {}, done = stored('aisys-done') || {};
 const count = id => (done[id] || []).length;
 const seen = l => count(l.id) >= l.steps.length;
 // Lessons finished before quizzes counted are kept as done.
-const quiz = hot.quiz || stored('aisys-quiz') || { kept: LESSONS.filter(seen).map(l => l.id), answers: {} };
-save('aisys-quiz', quiz);
-const answerOf = (l, q) => q.o.indexOf(quiz.answers[l.id]?.[q.q]);
-const isDone = l => seen(l) && (quiz.kept.includes(l.id) || l.quiz.every(q => answerOf(l, q) >= 0));
+const answered = hot.quiz || stored('aisys-quiz') || { kept: LESSONS.filter(seen).map(l => l.id), answers: {} };
+save('aisys-quiz', answered);
+const answerOf = (l, q) => q.o.indexOf(answered.answers[l.id]?.[q.q]);
+const isDone = l => answered.kept.includes(l.id) || seen(l) && l.quiz.every(q => answerOf(l, q) >= 0);
 const L = () => LESSONS[li], S = () => L().steps[si];
 const at = id => S().pos?.[id] || [L().nodes[id].u, L().nodes[id].v];
 const proj = ([u, v]) => portrait ? [v * PX, u * (PY + 7)] : [u * PX, v * PY];
@@ -6505,7 +6506,7 @@ const go = p => { location.hash = !p ? 'home' : `${LESSONS[p[0]].id}-${p[1] + 1}
 const draw = (fresh, move) => {
   const l = L(), s = S(), n = l.steps.length;
   done[l.id] = [...new Set([...(done[l.id] || []), si])]; save('aisys-done', done);
-  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${l.group}, ${l.track === 'ai' ? 'design' : 'lesson'} ${peers(li).indexOf(li) + 1} of ${peers(li).length}, about ${l.mins} min</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>`;
+  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${l.group}, lesson ${peers(li).indexOf(li) + 1} of ${peers(li).length}, about ${l.mins} min</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>`;
   $('mets').innerHTML = l.metrics.map((m, i) => { const [v, t] = [].concat(s.m[i]); return `<div class="${t || ''}"><dt>${m}</dt><dd>${v === '-' ? '–' : esc(v)}</dd></div>`; }).join('');
   $('text').innerHTML = `<div class="top"><span>Step ${si + 1} of ${n}</span><span class="tag ${s.tag}">${s.tag}</span></div><h2>${rich(s.h)}</h2>${s.p.map(p => `<p>${rich(p)}</p>`).join('')}${s.code ? `<pre tabindex="0"><code>${esc(s.code.join('\n'))}</code></pre>` : ''}<div class="note"><b>${s.note[0]}</b>${rich(s.note[1])}</div>${s.ch ? `<ul class="ch" aria-label="What changed">${s.ch.map(([k, t]) => `<li><i class="${k === '~' ? 'm' : ''}">${k}</i>${rich(t)}</li>`).join('')}</ul>` : ''}${s.see ? (x => `<p><a class="see" href="#${x.id}-${x.step}">Related: ${esc(x.t)}</a></p>`)(seeOf(s.see)) : ''}${si === n - 1 ? `<p><a class="see" href="#${LESSONS[beside(1)].id}-1">Next lesson: ${LESSONS[beside(1)].name}</a></p>` : ''}${s.assume ? `<p class="fine">${esc(s.assume)}</p>` : ''}<div id="go"><button class="btn" id="back" ${back() ? '' : 'disabled'}>Back</button><button class="btn go" id="next"><span>${si < n - 1 ? 'Next: ' + l.steps[si + 1].n : 'Finish lesson'}</span><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div><p id="keys">Arrow keys to step, R to replay, Space to pause</p>`;
   $('rail').innerHTML = `<ol>${l.steps.map((x, i) => `<li class="${i < si ? 'past' : i === si ? 'on' : ''}"><button data-step="${i}" ${i === si ? 'aria-current="step"' : ''}><b>${i + 1}</b>${x.n}</button></li>`).join('')}</ol>`;
@@ -6520,11 +6521,11 @@ const read = () => { const m = location.hash.match(/^#([a-z]+)-(\d+)$/), i = m ?
 let last = null; try { last = localStorage.getItem('aisys-last'); } catch {}
 const onRefs = () => location.hash === '#references';
 const lessonsHtml = () => {
-  const k = (last || '').lastIndexOf('-'), was = LESSONS.find(l => l.id === (last || '').slice(0, k));
-  const cont = was && !isDone(was) ? `<a class="cont" href="#${last}"><span>Continue: ${was.name}</span><span>Step ${last.slice(k + 1)}/${was.steps.length}</span></a>` : '';
+  const at = seeOf(last || ''), was = lessonOf(at.id);
+  const cont = was && !isDone(was) ? `<a class="cont" href="#${last}"><span>Continue: ${was.name}</span><span>Step ${at.step}/${was.steps.length}</span></a>` : '';
   const note = l => isDone(l) ? 'Done' : seen(l) ? 'Quiz left' : count(l.id) ? `${count(l.id)} of ${l.steps.length} steps` : `${l.steps.length} steps, ${l.mins} min`;
   const card = l => `<a href="#${l.id}-1" class="${isDone(l) ? 'done' : ''}"><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><b>${l.name}</b><span>${note(l)}</span></a>`;
-  const path = p => { const ls = p.ids.map(id => LESSONS.find(l => l.id === id)); return `<details><summary><b>${p.name}</b><span>${p.about}. ${ls.filter(isDone).length} of ${ls.length} done</span></summary><ol>${ls.map(l => `<li><a href="#${l.id}-1">${l.name}</a> ${isDone(l) ? 'Done' : ''}</li>`).join('')}</ol></details>`; };
+  const path = p => { const ls = p.ids.map(lessonOf); return `<details><summary><b>${p.name}</b><span>${p.about}. ${ls.filter(isDone).length} of ${ls.length} done</span></summary><ol>${ls.map(l => `<li><a href="#${l.id}-1">${l.name}</a> ${isDone(l) ? 'Done' : ''}</li>`).join('')}</ol></details>`; };
   return {
     top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Start anywhere, or follow a path.</p>${cont}<div class="paths">${PATHS.map(path).join('')}</div>`,
     list: GROUPS(track).map(g => `<div><h2>${g}</h2><div class="cards">${LESSONS.filter(l => l.group === g).map(card).join('')}</div></div>`).join('')
@@ -6565,8 +6566,8 @@ document.addEventListener('click', e => {
   else if (b?.dataset.home) openTab(b.dataset.home);
   else if (b?.dataset.track) { track = b.dataset.track; $('find').value = ''; drawNav(); $('nav').querySelector(`[data-track=${track}]`).focus(); }
   else if (b?.dataset.step) go([li, +b.dataset.step]);
-  else if (b?.dataset.q) { const l = L(), q = l.quiz[b.dataset.q]; (quiz.answers[l.id] ||= {})[q.q] = q.o[b.dataset.j]; save('aisys-quiz', quiz); $('lab').innerHTML = quizHtml(); }
-  else if (b?.id === 'again') { delete quiz.answers[L().id]; save('aisys-quiz', quiz); $('lab').innerHTML = quizHtml(); }
+  else if (b?.dataset.q) { const l = L(), q = l.quiz[b.dataset.q]; (answered.answers[l.id] ||= {})[q.q] = q.o[b.dataset.j]; save('aisys-quiz', answered); $('lab').innerHTML = quizHtml(); }
+  else if (b?.id === 'again') { delete answered.answers[L().id]; save('aisys-quiz', answered); $('lab').innerHTML = quizHtml(); }
   else if (b?.dataset.seg) setLab({ ...state(S().lab), [b.dataset.seg]: b.dataset.v, ...(S().lab === 'batch' ? { t: 0 } : {}) });
   else if (b?.dataset.tg) setLab({ ...state(S().lab), [b.dataset.tg]: !state(S().lab)[b.dataset.tg] });
   else if (b?.dataset.act) setLab(LABS[S().lab].acts[b.dataset.act](state(S().lab)));
@@ -6586,7 +6587,7 @@ const ro = new ResizeObserver(() => { const w = svg.clientWidth; if (!w || w ===
 portrait = svg.clientWidth < 560; setPause(false);
 if (!read() && hot.hash) history.replaceState(null, '', hot.hash);
 show(false); ro.observe(svg); requestAnimationFrame(loop);
-window.claude?.hot?.snapshot?.(() => ({ hash: !document.body.classList.contains('athome') ? `#${L().id}-${si + 1}` : onRefs() ? '#references' : '#home', labs: labState, quiz }));
+window.claude?.hot?.snapshot?.(() => ({ hash: !document.body.classList.contains('athome') ? `#${L().id}-${si + 1}` : onRefs() ? '#references' : '#home', labs: labState, quiz: answered }));
 };
 if (window.claude?.hot?.ready) window.claude.hot.ready(d => start(d || {})); else start(window.claude?.hot?.data ?? {});
 }

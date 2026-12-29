@@ -6,7 +6,7 @@
 A lesson counted as done once every step had been opened. Answers were lost on reload. Progress lives only in the reader's browser, so a wrong change cannot be repaired later.
 
 ## Decision
-Done means every step seen and every quiz question answered, right or wrong. Answers are stored in a new key, by the text of the question and the option. On the first visit after this change, lessons already complete under the old rule are saved as kept, and stay done.
+Done means every step seen and every quiz question answered, right or wrong. Answers are stored in a new key, by the text of the question and the option. On the first visit after this change, lessons already done under the old rule are saved as kept, and stay done even if a step is added later.
 
 ## Rejected options
 - Storing answer positions. Options are rotated by a rule that depends on the lesson name, so positions move when text changes.
