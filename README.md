@@ -1,10 +1,28 @@
 # ai-sys-des
 
-One static page, `index.html`, with no build step.
+An interactive course on system design, with an AI track and a Basics track. One static page, `index.html`, with no build step. Open the file to use it.
 
-## Adding a lesson
+## Check a change
 
-Lessons are plain text inside `<script type="text/plain" id="more">` (AI track) or `id="basics"`.
+```
+node check.js             content rules, needs only Node
+node check.js --browser   also opens every step at two widths, needs Playwright
+node check.js --save      records the addresses of new lessons
+```
+
+## What is in index.html
+
+| Part | Holds |
+| :--- | :--- |
+| `<script id="more">` | Lessons of the AI track, as text |
+| `<script id="basics">` | Lessons of the Basics track, as text |
+| `<script id="references">` | All references |
+| `<script id="content">` | The five oldest lessons, the labs, the parser, reading paths, icons and colors. Never touches the page |
+| `<script id="app">` | Drawing, addresses, progress |
+
+## Add a lesson
+
+Add the text to `more` or `basics`, add a reference that names it, then run `node check.js --save`.
 
 ```
 @id | Name | icon | color | Group
@@ -12,18 +30,89 @@ Subtitle.
 metrics: A / B / C / D
 learn: Point>2; Point>3
 legend: req=request, data=data
-ref: Paper or post title | https://example.com
 nodes:
 api 0,0 orange gear API~subtitle | Description.
-edges: api>db
-== Short name | Tag | Headline | Source
-Paragraph.
+store 1,1 cyl - store | Description.
+edges: api<>store
+== Short name | Tag | Headline
+Paragraph with **bold** and `code`.
 > a line of code shown as a block
 * Note label: note text.
-add: api
-flows: req:api>db
++ something added to the design
+~ something changed in the design
+assume: Which numbers or examples are made up.
+add: api store
+chips: api=label above the box
+flows: req:api>store res:store>api@1.5
+set: 0=slow! 1=2 s+ 2=4 GB
+lab: name
+see: other-3=Link text
+== Recap | Recap | Headline of the last step
+Paragraph.
+* One line: the lesson in one sentence.
 ?? Question | Wrong | *Right | Wrong | Why.
+?? Second question | *Right | Wrong | Wrong | Why.
 ```
 
-`ref:` lines are listed on the lesson's last step, and on the home page for the AI track.
-The `id` uses lowercase letters only. Interactive labs are pure functions in `LABS`, attached with `lab: name`.
+**Lesson lines**
+
+- `@id` uses lowercase letters only and becomes the address `#id-1`. Do not rename it, and do not remove steps.
+- `metrics` names the four figures above the diagram. `set` changes them.
+- `learn` gives each point and the step that teaches it.
+- `legend` names the moving dots. Kinds: `req res data ctl tool job alt bad`. Each has a default name; for `bad` it is "blocked".
+- `nodes` are `name column,row color icon Title~subtitle | text shown on click`. Icons are listed below. Other shapes: `laptop phone docs cyl cylb`, with `-` as the icon and no subtitle. Keep column + row even, so that boxes do not touch.
+- `edges` are `a>b` or `a<>b`. Add `/A` or `/B` to choose the corner, and `:2-5`, `:2-` or `:-5` to show it only on those steps.
+
+Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag gauge cloud search lock users server globe clock heart mic wave image play bell card chart scale code book cart mail tag cross phone brain`.
+
+**Step lines**
+
+- Every step needs one `* Label: text` note.
+- Tags: `Problem Concept Technique Solution Numbers Trade-off Failure Recap`.
+- `add` and `drop` show and remove nodes from this step on. `pos: api=2,0` moves one for this step only. `chips` puts a label above nodes, separated by `;`.
+- `flows` are `kind:a>b>c@delay`. Each hop needs an edge that is visible in the step.
+- `set` is `figure=value`, counted from 0. It stays until a later step changes it. End with `+` for good or `!` for bad.
+- `lab` attaches a lab from `LABS`. Each lab belongs to one step, never the last one, which shows the quiz.
+- `see` links to a related lesson and step. One per step. Every lesson needs at least one.
+
+**Quiz.** The questions follow the last step. At least two, three options each, `*` before the right one. Make the wrong ones as specific and as long as the right one.
+
+The five oldest lessons are objects in `content`. They use the same fields, with the figures of each step in `m`. Write new lessons as text.
+
+## Add a lab
+
+A lab is an object in `LABS`, and its functions never touch the page:
+
+- `title`, and `init`, the first state.
+- `ui`, a list of controls: `range(key, label, min, max, step, format)`, `seg(key, label, [[value, text]])`, `pick(key, label, map)`, `toggle(key, label)`, `text(key, label)`, `act([name, text])`.
+- `out(state)` returns HTML. Use `bar`, `figs`, `rows`, `say` and `verdict`.
+- Optional: `acts`, one function per button that returns the next state. `tick(state)` runs `every` so many milliseconds. `flows(state)` drives the dots of a step that names the lab in `flowsBy`.
+
+```js
+Object.assign(LABS, {
+  wait: { title: 'How long is the queue?', init: { jobs: 100, workers: 5 }, ui: [range('jobs', 'Jobs', 10, 500, 10), range('workers', 'Workers', 1, 20, 1)],
+    out: s => { const t = s.jobs / s.workers; return bar('Wait', t / 5, num(t) + ' s', t > 60 ? 'bad' : 'g') + verdict(t <= 60, 'Under a minute.', 'Add workers.'); } }
+});
+```
+
+Start it with `  name: { title:` as above, so that the check can find repeated names.
+
+## Add a reference
+
+Lessons contain no sources. A sentence may report a finding when the finding is the lesson, but its title and link go here. Each reference is one line under a `# Topic` in the `references` block, with the ids of the lessons it supports:
+
+```
+Title (year) | https://link | lesson otherlesson
+```
+
+## Change the order
+
+`GROUP_ORDER` puts a group first; the rest follow the order of the lessons. `PATHS` holds the reading paths on the home page: a name, a sentence and lesson ids in order. Never refer to a lesson by number in the text.
+
+## Progress
+
+Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, and `aisys-last` the last step opened.
+
+## Why it is built this way
+
+See [the design](docs/designs/course-page/architecture.md), [the decisions](docs/adr) and [the terms](GLOSSARY.md).
