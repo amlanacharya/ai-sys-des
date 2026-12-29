@@ -102,7 +102,7 @@ code{background:var(--lilac);border-radius:5px;padding:1px 5px;overflow-wrap:any
 .cards b{align-self:end}.cards span{font-size:13px;color:var(--soft)}.cards .done{background:var(--leafsoft)}
 .refs{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.refs details+details{border-top:1px solid var(--line)}.refs summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer;font-weight:700}.refs summary::-webkit-details-marker{display:none}.refs summary .ic{transition:transform .15s}.refs [open] summary .ic{transform:rotate(90deg)}.refs [open] summary{background:var(--leafsoft)}.refs summary em{margin-left:auto;font-style:normal;font-weight:400;color:var(--soft)}
 .refs ul{list-style:none;margin:0;padding:0}.refs li{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 20px;padding:4px 12px;border-top:1px solid var(--line);font-size:14px;line-height:1.45}.refs a{color:inherit;overflow-wrap:anywhere;padding:3px 0;display:inline-block}.refs span{display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px}.refs span a{color:var(--soft)}
-#home .foot{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}.foot a{min-height:44px;display:inline-flex;align-items:center}.refs .fine{margin:0;padding:10px 12px;border-top:1px solid var(--line)}.refs .fine a{display:inline;padding:0}
+#home .foot{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;border-top:1px solid var(--line);margin-top:14px;padding-top:4px}.foot a{min-height:44px;display:inline-flex;align-items:center}.refs .fine{margin:0;padding:10px 12px;border-top:1px solid var(--line)}.refs .fine a{display:inline;padding:0}
 .paths{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start}.path{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;line-height:1.4}.path.on{border-color:var(--ink)}#home .path h3{margin:0;font-size:16px}.path p,.path small{font-size:13px;color:var(--soft)}
 .path .meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.path .meter i{display:block;height:100%;background:var(--good)}.path .btn{color:inherit;text-decoration:none;background:var(--leaf);padding:8px 14px;justify-content:start}.path summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700}.path summary::-webkit-details-marker{display:none}.path summary .ic{transition:transform .15s}.path [open] summary .ic{transform:rotate(90deg)}
 .path li a{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 12px;align-items:center;min-height:52px;padding:6px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line)}.path li i{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}.path li small{display:block}.path .half i{border-color:var(--ink)}.path .half small{color:var(--warn);font-weight:700}.path .ok i{background:var(--leafsoft);border-color:var(--good);color:var(--good)}.path .ok small{color:var(--good);font-weight:700}
@@ -6538,7 +6538,9 @@ const parseFlow = f => { const [, kind, path, at] = f.match(/^(\w+):([\w>]+)(?:@
 {
 const $ = id => document.getElementById(id);
 const refsHtml = () => `<div class="refs">${REFS.map(g => `<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${esc(g.topic)}<em>${g.items.length}</em></summary><ul>${g.items.map(r => `<li><div><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></div><span>${r.ids.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join('')}</span></li>`).join('')}</ul></details>`).join('')}<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Credits</summary><p class="fine">The format is inspired by <a href="https://designed-to-scale.vercel.app/" target="_blank" rel="noopener">Designed to Scale</a> by Dilum Sanjaya. Many AI design lessons answer <a href="https://github.com/amitshekhariitbhu/ai-engineering-interview-questions" target="_blank" rel="noopener">interview questions collected by Amit Shekhar</a>. Drawings, labs and text are new.</p></details></div>`;
-const footHtml = () => `<footer class="foot fine"><a href="#references">References (${REFS.flatMap(g => g.items).length})</a></footer>`;
+const onRefs = () => location.hash === '#references';
+const CONTACT = [['GitHub', 'https://github.com/amlanacharya'], ['Email', 'mailto:dsamlan3103@gmail.com']];
+const footHtml = () => `<footer class="foot fine">${onRefs() ? '' : `<a href="#references">References (${REFS.flatMap(g => g.items).length})</a>`}<span>© 2026 Amlan Acharya</span><span>Contact me: ${CONTACT.map(([name, url]) => `<a href="${url}"${url.startsWith('https') ? ' target="_blank" rel="noopener"' : ''}>${name}</a>`).join(', ')}</span></footer>`;
 const stored = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 const GROUPS = t => [...new Set(LESSONS.filter(l => l.track === t).map(l => l.group))];
@@ -6725,7 +6727,6 @@ const draw = (fresh, move) => {
 };
 const read = () => { const m = location.hash.match(/^#([a-z]+)-(\d+)$/), i = m ? LESSONS.findIndex(l => l.id === m[1]) : -1; return i < 0 ? null : [i, Math.max(0, Math.min(LESSONS[i].steps.length - 1, m[2] - 1))]; };
 let last = null; try { last = localStorage.getItem('aisys-last'); } catch {}
-const onRefs = () => location.hash === '#references';
 const TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 const pathHtml = p => {
   const ls = p.ids.map(lessonOf), ready = ls.filter(isDone).length, todo = ls.find(l => !isDone(l)), begun = ls.some(l => count(l.id));
@@ -6749,7 +6750,7 @@ const drawHome = () => {
   $('prog').textContent = `${LESSONS.filter(isDone).length} of ${LESSONS.length} done`;
   const tab = (k, t, n) => `<button class="btn" data-home="${k}" aria-pressed="${!onRefs() && k === track}">${t} (${n})</button>`;
   const page = onRefs() ? { top: '<h1 tabindex="-1">References</h1><p>The papers, standards and docs behind the lessons. Under each one are the lessons it supports.</p>', list: refsHtml() } : lessonsHtml();
-  $('home').innerHTML = `${page.top}<div class="tracks" role="group" aria-label="Track">${TRACKS.map(([k, t]) => tab(k, t, LESSONS.filter(l => l.track === k).length)).join('')}</div>${page.list}${onRefs() ? '' : footHtml()}`;
+  $('home').innerHTML = `${page.top}<div class="tracks" role="group" aria-label="Track">${TRACKS.map(([k, t]) => tab(k, t, LESSONS.filter(l => l.track === k).length)).join('')}</div>${page.list}${footHtml()}`;
 };
 const openTab = k => {
   track = k;
