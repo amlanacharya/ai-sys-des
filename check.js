@@ -158,10 +158,44 @@ const progress = async browser => {
   return problems;
 };
 
+const paths = async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 860 } }), problems = [];
+  const expect = (ok, text) => ok || problems.push(`paths: ${text}`);
+  const open = async hash => { await page.goto('about:blank'); await page.goto(`file://${at('index.html')}#${hash}`); };
+  const text = selector => page.locator(selector).allInnerTexts().then(t => t[0] || '');
+  await page.route(/^https?:/, r => r.abort());
+  await open('home');
+  const all = await page.evaluate(() => PATHS.map(p => ({ name: p.name, ids: p.ids, steps: p.ids.map(id => lessonOf(id).steps.length) })));
+  for (const { name, ids, steps } of all) {
+    const box = `[data-in="${name}"]`, row = id => text(`${box} li[data-lesson="${id}"]`), [a, b, c] = ids;
+    await page.evaluate(([a, b, n]) => { localStorage.clear(); localStorage.setItem('aisys-path', JSON.stringify(n)); localStorage.setItem('aisys-done', JSON.stringify(Object.fromEntries([a, b].map(id => [id, lessonOf(id).steps.map((_, i) => i).slice(0, id === b ? 1 : 99)])))); localStorage.setItem('aisys-quiz', JSON.stringify({ kept: [], answers: {} })); }, [a, b, name]);
+    await open('home');
+    expect((await row(a)).includes('Quiz left'), `${name}: a lesson with an open quiz should show "Quiz left"`);
+    expect((await row(b)).includes(`1 of ${steps[1]} steps`), `${name}: a started lesson should show its steps`);
+    await open(`${a}-${steps[0]}`);
+    expect((await text('#next')).includes('Quick check'), `${name}: the last step should lead to the open quiz`);
+    for (const q of await page.locator('.qz').all()) await q.locator('button').first().click();
+    expect((await text('#next')).includes('Finish'), `${name}: an answered quiz should let the reader finish`);
+    expect(await page.locator(`#text a.see[href="#${b}-2"]`).filter({ hasText: 'Next in' }).count() === 1, `${name}: the next lesson should follow the path`);
+    expect((await text('#head')).includes(`${name}, 1 of ${ids.length}`), `${name}: a lesson should show its place in the path`);
+    await open('home');
+    expect((await row(a)).includes('Done'), `${name}: a finished lesson should show "Done"`);
+    expect((await text(box)).includes(`1 of ${ids.length} done`), `${name}: the count should include the finished lesson`);
+    expect(await page.locator(`${box} .btn[href="#${b}-2"]`).count() === 1, `${name}: the button should resume the first unfinished lesson`);
+    expect((await row(c)).includes('min'), `${name}: a new lesson should show its length`);
+  }
+  await page.evaluate(() => localStorage.clear()); await open('home');
+  await page.locator(`[data-in="${all[1].name}"] .btn`).click();
+  await page.waitForSelector('#head h1');
+  expect((await text('#head')).includes(`${all[1].name}, 1 of`), 'starting a path should be remembered');
+  await page.close();
+  return problems;
+};
+
 const inBrowser = async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch { return ['Playwright is not installed, so the browser check did not run']; }
   const browser = await chromium.launch();
-  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser)])).flat(); } finally { await browser.close(); }
+  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser), paths(browser)])).flat(); } finally { await browser.close(); }
 };
 
 const main = async () => {

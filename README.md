@@ -111,7 +111,7 @@ Title (year) | https://link | lesson otherlesson
 
 ## Progress
 
-Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, and `aisys-last` the last step opened.
+Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, `aisys-last` the last step opened, and `aisys-path` the path chosen last. In a lesson of that path, the line above the title and the next lesson follow the path.
 
 ## Why it is built this way
 

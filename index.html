@@ -101,7 +101,9 @@ code{background:var(--lilac);border-radius:5px;padding:1px 5px;overflow-wrap:any
 .cards a:hover{border-color:var(--ink)}.cards i{grid-row:span 2;width:44px;height:44px;border-radius:12px;border:1.5px solid #23201c;color:#23201c;display:grid;place-items:center}
 .cards b{align-self:end}.cards span{font-size:13px;color:var(--soft)}.cards .done{background:var(--leafsoft)}
 #home .refs{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));list-style:none;padding:0;margin:0}.refs li{border:1px solid var(--line);border-radius:12px;padding:8px 14px;background:var(--card)}.refs a{color:inherit;display:inline-flex;align-items:center;min-height:32px;overflow-wrap:anywhere}.refs span{display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px}.refs span a{color:var(--soft)}
-.paths{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start}.paths details{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 14px}.paths summary{cursor:pointer;padding:12px 0;line-height:1.4}.paths summary span{display:block;font-size:13px;color:var(--soft)}.paths ol{margin:0;padding:0 0 12px 34px;list-style:decimal}.paths li{color:var(--soft)}.paths li a{color:var(--ink);display:inline-flex;min-height:36px;align-items:center}
+.paths{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:start}.path{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;line-height:1.4}.path.on{border-color:var(--ink)}#home .path h3{margin:0;font-size:16px}.path p,.path small{font-size:13px;color:var(--soft)}
+.path .meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.path .meter i{display:block;height:100%;background:var(--good)}.path .btn{color:inherit;text-decoration:none;background:var(--leaf);padding:8px 14px;justify-content:start}.path summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700}.path summary::-webkit-details-marker{display:none}.path summary .ic{transition:transform .15s}.path [open] summary .ic{transform:rotate(90deg)}
+.path li a{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 12px;align-items:center;min-height:52px;padding:6px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line)}.path li i{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}.path li small{display:block}.path .half i{border-color:var(--ink)}.path .half small{color:var(--warn);font-weight:700}.path .ok i{background:var(--leafsoft);border-color:var(--good);color:var(--good)}.path .ok small{color:var(--good);font-weight:700}
 #home .cont{display:flex;justify-content:space-between;align-items:center;background:var(--leaf);border:1.5px solid var(--ink);box-shadow:0 3px 0 var(--hard);max-width:560px;font-weight:700}
 </style>
 <section id="home" aria-label="All lessons"></section>
@@ -6384,6 +6386,14 @@ const changeAnswers = f => {
   answered.kept = LESSONS.filter(isDone).map(l => l.id); save('aisys-quiz', answered);
 };
 const isDone = l => answered.kept.includes(l.id) || seen(l) && l.quiz.every(q => answerOf(l, q) >= 0);
+const statusOf = l => isDone(l) ? 'Done' : seen(l) ? 'Quiz left' : count(l.id) ? `${count(l.id)} of ${l.steps.length} steps` : `${l.steps.length} steps, ${l.mins} min`;
+// Where to go on in a lesson: the first step not seen, or the quiz.
+const resumeAt = l => { const i = l.steps.findIndex((_, k) => !(done[l.id] || []).includes(k)); return `#${l.id}-${isDone(l) ? 1 : i < 0 ? l.steps.length : i + 1}`; };
+// The path the reader chose last. It guides a lesson only when that lesson is in it.
+let chosen = stored('aisys-path');
+const choosePath = name => { chosen = name; save('aisys-path', name); };
+const pathOf = l => PATHS.find(p => p.name === chosen && p.ids.includes(l.id));
+const nextInPath = (p, id) => { const k = p.ids.indexOf(id); return lessonOf(p.ids[k + 1]) || p.ids.slice(0, k).map(lessonOf).find(l => !isDone(l)); };
 const L = () => LESSONS[li], S = () => L().steps[si];
 const at = id => S().pos?.[id] || [L().nodes[id].u, L().nodes[id].v];
 const proj = ([u, v]) => portrait ? [v * PX, u * (PY + 7)] : [u * PX, v * PY];
@@ -6508,12 +6518,21 @@ const beside = d => { const p = peers(li), k = p.indexOf(li) + d; return d > 0 ?
 const next = () => si < L().steps.length - 1 ? [li, si + 1] : null;
 const back = () => si ? [li, si - 1] : null;
 const go = p => { location.hash = !p ? 'home' : `${LESSONS[p[0]].id}-${p[1] + 1}`; };
+const quizOpen = () => si === L().steps.length - 1 && !isDone(L()) && L().quiz.some(q => answerOf(L(), q) < 0);
+const nextLabel = () => si < L().steps.length - 1 ? `Next: ${L().steps[si + 1].n}` : quizOpen() ? 'Quick check' : 'Finish lesson';
+const toQuiz = () => { const q = [...$('lab').querySelectorAll('.qz')].find(x => !x.querySelector(':disabled')); q.scrollIntoView({ block: 'center' }); q.querySelector('button').focus({ preventScroll: true }); };
+const drawQuiz = () => { $('lab').innerHTML = quizHtml(); $('next').querySelector('span').textContent = nextLabel(); };
+const nextLessonHtml = () => {
+  const p = pathOf(L()), l = p ? nextInPath(p, L().id) : LESSONS[beside(1)];
+  return l ? `<p><a class="see" href="${p ? resumeAt(l) : `#${l.id}-1`}">Next ${p ? `in ${p.name}` : 'lesson'}: ${l.name}</a></p>` : '';
+};
 const draw = (fresh, move) => {
   const l = L(), s = S(), n = l.steps.length;
   Object.assign(done, stored('aisys-done')); done[l.id] = [...new Set([...(done[l.id] || []), si])]; save('aisys-done', done); changeAnswers(() => {});
-  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${l.group}, lesson ${peers(li).indexOf(li) + 1} of ${peers(li).length}, about ${l.mins} min</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>`;
+  const p = pathOf(l), place = p ? `${p.name}, ${p.ids.indexOf(l.id) + 1} of ${p.ids.length}` : `${l.group}, lesson ${peers(li).indexOf(li) + 1} of ${peers(li).length}`;
+  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${place}, about ${l.mins} min</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>`;
   $('mets').innerHTML = l.metrics.map((m, i) => { const [v, t] = [].concat(s.m[i]); return `<div class="${t || ''}"><dt>${m}</dt><dd>${v === '-' ? '–' : esc(v)}</dd></div>`; }).join('');
-  $('text').innerHTML = `<div class="top"><span>Step ${si + 1} of ${n}</span><span class="tag ${s.tag}">${s.tag}</span></div><h2>${rich(s.h)}</h2>${s.p.map(p => `<p>${rich(p)}</p>`).join('')}${s.code ? `<pre tabindex="0"><code>${esc(s.code.join('\n'))}</code></pre>` : ''}<div class="note"><b>${s.note[0]}</b>${rich(s.note[1])}</div>${s.ch ? `<ul class="ch" aria-label="What changed">${s.ch.map(([k, t]) => `<li><i class="${k === '~' ? 'm' : ''}">${k}</i>${rich(t)}</li>`).join('')}</ul>` : ''}${s.see ? (x => `<p><a class="see" href="#${x.id}-${x.step}">Related: ${esc(x.t)}</a></p>`)(seeOf(s.see)) : ''}${si === n - 1 ? `<p><a class="see" href="#${LESSONS[beside(1)].id}-1">Next lesson: ${LESSONS[beside(1)].name}</a></p>` : ''}${s.assume ? `<p class="fine">${esc(s.assume)}</p>` : ''}<div id="go"><button class="btn" id="back" ${back() ? '' : 'disabled'}>Back</button><button class="btn go" id="next"><span>${si < n - 1 ? 'Next: ' + l.steps[si + 1].n : 'Finish lesson'}</span><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div><p id="keys">Arrow keys to step, R to replay, Space to pause</p>`;
+  $('text').innerHTML = `<div class="top"><span>Step ${si + 1} of ${n}</span><span class="tag ${s.tag}">${s.tag}</span></div><h2>${rich(s.h)}</h2>${s.p.map(p => `<p>${rich(p)}</p>`).join('')}${s.code ? `<pre tabindex="0"><code>${esc(s.code.join('\n'))}</code></pre>` : ''}<div class="note"><b>${s.note[0]}</b>${rich(s.note[1])}</div>${s.ch ? `<ul class="ch" aria-label="What changed">${s.ch.map(([k, t]) => `<li><i class="${k === '~' ? 'm' : ''}">${k}</i>${rich(t)}</li>`).join('')}</ul>` : ''}${s.see ? (x => `<p><a class="see" href="#${x.id}-${x.step}">Related: ${esc(x.t)}</a></p>`)(seeOf(s.see)) : ''}${si === n - 1 ? nextLessonHtml() : ''}${s.assume ? `<p class="fine">${esc(s.assume)}</p>` : ''}<div id="go"><button class="btn" id="back" ${back() ? '' : 'disabled'}>Back</button><button class="btn go" id="next"><span>${nextLabel()}</span><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div><p id="keys">Arrow keys to step, R to replay, Space to pause</p>`;
   $('rail').innerHTML = `<ol>${l.steps.map((x, i) => `<li class="${i < si ? 'past' : i === si ? 'on' : ''}"><button data-step="${i}" ${i === si ? 'aria-current="step"' : ''}><b>${i + 1}</b>${x.n}</button></li>`).join('')}</ol>`;
   $('learn').innerHTML = `<h2>What you will learn</h2><ul>${l.learn.map(([t, k]) => `<li class="${(done[l.id] || []).includes(k - 1) ? 'ok' : ''}"><svg viewBox="0 0 18 18"><rect x="1.500" y="1.500" width="15" height="15" rx="4"/><path d="M5 9l3 3 5-6"/></svg>${t}</li>`).join('')}</ul>`;
   $('info').hidden = true; $('nav').classList.remove('open'); $('menu').setAttribute('aria-expanded', false);
@@ -6525,14 +6544,21 @@ const draw = (fresh, move) => {
 const read = () => { const m = location.hash.match(/^#([a-z]+)-(\d+)$/), i = m ? LESSONS.findIndex(l => l.id === m[1]) : -1; return i < 0 ? null : [i, Math.max(0, Math.min(LESSONS[i].steps.length - 1, m[2] - 1))]; };
 let last = null; try { last = localStorage.getItem('aisys-last'); } catch {}
 const onRefs = () => location.hash === '#references';
+const TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const pathHtml = p => {
+  const ls = p.ids.map(lessonOf), ready = ls.filter(isDone).length, todo = ls.find(l => !isDone(l)), begun = ls.some(l => count(l.id));
+  const row = (l, i) => `<li data-lesson="${l.id}" class="${isDone(l) ? 'ok' : count(l.id) ? 'half' : ''}"><a href="${resumeAt(l)}"><i>${isDone(l) ? TICK : i + 1}</i><span>${l.name}<small>${statusOf(l)}</small></span></a></li>`;
+  return `<section class="path ${p.name === chosen ? 'on' : ''}" data-in="${p.name}"><div><h3>${p.name}</h3><p>${p.about}.</p></div>
+<div><p>${ready} of ${ls.length} done</p><div class="meter"><i style="width:${ready / ls.length * 100}%"></i></div></div>
+${todo ? `<a class="btn" href="${resumeAt(todo)}">${begun ? 'Continue' : 'Start'}: ${todo.name}</a>` : '<p>Path finished.</p>'}
+<details ${p.name === chosen ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${ls.length} lessons, in order</summary><ol>${ls.map(row).join('')}</ol></details></section>`;
+};
 const lessonsHtml = () => {
   const at = seeOf(last || ''), was = lessonOf(at.id);
-  const cont = was && !isDone(was) ? `<a class="cont" href="#${last}"><span>Continue: ${was.name}</span><span>Step ${at.step}/${was.steps.length}</span></a>` : '';
-  const note = l => isDone(l) ? 'Done' : seen(l) ? 'Quiz left' : count(l.id) ? `${count(l.id)} of ${l.steps.length} steps` : `${l.steps.length} steps, ${l.mins} min`;
-  const card = l => `<a href="#${l.id}-1" class="${isDone(l) ? 'done' : ''}"><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><b>${l.name}</b><span>${note(l)}</span></a>`;
-  const path = p => { const ls = p.ids.map(lessonOf); return `<details><summary><b>${p.name}</b><span>${p.about}. ${ls.filter(isDone).length} of ${ls.length} done</span></summary><ol>${ls.map(l => `<li><a href="#${l.id}-1">${l.name}</a> ${isDone(l) ? 'Done' : ''}</li>`).join('')}</ol></details>`; };
+  const cont = was && !isDone(was) ? `<a class="cont" href="#${last}"><span>Continue: ${was.name}</span><span>${seen(was) ? 'Quiz left' : `Step ${at.step}/${was.steps.length}`}</span></a>` : '';
+  const card = l => `<a href="#${l.id}-1" class="${isDone(l) ? 'done' : ''}"><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><b>${l.name}</b><span>${statusOf(l)}</span></a>`;
   return {
-    top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Start anywhere, or follow a path.</p>${cont}<div class="paths">${PATHS.map(path).join('')}</div>`,
+    top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Follow a path, or pick any lesson below.</p>${cont}<div><h2>Paths: lessons in a good order</h2><div class="paths">${PATHS.map(pathHtml).join('')}</div></div><h2>All lessons</h2>`,
     list: GROUPS(track).map(g => `<div><h2>${g}</h2><div class="cards">${LESSONS.filter(l => l.group === g).map(card).join('')}</div></div>`).join('')
   };
 };
@@ -6562,17 +6588,18 @@ const info = id => { const n = L().nodes[id]; $('info').innerHTML = `<b>${esc(n.
 $('nav').addEventListener('input', filterNav);
 addEventListener('hashchange', () => show(true));
 document.addEventListener('click', e => {
-  const t = e.target, b = t.closest('button');
+  const t = e.target, b = t.closest('button'), inPath = t.closest('[data-in] a');
+  if (inPath) choosePath(inPath.closest('[data-in]').dataset.in);
   if (t.closest('#info button')) $('info').hidden = true;
   else if (t.closest('.nd')) info(t.closest('.nd').dataset.id);
-  else if (b?.id === 'next') go(next()); else if (b?.id === 'back') go(back());
+  else if (b?.id === 'next') { if (quizOpen()) toQuiz(); else go(next()); } else if (b?.id === 'back') go(back());
   else if (b?.id === 'replay') replay(); else if (b?.id === 'pause') setPause(!paused);
   else if (b?.id === 'menu') { const o = $('nav').classList.toggle('open'); b.setAttribute('aria-expanded', o); }
   else if (b?.dataset.home) openTab(b.dataset.home);
   else if (b?.dataset.track) { track = b.dataset.track; $('find').value = ''; drawNav(); $('nav').querySelector(`[data-track=${track}]`).focus(); }
   else if (b?.dataset.step) go([li, +b.dataset.step]);
-  else if (b?.dataset.q) { const l = L(), q = l.quiz[b.dataset.q]; changeAnswers(a => { (a[l.id] ||= {})[q.q] = q.o[b.dataset.j]; }); $('lab').innerHTML = quizHtml(); }
-  else if (b?.id === 'again') { changeAnswers(a => { delete a[L().id]; }); $('lab').innerHTML = quizHtml(); }
+  else if (b?.dataset.q) { const l = L(), q = l.quiz[b.dataset.q]; changeAnswers(a => { (a[l.id] ||= {})[q.q] = q.o[b.dataset.j]; }); drawQuiz(); }
+  else if (b?.id === 'again') { changeAnswers(a => { delete a[L().id]; }); drawQuiz(); }
   else if (b?.dataset.seg) setLab({ ...state(S().lab), [b.dataset.seg]: b.dataset.v, ...(S().lab === 'batch' ? { t: 0 } : {}) });
   else if (b?.dataset.tg) setLab({ ...state(S().lab), [b.dataset.tg]: !state(S().lab)[b.dataset.tg] });
   else if (b?.dataset.act) setLab(LABS[S().lab].acts[b.dataset.act](state(S().lab)));
