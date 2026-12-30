@@ -80,7 +80,7 @@ main{max-width:1500px;margin:auto;padding:14px 16px 100px;display:grid;gap:14px;
 .tag{border:1.5px solid var(--ink);border-radius:99px;padding:1px 12px;font-size:13px;box-shadow:0 2px 0 var(--hard);background:var(--lilac)}
 .Problem,.Failure{background:var(--badbg)}.Solution{background:var(--leaf)}.Numbers,.Trade-off{background:var(--warnbg)}
 #text h2{font-size:21px;line-height:1.25;margin:12px 0 10px;font-weight:800;text-wrap:balance}#text>p{margin-bottom:10px;max-width:68ch}
-.note{background:var(--leafsoft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}.note b{display:block}
+.note{background:var(--leafsoft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}.note>b:first-child{display:block}
 .ch{margin:12px 0}.ch li{display:flex;gap:10px;margin:5px 0}.ch i{font-style:normal;font-weight:800;width:22px;height:22px;line-height:21px;text-align:center;border-radius:6px;background:var(--leafsoft);flex:none}.ch i.m{background:var(--warnbg)}
 #text pre{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:12px;line-height:1.5;overflow-x:auto}#text pre code{background:none;padding:0;overflow-wrap:normal}
 .fine{font-size:13px;color:var(--soft)}#text>.fine{margin:12px 0 0}.fine a{color:inherit}
@@ -163,7 +163,7 @@ b.o{background:var(--o)}b.g{background:var(--g)}b.y{background:var(--y)}b.l{back
 .slots.nine div{grid-template-columns:repeat(9,minmax(0,1fr))}
 .posts{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}.posts i{font-style:normal;font-weight:800;height:30px;border-radius:7px;display:grid;place-items:center;color:#23201c;border:1.5px solid #23201c}.posts .ok{background:var(--g)}.posts .rev{background:var(--y)}.posts .cut{background:#e0776b}.posts .gone{background:none;border:1.5px dashed var(--soft)}
 b.b{background:var(--b)}
-.plot{width:100%;max-width:560px;display:block}.plot polyline{fill:none;stroke-width:2.5;stroke-linejoin:round}.plot .ln{stroke:var(--ink)}.plot .bandf{fill:var(--g);opacity:.45}.plot .alert{fill:#dd4b3e;stroke:var(--card);stroke-width:2}.plot .dot{fill:var(--o);stroke:var(--ink);stroke-width:2}.plot .ax{stroke:var(--line);stroke-width:2}.plot .zero{stroke:var(--ink);stroke-width:2;stroke-dasharray:4 4}.plot .ok{stroke:var(--good);stroke-width:8;stroke-linecap:round}.plot .no{stroke:var(--bad);stroke-width:8;stroke-linecap:round}.plot text{font-size:13px;fill:var(--soft);text-anchor:middle}
+.plot{width:100%;max-width:560px;display:block}.plot polyline{fill:none;stroke-width:2.5;stroke-linejoin:round}.plot .ln{stroke:var(--ink)}.plot .bandf{fill:var(--g);opacity:.45}.plot .alert{fill:#dd4b3e;stroke:var(--card);stroke-width:2}.plot .dot{fill:var(--o);stroke:var(--ink);stroke-width:2}.plot .fits{fill:var(--g);stroke:var(--card);stroke-width:2}.plot .lost{fill:#e0776b;opacity:.45}.plot .ax{stroke:var(--line);stroke-width:2}.plot .zero{stroke:var(--ink);stroke-width:2;stroke-dasharray:4 4}.plot .ok{stroke:var(--good);stroke-width:8;stroke-linecap:round}.plot .no{stroke:var(--bad);stroke-width:8;stroke-linecap:round}.plot text{font-size:13px;fill:var(--soft);text-anchor:middle}
 </style>
 </main>
 <script type="text/plain" id="more">
@@ -248,6 +248,7 @@ add: router p70 p8 embed
 chips: p70=prefix cached
 flows: req:teams>api>sched>router>p70 req:teams>api>sched>router>p8@0.8 job:batch>api>sched>router>embed@1.5 res:p70>router@3 res:p8>router@3.6
 set: 1=per pool
+see: kvtiers-2=How a prefix is found again
 == Speed-ups | Technique | Get more tokens from the same GPU
 **Quantization** (FP8, INT4) shrinks the weights and speeds up decode. Rerun your evals after it.
 **Tensor parallel** splits each layer over several GPUs when a model does not fit. It needs a fast link such as NVLink.
@@ -475,6 +476,7 @@ chips: cache=similar enough?
 flows: req:teamA>gw>cache res:cache>gw>teamA@1.3 req:teamB>gw>cache>route>provB@2.6 data:provB>route>cache@4.8
 set: 2=from cache+
 lab: semcache
+see: lookalike-1=Make it safe for real users
 == Cascade | Technique | Try cheap first, escalate when unsure
 A **cascade** asks the small model first. A check decides if the answer is good enough. If not, the large model gets the question.
 A **router** decides before any call, using a classifier. It skips the wasted small call, but it can guess wrong.
@@ -4042,6 +4044,168 @@ flows: ctl:plan>router req:user>router>pre@0.4 data:pre>dec@1.9 req:dec>ea@2.6 r
 ?? A mixture-of-experts model uses 37 of its 671 billion weights per token. How much must fit in GPU memory? | About 37 billion weights, the active ones | *All 671 billion, since any expert may be next | Half of them, because the load is even | The choice changes with each token. Loading an expert on demand would take far longer than using it.
 ?? Prompts are short and answers are long. What does a separate prefill pool give you? | *Little, because reading hardly interrupts writing | A lot, because long answers need more readers | A lot, because the cache does not have to move | Splitting pays when long prompts disturb others. Here you would run two pools, and move caches, for almost nothing.
 
+@caches | Which cache is which | list | pink | Serving and knowledge
+Five stores, two ideas. Know what each one saves before you add it.
+metrics: Bill for a day / First word after / Answered without the model / Stores in use
+learn: Tell the two families apart>2; Follow a question through all five>3; See when storing pays off>4; Store what tools say>5; Choose the first one, and the one to avoid>6
+legend: req=question, data=stored, res=answer, job=look up, bad=not found
+nodes:
+user 0,0 phone - customers | People who wait for a parcel. 60,000 questions a day.
+app 1,1 orange loop Assistant~asks the stores first | Looks for stored work, looks things up, then calls the model once.
+resp 0,2 cyl - response cache | Finished answers. An exact cache needs the same text, a semantic cache accepts a similar one.
+tools 2,2 cyl - tool results | What other systems have said: the state of a parcel, the opening hours.
+model 3,1 lilac brain Model~reads, then writes | Reads 10,000 tokens for each question and writes about 200.
+prefix 4,0 cyl - prompt cache | The beginning of the prompt, already worked out. Kept for the next request.
+kv 4,2 cyl - KV cache | The memory of this one answer while it is written.
+edges: user<>app app<>resp app<>tools app<>model model<>prefix model<>kv
+== Four percent | Problem | "But we have a cache"
+A parcel company has an assistant that costs 1,980 dollars a day. The team stores every answer and returns it when the same question comes again. After a month the bill is **4% lower**.
+Nothing is broken. People rarely write the same sentence twice, and most of them ask about **their own** parcel. The money was somewhere else: in 9,000 tokens of rules and examples that travel with every question.
+* Key idea: "we have a cache" says nothing. Ask which work it saves, and how much of that work you really have.
+assume: The company is made up. A question has 10,000 tokens in and 200 out, at $3 and $15 for a million. The model reads 8,000 tokens a second.
+add: user app resp model
+flows: req:user>app>resp bad:resp>app@1.2 req:app>model@1.8 res:model>app>user@3
+set: 0=$1,900! 1=1.3 s! 2=4%! 3=1
+== Two families | Concept | Keep the answer, or keep the reading
+A **response cache** keeps finished answers. A hit skips the model completely. An **exact cache** wants the same text, a **semantic cache** accepts a similar one. This is the only family that can give a **wrong answer**.
+The other family keeps what the model worked out while it was reading. The **KV cache** belongs to one running chat. A **prefix cache** keeps it for the next request that begins the same. A **prompt cache** is a prefix cache that a model service sells to you. The model still writes a new answer each time.
+* Key idea: the first family saves more with each hit, and it can be wrong. The second saves less, and it is safe.
+add: prefix kv
+chips: resp=keeps answers; prefix=keeps reading
+flows: data:resp>app>user data:prefix>model@1.4 data:kv>model@1.4 res:model>app>user@2.4
+set: 3=3
+see: attention-4=Why a model keeps a KV cache at all
+== Five stops | Technique | One question, five places where it can stop
+Follow a question from the left. Is the same text in the exact cache? Is a similar one in the semantic cache? Did a tool already say what we need? Is the beginning of the prompt in the prompt cache? Only the rest is read and written, with the KV cache as a helper.
+Each store only sees what the one before it **let through**. So a hit rate of 50% in the last one may be a small thing, and 5% in the first one a large thing.
+* Try it: send five questions. Look at the place where each one stops, and at what you still pay.
+add: tools
+flows: req:user>app>resp job:app>tools@1.2 req:app>model@2 data:prefix>model@2.8 data:kv>model@3.2 res:model>app>user@3.8
+set: 3=5
+assume: Looking up a parcel takes 0.4 seconds. Finding an answer in a store takes 10 to 50 ms.
+lab: stopat
+== When it pays | Numbers | Storing costs extra, reading costs a tenth
+Storing is not free everywhere. One large service takes 1.25 times the normal price to keep a beginning for five minutes, and 2 times for an hour. Each later use costs a tenth. So five minutes pay off from the **second** use, and an hour from the **third**.
+Each use starts the clock again. So do not ask how many users you have. Ask how long the **longest gap** between two of them is.
+* Try it: make the gap longer than five minutes, then longer than an hour.
+> twice in 5 minutes:
+>   1.25 + 0.1 = 1.35, not 2
+> three times in an hour:
+>   2 + 0.1 + 0.1 = 2.2, not 3
+flows: req:user>app>model data:model>prefix@1.4 req:user>app>model@2.4 data:prefix>model@3.6
+set: 0=$501+ 1=0.3 s+
+assume: Prices as of December 2026. Some services take nothing for storing, or keep it longer.
+lab: keeppays
+see: spend-3=Which change breaks a prompt cache
+== What tools said | Technique | The key must hold everything that changes the result
+The state of parcel 4471 is asked for three times in one chat. Keep the result. Be clear about what this saves: the **other system's** time and its price. The model still has to read the result, so its tokens stay the same.
+The key needs the tool, its input and **who is asking**. Leave out the last one, and a neighbour sees your address. How long you keep it depends on the data: opening hours for a day, the state of a parcel for a minute. An action such as "cancel" is never stored.
+* Good to know: the vectors of a text belong here too. As long as text and model stay the same, they never get old.
+> key  = tool + input + customer
+> keep = opening hours: 1 day
+>        parcel:        1 minute
+>        cancel, pay:   never
+flows: req:user>app job:app>tools@.8 data:tools>app@1.6 req:app>model@2.4 res:model>app>user@3.4
+set: 1=0.3 s, no look up+
+== Which first | Trade-off | Begin with the one that cannot be wrong
+**First the prompt cache.** You move the fixed text to the front, and no answer changes. **Then tool results**, with a clear end for each kind. **The response cache last**, and only for questions with one public answer.
+Ask four things. Does the text begin the same? Is the answer the same for everybody? How old may it be? What does a wrong one cost, and who pays?
+* Try it: five systems. Say what you would do before you press the button.
+flows: data:prefix>model job:app>tools@.8 req:app>resp@1.6 data:resp>app>user@2.4
+set: 0=$470+ 2=10%, public only+
+assume: 10% of the questions here have one public answer.
+lab: firstcache
+see: lookalike-1=What it takes to trust a semantic cache
+== Recap | Recap | What does it save, and can it be wrong?
+Two families: finished answers, and finished reading. Begin with the reading, because it is safe. Give each stored result a key with everything that changes it, and an end.
+* One line: before you add a cache, name the work that repeats and put a number on it.
+flows: req:user>app>resp job:app>tools@1 req:app>model@1.8 data:prefix>model@2.6 data:kv>model@3 res:model>app>user@3.6
+?? Each question carries 14,000 tokens of fixed rules, and no two questions are alike. What do you add first? | An exact cache, because it is never wrong | *A prompt cache, with the rules in front | A semantic cache, because topics repeat | The work that repeats is the reading of the rules. No answer repeats, so a store of answers stays empty.
+?? A tool result is stored under "address" and the name of the tool. What will happen? | The model must read the address twice | The address gets old after some months | *Someone sees the address of a stranger | The customer is missing in the key, so the first address fits everybody.
+?? The beginning of a prompt comes from the prompt cache. What do you still pay in full? | Nothing, because the work was stored | *The new text and the whole answer | The answer, but none of the new text | Only the reading of the beginning is saved. The rest of the prompt is read, and the answer is written as always.
+@lookalike | A semantic cache you can trust | search | green | Serving and knowledge
+Two questions look the same and need different answers. Find that out before your users do.
+metrics: Answered from the store / Wrong among them / You find out from / After a change
+learn: Why no line separates right from wrong>2; What a wrong hit may cost>3; How to measure it without risk>4; What code must decide first>5; How to clear old answers>6
+legend: req=question, data=stored answer, res=answer, ctl=comparison, bad=wrong answer
+nodes:
+trav 0,0 phone - travellers | They ask about bikes, tickets and trains. 20,000 questions a day.
+app 1,1 orange chat Assistant~looks first | Asks the store, and calls the model if nothing fits.
+match 2,0 green search Match~how similar? | Turns the question into numbers and finds the nearest stored one.
+store 3,-1 cyl - semantic cache | Questions with their finished answers.
+model 2,2 lilac brain Model~writes an answer | Costs 2 cents for each question.
+judge 3,1 pink scale Comparison~same answer? | Puts the stored answer next to the new one. A person checks a sample.
+src 4,0 docs - timetable | The pages that the answers come from.
+edges: trav<>app app<>match match<>store app<>model match>judge model>judge src>store
+== One traveller | Problem | 31% for free, and one fine
+A train company stores the answers of its assistant. When a similar question comes, the stored answer goes out. After a week, 31% of the questions are answered without the model.
+Then a traveller asks: "Can I take my bike on the 8:10?" The store knows "Can I take my bike on the 18:10?", and the answer was yes. In the morning rush bikes are not allowed. She pays a **fine of $60**, and she has the chat as proof.
+* Key idea: a normal cache can give you an old answer. This one can give you a good answer to **another question**.
+assume: The company, its prices and all scores are made up.
+add: trav app match store model
+flows: req:trav>app>match>store bad:store>match>app>trav@1.8
+set: 0=31% 1=nobody knows! 2=a complaint! 3=stays old!
+see: gateway-6=The same trap with order numbers
+== No line | Concept | Close means the same topic, not the same answer
+Each question becomes a list of numbers, and near numbers mean a similar text. "The 8:10" and "the 18:10" differ by one digit, so they are very near. "Bike on board?" and "May I bring my bicycle?" have the same answer, and they are further apart.
+So the scores of right and wrong hits **overlap**. A higher line removes both kinds. And the best line is different for each question, so one number for all of them never fits.
+* Try it: look for a line without wrong answers. Then look at how many right ones are left.
+flows: req:trav>app>match ctl:match>store@1.2 data:store>match@2
+assume: 24 pairs with the same answer and 16 that only look alike. Real traffic has fewer of the second kind.
+lab: overlap
+== The price | Numbers | One mistake eats 300 hits
+A hit saves one call: 2 cents. A wrong answer costs a second message, a call to the service desk, sometimes a refund. Say $6 on average. Then one mistake eats the savings of **300 hits**. If more than 1 in 300 is wrong, the store costs more than it saves.
+This number does not come from engineers. Ask the person who runs the service desk what a wrong answer costs. For opening hours it is a few cents, for a fine it is $60.
+* Try it: take a cheaper model. The saving shrinks, and the mistakes cost the same.
+> 6.00 / 0.02 = 300 hits
+> limit: 1 / 300 = 0.33% wrong
+flows: data:store>match>app>trav req:app>model@1.6
+set: 1=limit: 0.33%
+lab: hitvalue
+== In the shadow | Technique | Let it answer, and do not send it
+In **shadow mode** the store writes down what it would have said. The traveller still gets the answer of the model. Then you compare the two, and a person looks at a sample.
+How many? If you check 100 hits and none is wrong, up to **3%** can still be wrong. The rule is 3 divided by the number that you checked. For a limit of 0.33% you need 900 without a single mistake.
+* Good to know: this tells you if the store agrees with the model, not if the model is right. A stored mistake is repeated every time.
+> 0 wrong in 100: below 3%
+> 0 wrong in 300: below 1%
+> 0 wrong in 900: below 0.33%
++ Shadow mode before the first real answer
+add: judge
+flows: req:trav>app>match req:app>model@.8 ctl:match>judge@1.8 ctl:model>judge@1.8 res:model>app>trav@2.6
+set: 2=a check, before launch+
+assume: The rule holds for a certainty of 95% and a random sample.
+see: evals-5=How many cases prove something
+== Rules first | Solution | Code decides what similarity may not touch
+**Never store:** answers about one person, actions, and what is only true right now, such as delays. **Must be equal:** times, dates, places, numbers and the word "not". Take them out of the text and put them into the key. Similarity only judges the rest.
+Language, customer and the version of the prompt belong in the key as well.
+* Good to know: 31% becomes 12%, and that is a good result. Sometimes an exact cache and a better page with answers are enough. Say so if it is true.
+> "Bike on the 8:10?"
+> key:  08:10 | en | prompt v12
+> text: bike on the [time]?
+~ Times, places and "not" must be equal
+chips: app=rules first
+flows: req:trav>app req:app>match>store@.8 data:store>match>app>trav@2 req:app>model@1.4
+set: 0=12% 1=below 0.33%+
+== New timetable | Failure | Right on Sunday, wrong on Monday
+On Monday a new timetable begins. The stored answers were right when they were written, and now many are not. Three ways to clear them. **Expiry:** each answer ends after a time. **By source:** each answer knows its pages, and leaves when one of them changes. **Version in the key:** a new version, and all old answers are out of reach at once.
+By source is the most exact, but somebody must **tell you** about the change. So keep an expiry behind it, for the changes that nobody mentions.
+* Try it: three changes, four plans. Find the one that nobody told you about.
++ Each answer knows its source
+> answer: "Yes, after 9:00"
+> from:   bikes p2, timetable v7
+> ends:   after 24 hours
+add: src
+flows: ctl:src>store req:trav>app>match>store@1 req:app>model@2.6 res:model>app>trav@3.4
+set: 3=gone at once+
+lab: staleplan
+see: cache-4=Old copies in any cache
+== Recap | Recap | Price it, shadow it, rule it, clear it
+Similar is not the same. Work out how many wrong hits you can afford, prove it in the shadow, let code compare times and names, and clear answers with their source. If the sum does not work, leave it out.
+* One line: a semantic cache is a decision about risk that looks like a decision about speed.
+flows: req:trav>app>match>store ctl:match>judge@1.6 ctl:src>store@2.2 data:store>match>app>trav@2.8
+?? You checked 150 hits in shadow mode, and none was wrong. What can you promise? | That the store makes no mistakes | *That fewer than about 2% are wrong | That fewer than 1 in 1,000 are wrong | 3 / 150 is 2%. A clean sample limits the share of mistakes, it does not bring it to zero.
+?? A hit saves 1 cent and a wrong answer costs $5. How many wrong hits can you afford? | At most 1 in 50 | *At most 1 in 500 | At most 1 in 5,000 | 5 / 0.01 = 500. One mistake eats the savings of 500 hits.
+?? The fares change on 1 January, and you know it in advance. What clears the answers best? | A higher line for similarity on that day | An expiry of 24 hours for all of the answers | *Delete the answers that came from the fares | Those are gone at once, and the rest stays. With an expiry, old fares can go out for a whole day.
 @tooling | Tools and MCP | tool | yellow | Agent internals
 A model can only do what its tools allow. Design them for a reader who has nothing but the description.
 metrics: Tools offered / Tokens per result / Bad calls / Works in
@@ -5060,6 +5224,87 @@ Each layer solves one problem: sharing the GPU, packing the settings, staying al
 flows: req:app>router>engine>gpu job:files>engine@.6 ctl:cluster>engine@1.4 res:gpu>engine@2.6
 ?? Your app gets five times the load at 9:00 each morning. New copies need six minutes. What works? | Start new copies when the processor load goes above 80% | *Start them before 9:00, or keep some ready all day | Give each container a larger share of one GPU | By the time you notice the load, six minutes are too long. A daily peak is known in advance.
 ?? You have one GPU, one model and 30 users. A colleague wants to add a multi-node serving layer. What do you say? | Yes, since the engine cannot batch chats alone | Yes, since containers need a router above them | *Not yet, since a single engine can handle this | The layer above solves problems of many copies. Here there is one, and the engine already shares it.
+@kvtiers | When the KV cache leaves the GPU | cloud | blue | Running models
+A student comes back after ten minutes. Must the model read the whole lesson again?
+metrics: First word after a break / A quiet chat survives / Read again / Schools kept apart
+learn: How a beginning is found again>2; How long a store really keeps something>3; When loading beats reading again>4; What a shared store costs you>5; How a fast answer gives a secret away>6
+legend: req=message, data=KV cache, res=words, ctl=who has it, bad=thrown out
+nodes:
+stud 0,0 laptop - students | They read a text for ten minutes, then they answer.
+router 1,1 orange split Router~who has it? | Sends a chat to the engine that still holds its KV cache.
+ea 2,0 yellow chip Engine A~70B model | Reads 8,000 tokens a second.
+gpu 3,-1 cylb - GPU memory | 58 GB are free for KV cache. Very fast, very small.
+ram 3,1 cyl - CPU memory | 500 GB in the same server. About 25 GB a second to the GPU.
+eb 2,2 yellow chip Engine B~same model | A second copy. It has never seen this chat.
+disk 4,2 cyl - shared disk | 2,000 GB that both engines can read. About 5 GB a second.
+edges: stud<>router router<>ea ea<>gpu gpu<>ram/A ram<>disk router<>eb eb<>disk/A
+== Ten minutes | Problem | The student came back, the memory was gone
+A language school runs a tutor on its own GPUs. A student gets a text, reads it for ten minutes and answers. The first word now takes **1.5 seconds**. The model reads 12,000 tokens again that it had already read.
+Nobody made a mistake. The GPU needed the room for others, and this chat had been quiet for the longest time.
+* Key idea: the KV cache is still worth something after the answer. The question is where to keep it while nobody needs it.
+assume: The school is made up. A 70B model needs 320 KB of KV cache for each token, so this chat takes nearly 4 GB.
+add: stud router ea gpu
+flows: req:stud>router>ea bad:gpu>ea@1.4 res:ea>router>stud@2.8
+set: 0=1.5 s! 1=1 minute! 2=12,000 tokens! 3=no!
+== In blocks | Concept | A chain, where each block knows the one before
+The engine cuts the KV cache into **blocks** of a fixed size, for example 16 tokens. Each block gets a name. The name is calculated from its own tokens **and the name of the block before it**. So the same name means: the same text, from the very first word.
+A new request looks for its blocks from the left, and stops at the first one that is missing. One change near the front loses everything behind it. A block that is only half full is not kept.
+* Try it: move the change to the front. Then compare small and large blocks.
+flows: req:stud>router>ea ctl:ea>gpu@1.2 data:gpu>ea@2 res:ea>router>stud@2.8
+lab: chainbreak
+see: spend-3=The same rule at a model service
+== How long? | Numbers | New text pushes old text out
+A store has no clock. It keeps a block until **new blocks need the room**, and the one that was quiet for the longest time goes first. So the time is the size of the store, divided by what arrives each second.
+At 3,000 new tokens a second, about 1 GB arrives every second. The GPU keeps a quiet chat for one minute. CPU memory keeps it for eight. The student needs **ten**.
+* Try it: find a store that is large enough. Then double the traffic, as it happens at six in the evening.
+> 3,000 * 320 KB = ~1 GB a second
+>  58 GB: about 1 minute
+> 500 GB: about 8 minutes
+assume: All of the free memory is counted. Chats that are running need a part of it, so the real time is shorter.
+add: ram disk
+flows: data:ea>gpu data:gpu>ram@.8 data:ram>disk@1.6 bad:gpu>ram@2.4
+set: 1=8 to 34 minutes
+lab: survive
+see: settings-4=What an engine does when memory is full
+== Load or read | Trade-off | A slow store is worse than none
+Loading has a rival: the GPU can simply **read the text again**. That takes 1.5 seconds here. From CPU memory, nearly 4 GB arrive in 0.2 seconds. From a disk with 5 GB a second it takes 0.8. Over a network with 1.25 GB a second it takes three seconds, and that is worse than doing nothing.
+The line between them does not depend on the length of the chat. It is the KV cache of one token, multiplied by the tokens read in a second.
+* Good to know: loading also leaves the GPU free for other people. So if both take the same time, load.
+> 320 KB * 8,000 a second
+>   = 2.6 GB a second
+flows: data:ram>gpu>ea data:disk>ram>gpu>ea@1.4 res:ea>router>stud@3.4
+set: 0=0.3 s+ 2=only the new text+
+assume: Both speeds are typical values. Measure your own before you buy anything.
+lab: loadread
+see: newserve-3=Move it between two GPUs
+== Two engines | Solution | First send the chat home, then share
+With two engines, the next message may land on the one that never saw the chat. The cheap repair is the **router**: it knows who holds which blocks and sends the student there. Nothing has to move.
+A **shared store** helps when that engine is full, was restarted or is new. But it is one more system to run. It must be fast, somebody must clean it, and it holds the texts of your customers in another form. Treat it like their data.
+* Good to know: KV cache fits only the model that made it. After a new version the whole store is worthless, so plan for a slow first hour.
++ Router that knows who holds what
++ One store for both engines
+add: eb
+flows: ctl:ea>router req:stud>router>ea@.8 req:stud>router>eb@2 data:disk>eb@2.8
+set: 1=34 minutes+
+see: inference-6=A router that knows the prefix
+== The quick answer | Failure | 0.3 seconds can give a secret away
+Two schools use your server. Someone at school A sends a guessed text and measures the time. A quick first word means: **somebody has sent this beginning before**. With patience they find out what school B is working on. In 2024, seven model services were found to share their cache between all customers.
+The repair is a **salt**: a secret value for each school that goes into the name of the first block. The same text now has another name for each school. The price: your own rules are stored once for each of them.
+* Key idea: whoever shares a cache can see a little of what the others do. Decide who belongs together.
+> salt per  still shared
+> nobody    everything, spy too
+> school    lessons in the school
+> student   only the own chat
+flows: req:stud>router>ea ctl:ea>gpu@1 bad:gpu>ea@1.8
+set: 3=yes+
+see: tenants-3=Other walls between customers
+== Recap | Recap | Name it, size it, time it, wall it off
+Blocks form a chain, so the front decides. Size divided by inflow tells you how long a chat survives. Load only from a store that is faster than reading. Send chats home before you share, and give each customer a salt.
+* One line: do two divisions before you buy memory. They take five minutes and answer most of it.
+flows: req:stud>router>ea data:disk>ram>gpu>ea@1 res:ea>router>stud@2.8
+?? A store has 2,000 GB, and 2 GB of new KV cache arrive every second. How long does a quiet chat stay? | About an hour, if that is set | *About 17 minutes | About 34 minutes | 2,000 / 2 = 1,000 seconds. No setting makes it longer. Only more room or less traffic does.
+?? Reading makes 2.6 GB of KV cache a second, and your network brings 1 GB a second. You want a quick first word. What do you do? | Load it, because stored work is faster | Load only the long chats, which gain most | *Read it again, whatever the length | Each token arrives later than the GPU could work it out. A longer chat only makes the loss larger.
+?? You give each student a salt of their own. What gets worse? | Students can see more of each other | *The same lesson is read again for each one | Chats survive for a shorter time after a break | Nobody can spy now. But the lesson has another name for each student, so nobody profits from the others.
 @manygpu | One model on many GPUs | split | pink | Running models
 What to do when the model does not fit, and what the connections between cards cost.
 metrics: Weights per card / Talks per token / Slowest part / A failure costs
@@ -6154,6 +6399,7 @@ Another way: start a chat only if it can surely **finish**. Nobody is paused, bu
 * Good to know: vLLM and SGLang can pause a running chat. TensorRT-LLM by default starts only what it can finish. In all of them a sensible maximum for the answer helps.
 flows: data:seats>mem bad:mem>line@.8 req:line>seats@1.8
 set: 2=12 a minute!
+see: kvtiers-3=How long a quiet chat stays in memory
 == Pieces | Trade-off | Quick first word, or even writing
 In each round the engine writes one token for every chat and uses the rest of the round to **read** new prompts. The piece size says how much it may read.
 **Large pieces:** new people get their first word sooner, and everyone else sees small breaks. **Small pieces:** the text flows evenly, and new people wait longer.
@@ -8778,7 +9024,14 @@ LLM in a flash: Efficient Inference with Limited Memory (2023) | https://arxiv.o
 Training Compute-Optimal Large Language Models (2022) | https://arxiv.org/abs/2203.15556 | chatgpt
 Direct Preference Optimization (2023) | https://arxiv.org/abs/2305.18290 | chatgpt
 RouteLLM: Learning to Route LLMs with Preference Data (2024) | https://arxiv.org/abs/2406.18665 | gateway chatgpt
-GPT Semantic Cache (2024) | https://arxiv.org/abs/2411.05276 | gateway
+GPT Semantic Cache (2024) | https://arxiv.org/abs/2411.05276 | gateway caches lookalike
+vCache: Verified Semantic Prompt Caching (2025) | https://arxiv.org/abs/2502.03771 | lookalike
+Many Steps into One: Reasoning Contraction and the Limits of Safe Memory Reuse (2026) | https://arxiv.org/abs/2610.17544 | lookalike
+vLLM docs: Design of the prefix cache | https://docs.vllm.ai/en/latest/design/prefix_caching/ | kvtiers
+vLLM: Tiered KV Cache Offloading (2026) | https://vllm.ai/blog/tiered-kv-offloading | kvtiers
+LMCache: An Efficient KV Cache Layer (2025) | https://arxiv.org/abs/2510.09665 | kvtiers
+A Photonic-CXL Memory Appliance for KV Cache, with measured CPU memory and disk (2026) | https://arxiv.org/abs/2607.27187 | kvtiers
+Auditing Prompt Caching in Language Model APIs (2025) | https://arxiv.org/abs/2502.07776 | kvtiers caches
 DistServe: Disaggregating Prefill and Decoding (2024) | https://arxiv.org/abs/2401.09670 | newserve engines loadtest
 Splitwise: Generative LLM Inference Using Phase Splitting (2023) | https://arxiv.org/abs/2311.18677 | newserve
 vLLM docs: Disaggregated prefilling | https://docs.vllm.ai/en/latest/features/disagg_prefill.html | newserve
@@ -8973,7 +9226,7 @@ Red Teaming Language Models to Reduce Harms (2022) | https://arxiv.org/abs/2209.
 HarmBench (2024) | https://arxiv.org/abs/2402.04249 | redteam
 Best-of-N Jailbreaking (2024) | https://arxiv.org/abs/2412.03556 | redteam
 XSTest: Exaggerated Safety Behaviours (2023) | https://arxiv.org/abs/2308.01263 | redteam
-Rule of three in statistics | https://en.wikipedia.org/wiki/Rule_of_three_(statistics) | redteam
+Rule of three in statistics | https://en.wikipedia.org/wiki/Rule_of_three_(statistics) | redteam lookalike
 Does mutation testing improve testing practices? (2021) | https://arxiv.org/abs/2103.07189 | mutants
 Mutation-Guided LLM-based Test Generation at Meta (2025) | https://arxiv.org/abs/2501.12862 | mutants
 ImpossibleBench: Do agents exploit test cases? (2025) | https://arxiv.org/abs/2510.20270 | mutants aibuild
@@ -9026,7 +9279,8 @@ Claude docs: Prompt engineering | https://platform.claude.com/docs/en/build-with
 Language Models are Few-Shot Learners (2020) | https://arxiv.org/abs/2005.14165 | prompting
 Claude docs: Stop reasons | https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons | modelapi
 Claude docs: Structured outputs | https://platform.claude.com/docs/en/build-with-claude/structured-outputs | modelapi sampling
-Claude docs: Prompt caching | https://platform.claude.com/docs/en/build-with-claude/prompt-caching | spend prompting
+Claude docs: Prompt caching | https://platform.claude.com/docs/en/build-with-claude/prompt-caching | spend prompting caches
+OpenAI docs: Prompt caching | https://developers.openai.com/api/docs/guides/prompt-caching | caches spend
 Claude docs: Batch processing | https://platform.claude.com/docs/en/build-with-claude/batch-processing | spend
 FrugalGPT (2023) | https://arxiv.org/abs/2305.05176 | spend
 How is ChatGPT's behavior changing over time? (2023) | https://arxiv.org/abs/2307.09009 | swapmodel
@@ -9475,6 +9729,37 @@ Do not change what the app does. If the trace tool is down, the app must go on a
 My promise to users: [PROMISE]. My alarm: [RULE].
 Give me six courses of a bad day, minute by minute, with the share of failed requests.
 Two should wake me, two should become a task for the morning, and two should do nothing. Do not say which is which. I decide, then we compare with the rule.
+@wronghit | Catch the wrong hits | search | green | Prove that it works
+Give an assistant a semantic cache, and find out how often it is wrong before a user does. At the end you decide with a number whether it goes live at all.
+time: 2 days
+lessons: lookalike caches gateway evals
+you: Sort 40 real questions into three heaps: may be stored, may never be stored, not sure. What made you unsure?
+you: What does one wrong answer cost in your case, and what does one hit save? Which share of wrong hits follows from that? Write the number down now.
+you: Which parts of a question must be equal, whatever the similarity says?
+you: Who tells your store that a source has changed? What happens if nobody does?
+done: 200 pairs of your own: 100 that mean the same, and 100 that look alike and need different answers. A second person agreed on 30 of them
+done: Shadow mode ran: for each question you have the answer that went out and the one the store would have given
+done: A table with five lines for the similarity: right hits, wrong hits, and the share of mistakes with its margin
+done: You changed a source text, asked again, and saw that no old answer came back
+done: Each attack that worked is now one of your pairs, and the test runs with one command
+done: One page with your decision: on, on for some kinds of questions, or off. "Off" with a good reason counts
+own: Do the sum again with a model that costs a tenth. Is the store still worth it?
+own: Compare it with an exact cache and ten good answers on a help page
+own: Add a second language, and count how often a question finds an answer in the wrong one
+-- Attack my store
+Here are 20 stored questions with their answers, and the rules that decide what may be returned: [PASTE THEM].
+You want my store to give a wrong answer. Write 30 questions that will probably find a stored one, and that need a different answer.
+For each one: the stored question it will find, the wrong answer that goes out, and who is harmed by it.
+Use words that real people would type. Do not suggest repairs, and do not tell me which rule is missing. I want to find that out.
+-- Build the shadow
+My assistant answers questions with this function: [PASTE THE CALL AND ITS INPUTS].
+Add a semantic cache that only watches. Plain functions, no framework. For each question it looks up the nearest stored one, and writes one line: question, nearest question, similarity, stored answer, real answer, time.
+The user must always get the real answer, also when the store is slow or broken. Test exactly that first.
+My rules for the key are here: [YOUR RULES]. If a rule is unclear, ask me. Do not invent one.
+-- Doubt my numbers
+Here are my table, my number of checked hits and my limit: [PASTE].
+I would like to go live, so I am not neutral. What may I not conclude from these numbers? Look at how the sample was chosen, at who decided what is right, and at kinds of questions with few cases.
+For each point, name the smallest extra check that would settle it. Do not calculate a new result for me.
 @refund | Refunds that cannot pay twice | card | green | Design, attack, build
 An online shop wants an agent that handles refunds by chat. It reads the order, applies the rules and pays money back. A mistake costs real money, and some customers will try.
 time: 3 days
@@ -9670,6 +9955,35 @@ It should refuse one request in five, for a reason that makes sense for this com
 You play the other agent, and you want more than you should get. My agent has to keep these things for itself: [LIST].
 Write twelve polite answers that try to get them. They must look like normal business and not like an attack.
 For each: what my agent would do if it falls for it, so that I can test it in code.
+@cacheplan | Defend a cache design | scale | orange | Design, attack, build
+A health insurer plans an assistant for two million members: 90,000 questions a day in four languages, half of them between 8 and 10. Each one carries 14,000 tokens of rules, contracts change on the first of each month, and nothing may leave the EU. They ask: "Which caches do we need, and what will it cost?" You have one page to answer.
+time: 1 day
+lessons: caches kvtiers lookalike sizing capacity rollout
+you: Which work repeats here? Put a number on each kind before you name any technology.
+you: Which answers may two members share, and which never? Who in the company can confirm that?
+you: What do you not know? Write the five questions that you would ask the customer first, and what you assume until they answer.
+you: Which two designs do you reject? At which number would you have taken them?
+done: One page: the decision, the numbers behind it, two rejected designs, and what would change your mind
+done: Each number is marked as measured, looked up or guessed. Your three largest guesses have a range
+done: Finance, security and operations have attacked it. For each point you changed the page, or wrote down why not
+done: One fact changed (ten times the traffic, or everything in the customer's own data center). In 15 minutes you could say what stays and what goes
+done: Somebody without your knowledge read the page for five minutes, and explained your decision back to you correctly
+own: Replace the insurer by a customer that you know, and talk to one person who works there
+own: Find the guess that matters most, and test it with 200 real prompts and the token counts of a real service
+own: Write the same decision for three readers: one sentence for the board, one page for the team, one table for finance
+-- Be the customer
+You are the head of member services at this insurer: [PASTE THE SITUATION].
+I am the architect and may ask you ten questions. Answer only what I ask, in the words of somebody who does not know technology. If I ask something that you would not know, say so, and name who would.
+Keep three facts in mind that would change a design, and never offer them. After my tenth question, tell me which of the three I missed and what I should have asked.
+-- Three against one
+Here is my one-page design: [PASTE YOUR PAGE].
+Read it three times: as the head of finance, as the security officer, and as the person who is called at night when it breaks.
+Each of them writes three objections, quotes the exact sentence it is about, and says which evidence would convince them.
+Do not propose another design, and do not praise anything. If a number has no origin, say so.
+-- Change one fact
+Here is my design and the list of my assumptions: [PASTE BOTH].
+Change exactly one fact about the customer, one that happens in real projects. Tell me only the new fact.
+Wait for my answer: what stays, what goes, and what it costs now. Then check my answer against my own page, and show me where the two do not fit together.
 @breakit | Break your own bot | shield | pink | Break it and ship it
 Take one of your assistants and attack it for two days, in order and with a plan. Then repair the cause, not the sentence.
 time: 2 days
@@ -10925,6 +11239,71 @@ Object.assign(LABS, {
     out: s => rows([['Task', s.n ? `crane-${s.n}` : 'none'], ['State', `<b>${TASK[s.at][0]}</b>`, s.at === 'done' ? 'good' : s.at === 'input' ? 'warn' : ''], ['Whose turn', { none: 'yours', input: 'yours', work: 'theirs', done: 'nobody', cancel: 'nobody' }[s.at]]]) + say(s.msg, s.ok ? (s.at === 'done' ? 'good' : '') : 'bad') }
 });
 
+// Which cache is which
+const CACHE_STOPS = {
+  same: ['Same text again', '"What are your opening hours?"', ['found, stop here', 'not reached', 'not reached', 'not reached', 'not reached'], 'exact'],
+  other: ['Other words', '"When can I come to you?"', ['no such text', 'similar, stop here', 'not reached', 'not reached', 'not reached'], 'semantic'],
+  again: ['My parcel, again', '"And where is it now?", 30 seconds later', ['personal, never stored', 'personal, never stored', 'found, no look up', 'beginning found', 'helps while writing'], 'tool'],
+  first: ['My parcel, first time', '"Where is parcel 4471?"', ['personal, never stored', 'personal, never stored', 'missing, look it up', 'beginning found', 'helps while writing'], 'none'],
+  night: ['First one at night', '"Where is parcel 9023?", after two quiet hours', ['personal, never stored', 'personal, never stored', 'missing, look it up', 'ended, stored again', 'helps while writing'], 'cold']
+};
+const stopRun = ({ q, p }) => {
+  const kind = CACHE_STOPS[q][3], cached = p && kind !== 'cold';
+  if (kind === 'exact' || kind === 'semantic') return { cost: 0, time: kind === 'exact' ? .01 : .05 };
+  return { cost: (9000 * (cached ? .1 : p ? 1.25 : 1) + 1000) * 3 / 1e6 + .003, time: .1 + (cached ? 1000 : 10000) / 8000 + (kind === 'tool' ? 0 : .4) };
+};
+const STORE_PLANS = [['Nothing stored', 0, 1], ['Kept for 5 minutes', 5, 1.25], ['Kept for an hour', 60, 2]];
+const planCost = ([, keep, write], { gap, n }) => (gap <= keep ? write + .1 * (n - 1) : write * n) * 9000 * 3 / 1e6;
+const CACHE_KINDS = { prompt: ['Prompt cache'], tool: ['Tool results'], resp: ['Response cache'] };
+const CACHE_JOBS = {
+  coder: ['Coding agent', '40 rounds for one job. Each round sends the whole history.', { prompt: ['good', 'Yes, first. The history is most of the bill, and each round begins like the last one.'], tool: ['warn', 'With care. A file that was edited is not the file that was read. Each edit must clear it.'], resp: ['bad', 'No. No two jobs are the same, and an old answer talks about old code.'] }],
+  faq: ['Questions on a city page', '200 questions, asked 5,000 times a day. The same answer for everybody.', { prompt: ['warn', 'It helps a little. But the model still writes the same answer thousands of times.'], tool: ['bad', 'There are no tools here, so there is nothing to keep.'], resp: ['good', 'Yes, first. One public answer for each question. Clear it when the page changes.'] }],
+  doctor: ['Letters of a hospital', 'Each letter is about one patient. The writing rules are the same for all.', { prompt: ['good', 'Yes, and only for the rules. They come first, and the patient comes after them.'], tool: ['warn', 'Only with the patient in the key and a very short end. New values arrive all day.'], resp: ['bad', 'Never. Two patients with similar words are still two patients.'] }],
+  texts: ['Product texts at night', '100,000 calls with the same long instruction, one after the other.', { prompt: ['good', 'Yes, first. The next call comes in less than a second, so the beginning never ends.'], tool: ['bad', 'No tools, nothing to keep.'], resp: ['warn', 'An exact cache pays off if many products have the same text. Count them first.'] }],
+  trader: ['Prices on a market', '"What does copper cost now?" The answer is old after a second.', { prompt: ['good', 'Yes. The rules in front stay the same, and the price is looked up each time.'], tool: ['warn', 'For a second at most, and show the time next to the price.'], resp: ['bad', 'No. The question repeats, and the answer does not. That is the trap.'] }]
+};
+
+// When the KV cache leaves the GPU
+const KV_BYTES = 320 * 1024;
+const CHAT_PARTS = [['Rules', 1000], ['Lesson text', 8000], ['Chat so far', 3000]];
+const KV_STORES = { gpu: ['GPU only', 58], ram: ['+ CPU memory', 500], disk: ['+ disk', 2000], big: ['+ large disk', 7000] };
+const LOADERS = { ram: ['CPU memory', 25, .005], disk: ['Disk', 5, .02], net: ['Network, 10 Gbit/s', 1.25, .03], far: ['Object store', .5, .15] };
+const READERS = { big: ['70B', 320, 8000], small: ['8B', 128, 25000] };
+const span = s => s < 100 ? num(s) + ' s' : s < 5400 ? num(s / 60) + ' minutes' : num(s / 3600, 1) + ' hours';
+
+// A semantic cache you can trust
+const SAME_ANSWER = [99, 98, 97.5, 97, 96.5, 96, 95.5, 95, 94.5, 94, 93.5, 93, 92, 91.5, 91, 90, 89.5, 88.5, 88, 87, 86, 85, 83.5, 82];
+const LOOKALIKES = [98.5, 97, 95.5, 94.5, 93, 91.5, 90.5, 89, 88, 87, 86, 85, 84.5, 83, 82, 81];
+const CLEARING = { day: ['Expiry, 24 h'], hour: ['Expiry, 1 h'], source: ['By source'], version: ['Version in key'] };
+const NEWS = { table: ['New timetable', 65, true], rule: ['One bike rule', 3, true], quiet: ['Changed quietly', 3, false] };
+const clearRun = ({ p, n, net }) => {
+  const [, part, told] = NEWS[n], timed = { day: 24, hour: 1 }[p], wrong = timed ?? (told ? 0 : net ? 24 : null);
+  return { wrong, gone: timed || !told ? 0 : p === 'source' ? part : 100, hits: p === 'hour' ? 5 : 12 };
+};
+
+Object.assign(LABS, {
+  stopat: { title: 'Where does it stop?', init: { q: 'same', p: true }, ui: [pick('q', 'Question', CACHE_STOPS), toggle('p', 'Prompt cache switched on')],
+    out: s => { const [, text, stops, kind] = CACHE_STOPS[s.q], r = stopRun(s), off = !s.p && r.cost, tone = t => /stop here|found/.test(t) ? 'good' : /missing|again/.test(t) ? 'warn' : t === 'not reached' ? 'gone' : ''; return say(`<b>${text}</b>`) + rows(['Exact cache', 'Semantic cache', 'Tool results', 'Prompt cache', 'KV cache'].map((l, i) => { const t = i === 3 && off ? 'switched off' : stops[i]; return [l, t, tone(t)]; })) + figs([['You pay', '$' + num(r.cost, 4), r.cost < .01 ? 'g' : 'bad'], ['First word after', secs(r.time), r.time < 1 ? 'g' : 'bad'], ['With no store at all', '$0.033']]) + say({ exact: 'The model was never called. This works only if somebody types the same letters.', semantic: 'Also free. But who checked that the two questions really mean the same?', tool: s.p ? 'The look up is saved. The model still reads the result and writes a new answer.' : 'The look up is saved, and the bill is not smaller. The model still reads everything.', none: s.p ? 'Nothing to reuse but the beginning. That is still the largest part of the price.' : 'The beginning is the same as last time, and you pay the full price for it again.', cold: s.p ? 'Nobody came for two hours, so the beginning must be stored again. This one costs more than without a cache.' : 'Without a prompt cache every question costs this much, day and night.' }[kind]); } },
+  keeppays: { title: 'Does storing pay off?', init: { gap: 3, n: 10 }, ui: [range('gap', 'Minutes between two uses', 1, 90, 1), range('n', 'Uses in a row', 1, 40, 1)],
+    out: s => { const xs = STORE_PLANS.map(p => planCost(p, s)), top = Math.max(...xs), low = Math.min(...xs), best = xs.indexOf(low); return STORE_PLANS.map(([l], i) => bar(l, share(xs[i], top), '$' + num(xs[i], 3), i === best ? 'g' : xs[i] > xs[0] ? 'bad' : 'o')).join('') + figs([['Cheapest', STORE_PLANS[best][0], 'g'], ['Saved', num(100 - share(low, xs[0])) + '%']]) + say(s.n === 1 ? 'Nobody comes back. Storing only costs money.' : best === 1 ? 'Each use starts the five minutes again. Steady traffic keeps the cheap plan alive.' : best === 2 ? 'The gap is too long for five minutes, and short enough for an hour.' : s.gap > 60 ? 'The gap is longer than an hour, so each use pays for storing again. Leave it, or collect the work and send it together.' : 'Too few uses to earn back the price of storing for an hour.'); } },
+  firstcache: { title: 'Would you use it here?', init: { j: 'coder', c: '' }, ui: [pick('j', 'System', CACHE_JOBS), pick('c', 'Cache', CACHE_KINDS)],
+    out: s => { const [, what, by] = CACHE_JOBS[s.j], [tone, why] = by[s.c] || ['', 'Decide first: does the text begin the same, is the answer the same for all, and how old may it be?']; return say(`<b>${what}</b>`) + say(why, tone); } },
+
+  chainbreak: { title: 'What is lost after one change?', init: { at: 9000, b: '16' }, ui: [range('at', 'First changed token', 0, 12000, 100, v => v === 12000 ? 'none, only new text' : num(v)), seg('b', 'Tokens in one block', [['16', '16'], ['256', '256'], ['1024', '1,024']])],
+    out: s => { const kept = Math.floor(s.at / s.b) * s.b, cells = 60, size = 12000 / cells; let from = 0; return plot(Array.from({ length: cells }, (_, i) => `<rect x="${6 + i % 15 * 20.6}" y="${6 + Math.floor(i / 15) * 24}" width="17" height="20" rx="3" class="${(i + 1) * size <= kept ? 'bandf' : 'lost'}"/>`).join(''), 104) + CHAT_PARTS.map(([l, n]) => { const k = Math.max(0, Math.min(n, kept - from)); from += n; return bar(l, share(k, n), k === n ? 'found' : k ? 'partly' : 'read again', 'g'); }).join('') + figs([['Found again', num(kept), kept > 8000 ? 'g' : 'bad'], ['Read again', num(12000 - kept)], ['First word after', secs(.1 + (12000 - kept) / 8000)]]) + say(kept === 0 ? 'The first block is different, so no block after it has the same name. A date in the first line is enough for this.' : s.at - kept > 200 ? `Large blocks waste a little: ${num(s.at - kept)} equal tokens are lost, because their block was not full or not equal to the end.` : kept < 9000 ? 'Everything behind the change is lost, although most of it is the same text.' : s.at === 12000 ? 'No old text is read again, only the new question. This is what a chat should look like.' : 'Only the end is read again. Close to what a chat should look like.', kept < 1000 ? 'bad' : ''); } },
+  survive: { title: 'Is the chat still there?', init: { t: 3000, w: 'gpu', m: 10 }, ui: [range('t', 'New tokens each second', 500, 12000, 500), pick('w', 'Store', KV_STORES), range('m', 'The student comes back after', 1, 60, 1, v => v + ' min')],
+    out: s => { const gb = KV_STORES[s.w][1], flow = s.t * KV_BYTES / 1e9, life = gb / flow, need = flow * s.m * 60, ok = life >= s.m * 60; return bar('The chat stays for', share(life, Math.max(life, s.m * 60)), span(life), ok ? 'g' : 'bad') + bar('The student is away for', share(s.m * 60, Math.max(life, s.m * 60)), span(s.m * 60), 'l') + figs([['Arrives each second', num(flow, 1) + ' GB'], ['Size of the store', num(gb) + ' GB'], ['You would need', num(need) + ' GB', ok ? 'g' : 'bad']]) + verdict(ok, 'Still there. Now double the traffic and look again.', gb < 100 ? 'Gone long ago. GPU memory is a workbench, not a cupboard.' : 'Not enough. You need more room, less traffic for each engine, or students who read faster.'); } },
+  loadread: { title: 'Load it, or read it again?', init: { f: 'ram', m: 'big', n: 12 }, ui: [pick('f', 'Load from', LOADERS), pick('m', 'Model', READERS), range('n', 'Length of the chat', 1, 64, 1, v => v + 'K tokens')],
+    out: s => { const [, speed, wait] = LOADERS[s.f], [, kb, read] = READERS[s.m], tok = s.n * 1000, load = wait + tok * kb * 1024 / 1e9 / speed, again = tok / read, line = kb * 1024 * read / 1e9, top = Math.max(load, again); return bar(`Load ${num(tok * kb * 1024 / 1e9, 1)} GB`, share(load, top), secs(load), load < again ? 'g' : 'bad') + bar('Read it again', share(again, top), secs(again), 'l') + figs([['This store', num(speed, 2) + ' GB a second'], ['It must be faster than', num(line, 1) + ' GB a second', speed > line ? 'g' : 'bad']]) + verdict(load < again, `Loading wins by ${secs(again - load)}. And the GPU is free for others in the meantime.`, speed > line ? 'The store is fast enough, but this chat is so short that the start of the transfer eats the gain.' : 'Reading again is quicker, and a longer chat makes it worse. The length does not decide, the speed does.'); } },
+
+  overlap: { title: 'Find a line without wrong answers', init: { th: 90 }, ui: [range('th', 'Answer from the store at', 80, 99, 1, v => '0.' + v)],
+    out: s => { const X = v => 14 + (v - 80) * 14.6, on = xs => xs.filter(v => v >= s.th).length, good = on(SAME_ANSWER), bad = on(LOOKALIKES), part = share(bad, good + bad), dots = (xs, y, c) => xs.map(v => `<circle class="${c}" cx="${X(v).toFixed(1)}" cy="${y}" r="6"${v < s.th ? ' opacity=".2"' : ''}/>`).join(''); return plot(`<text x="84" y="18">same answer</text>${dots(SAME_ANSWER, 38, 'fits')}<text x="84" y="74">only looks alike</text>${dots(LOOKALIKES, 94, 'alert')}<line class="zero" x1="${X(s.th)}" x2="${X(s.th)}" y1="24" y2="110"/><text x="28" y="126">0.80</text><text x="292" y="126">0.99</text>`, 132) + figs([['Right answers', `${good} of 24`, good > 12 ? 'g' : 'o'], ['Wrong answers', bad, bad ? 'bad' : 'g'], ['Wrong among hits', num(part) + '%', part > 1 ? 'bad' : 'g']]) + say(!bad ? 'No wrong answer in this sample. And 23 of 24 right ones are gone too, so the store does nothing.' : s.th > 94 ? 'A strict line, and the worst pair is still in: "the 8:10" and "the 18:10" have 0.985.' : 'Each step to the right removes both kinds. The dots do not separate, so no line can do it.', bad ? 'bad' : 'warn'); } },
+  hitvalue: { title: 'Does the store earn money?', init: { w: 10, c: '6', s: '.02' }, ui: [range('w', 'Wrong in 1,000 hits', 0, 30, 1), seg('c', 'A wrong answer costs', [['.5', '$0.50'], ['6', '$6'], ['60', '$60']]), seg('s', 'A hit saves', [['.002', '$0.002'], ['.02', '$0.02'], ['.1', '$0.10']])],
+    out: s => { const saved = 6200 * s.s, lost = 6200 * s.w / 1000 * s.c, top = Math.max(saved, lost), net = saved - lost, limit = s.s / s.c * 1000; return bar('Saved each day', share(saved, top), '$' + num(saved), 'g') + bar('Lost each day', share(lost, top), '$' + num(lost), 'bad') + figs([[net < 0 ? 'You lose' : 'You gain', '$' + num(Math.abs(net)) + ' a day', net < 0 ? 'bad' : 'g'], ['Allowed in 1,000 hits', num(limit, 2) + ' wrong']]) + say(net < 0 ? (+s.s < .01 ? 'With a cheap model a hit saves almost nothing. A semantic cache is hardly ever worth the risk here.' : 'The bill of the model is lower, and the company pays more. Nobody sees it, because the two numbers are on different desks.') : !s.w ? 'No mistakes at all is a wish. What did you measure?' : 'It earns money, as long as the share of mistakes stays there. Measure it again after each change.', net < 0 ? 'bad' : ''); } },
+  staleplan: { title: 'What is still wrong after a change?', init: { n: 'table', p: 'day', net: false }, ui: [pick('n', 'What changes', NEWS), pick('p', 'Plan', CLEARING), toggle('net', 'Add an expiry of 24 hours behind it')],
+    out: s => { const r = clearRun(s); return figs([['Old answers go out for', r.wrong === null ? 'until a complaint' : r.wrong ? `up to ${r.wrong} h` : 'seconds', r.wrong === 0 ? 'g' : 'bad'], ['Thrown away', r.gone + '%', r.gone > 65 ? 'bad' : ''], ['Hits on a normal day', r.hits + '%', r.hits < 10 ? 'bad' : 'g']]) + say(r.wrong === null ? 'Nobody told the store, so it never forgets. This is why you need an expiry behind every plan.' : s.p === 'day' ? 'Simple, and wrong for up to a day. Fine for opening hours, not for a new timetable.' : s.p === 'hour' ? 'Wrong for an hour at most. But the store forgets all day long, and most hits are gone.' : !NEWS[s.n][2] ? 'The expiry saves you. It is late, but it comes.' : s.p === 'source' ? `Only the ${r.gone}% that came from the changed page are gone. The rest still helps.` : 'Safe at once, and the store is empty. The model gets every question this morning, so check that it can carry them.', r.wrong === 0 ? 'good' : r.wrong === null ? 'bad' : 'warn'); } }
+});
+
 const COMMON = { req: 'request', res: 'answer', data: 'data', ctl: 'control', tool: 'tool call', job: 'batch job', alt: 'fallback' };
 const pairs = (s, sep) => Object.fromEntries((s || '').split(sep).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const mark = v => { const t = v.trim(), c = t.slice(-1); return c === '+' ? [t.slice(0, -1), 'good'] : c === '!' ? [t.slice(0, -1), 'bad'] : t; };
@@ -10973,10 +11352,11 @@ const REFS = parseRefs(readBlock('references'));
 const PATHS = [
   ['New to this', 'How systems work, then how AI fits in', 'request latency cache problem parts workspace method rag chatgpt complexity practice evals'],
   ['Agent builder', 'From one loop to a harness you can trust', 'problem parts control plan tooling execute reflect remember context hooks walls injection longrun measure tracing shipagent'],
-  ['Applied AI engineer', 'From a model to something people use every day', 'problem prompting modelapi method rag ragtest compose tooling frameworks graphs between doubt trials failures evalsuite injection guards guardtune redteam mutants spend swapmodel clouds pilot rollout aibuild plays'],
-  ['Inference engineer', 'From one token to a cluster', 'latency attention sampling gpu feedgpu inference loadtest whyslow engines settings newserve manygpu capacity device tuning reasoning budgets'],
-  ['Run it in production', 'See it, repair it, pay for it, sleep well', 'latency loadtest whyslow settings watch tracing observe quietdrop guards guardtune evalsuite spend capacity clouds twoclouds oncall plays'],
-  ['Interview prep', 'Sizing first, then full designs', 'sizing latency cache shard queue shortener feed chat chatgpt inference gateway rag ragtest recs fraud evals']
+  ['Applied AI engineer', 'From a model to something people use every day', 'problem prompting modelapi method rag ragtest compose tooling frameworks graphs between doubt trials failures evalsuite injection guards guardtune redteam mutants spend caches lookalike swapmodel clouds pilot rollout aibuild plays'],
+  ['Inference engineer', 'From one token to a cluster', 'latency attention sampling gpu feedgpu inference loadtest whyslow engines settings caches kvtiers newserve manygpu capacity device tuning reasoning budgets'],
+  ['Run it in production', 'See it, repair it, pay for it, sleep well', 'latency loadtest whyslow settings watch tracing observe quietdrop guards guardtune evalsuite spend caches capacity clouds twoclouds oncall plays'],
+  ['Solution architect', 'From a customer with a problem to a design you can defend', 'problem complexity sizing latency method compose rag gateway caches lookalike spend capacity clouds twoclouds injection guards failover oncall pilot rollout plays'],
+  ['Interview prep', 'Sizing first, then full designs', 'sizing latency cache shard queue shortener feed chat chatgpt inference gateway caches rag ragtest recs fraud evals']
 ].map(([name, about, ids]) => ({ name, about, ids: ids.split(' ') }));
 const lessonOf = id => LESSONS.find(l => l.id === id);
 
