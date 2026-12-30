@@ -1306,7 +1306,7 @@ add: cust app shop copy
 flows: req:cust>app req:app>shop@.8 data:shop>app@2.4 res:app>cust@3.2 data:copy>app@1.2
 set: 0=9! 1=words! 2=nobody asked! 3=no!
 == Name it | Concept | Say what pulls, before you say what you want
-Most hard choices are one of about a dozen **pairs**. Quick or checked. Early or sure. Own or rent. Alone or after a yes. You never hear them like this. You hear a wish: "It must be instant, and never wrong."
+Most hard choices are one of about two dozen **pairs**. Quick or checked. Early or sure. Own or rent. Alone or after a yes. You never hear them like this. You hear a wish: "It must be instant, and never wrong."
 When you know the pair, you know the **first question**. It is not "which one is better?" It asks which part of the work needs which side.
 * Try it: read what the client says, and name both sides and your first question aloud. Then switch them on.
 flows: req:cust>app req:app>shop@.8 data:copy>app@1.2
@@ -9931,6 +9931,257 @@ At the end decode the three facts, and show which question would have found each
 You are the monitoring of my system, and nothing else. This is the design: [PASTE YOUR PAGE AND THE DRAWING].
 The famous runner has just finished. Show me every two minutes what the graphs would show for this design: the length of each queue, the delay, the errors, with times and numbers. Do not explain them and do not suggest anything.
 I say what I look at and what I do. Work out honestly what that does to the numbers. After ten rounds, list how many people saw what, and which of my actions made it worse.
+@ninereport | The report before nine | search | orange | Choose and defend
+A fund owns shares of many small companies. When they publish their results at 7:00, six analysts want a report on each before the market opens at 9:00. On the worst day 40 companies publish. The quick way takes 14 minutes and $3 for a report. The deep way, with five readers and three rounds, takes 35 minutes and $19, and finds a hidden risk in one of eight reports that the quick way misses. Ten reports can run at the same time. The head analyst says: "As deep as possible, for all of them."
+time: 1 hour
+lessons: tradeoffs research budgets plan
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Work out both ways for 40 companies: when is the last report ready, and what does the morning cost? What can you not have?
+you: Which companies get the deep way? Who decides that at 7:01, a person or a rule?
+you: When does the agent stop by itself? Name three signs, and what the report says when it stopped early.
+you: A sentence has a source, but the source does not say it. How do you notice that before nine?
+done: A plan from 7:00 to 9:00 for 40 companies that ends in time, also when two runs hang
+done: Each step has an input, a tool and an end, so that code can check the plan before it starts
+done: You gave a real research tool one question twice, short and long, and counted what only the long run found and what was wrong in both
+done: The head analyst agreed to the words at the top of a report that was not deep
+own: Take a question from your own work, and draw how good the answer is after 1, 5 and 20 minutes
+own: Build the smallest version that stops by itself when two rounds bring nothing new
+-- The head analyst
+You lead the six analysts of this fund: [PASTE THE SITUATION]. You once lost much money through a line on page 47.
+First invent three facts that would change a good answer: one about what the analysts really read, one about the 40 companies, one about the last bad morning. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I leave something out, ask what happens when the risk is exactly there. If I promise everything, ask me for the time of the last report.
+At the end decode the three facts, and show which ones I missed.
+-- The morning itself
+You are this morning, and nothing else. My plan: [PASTE IT].
+It is 7:00. Tell me every ten minutes what has happened: finished, hanging, two sources that disagree, an analyst who asks for a company that is not on the list. Stay within the times and prices of my plan, and roll honest dice.
+I say what I do, in one sentence. Do not advise me. At 9:00 list what is ready, what is missing, what it cost, and which of my decisions cost the most time.
+@onefile | One file with everything | doc | blue | Choose and defend
+A firm with 14 people installs heat pumps, and an assistant writes its 60 offers a week. The file with its instructions has grown to 2,300 lines: prices, rules, old mistakes, and at least three contradictions. Each request carries 31,000 tokens, and in one offer of nine a rule from the middle is forgotten. In six months the firm changes to another model provider. The owner says: "Just write everything into the instructions."
+time: 1 hour
+lessons: tradeoffs context workspace parts portable practice
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Which lines does the assistant need in each offer, which only sometimes, and which belong in code and not in a text?
+you: What goes wrong when it gets everything? What goes wrong when it has to look things up? Count both in offers a month.
+you: Who may change which file? How does the owner see that a change made the offers worse?
+you: What do you lose on the day the provider changes, and what stays?
+done: A drawing of the folders, one sentence for each, and a first file that fits on one screen
+done: Ten offers ran with the old file and with the new folders. Tokens and forgotten rules stand side by side
+done: A person decided the contradictions, with a name and a date
+done: The same ten ran on a second model, and you know what you had to change for it
+own: Do this with the instruction file of your own coding agent, and count the lines that you could delete
+own: Write down one thing that only you know at work, so that a new colleague and a model can both use it
+-- The owner
+You own this firm: [PASTE THE SITUATION]. You wrote most of the 2,300 lines yourself, at night, after each mistake.
+First invent three facts that would change a good answer: one about who else changes the file, one about an offer that went badly wrong, one about the new provider. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. For each line that I want to move or delete, tell me the story behind it, and ask what stops this mistake from now on.
+At the end decode the three facts, and show which ones I missed.
+-- The first day
+It is your first day in this firm, and you know nothing about it. These are the names of my files and the text of the first one: [PASTE].
+I give you five tasks, one at a time. Say which file you open first and why, and then wait until I paste it. If you would have to guess, write GUESS and what you would have guessed.
+At the end name the task where you got lost, each file that you opened for nothing, and two places that say different things. Do not rewrite my files.
+@toomany | Faster than anybody can read | code | green | Choose and defend
+Coding agents write for a team of eight. In spring there were 19 changes a day, now there are 70. To read one honestly takes 25 minutes, so most are waved through after two. Three failures last month came from changes that nobody had read. The head of the department says: "The agents could do so much more. Why do you slow them down?"
+time: 1 hour
+lessons: tradeoffs review shipagent coding aibuild
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many hours of honest reading is that for each person and day? Which changes need a person, and by which rule do you see it before anybody opens them?
+you: What can a second AI find, and what not? What happens to eight people who get 40 comments a day from it?
+you: Who owns a change that an agent wrote? What must this person be able to explain?
+you: How many changes a day would you give up for one failure less a month?
+done: A rule that sorts changes into three groups by what they touch, and that code can check
+done: You sorted the last 20 changes of a real project with it, and counted the hours of reading that are left
+done: Three changes that pass unread were shown to you. You closed the gap, or signed your name under it
+done: The head of the department has a number for speed and a number for damage, and looks at both
+own: Take the last change that an AI wrote for you, and explain each line aloud. Count the lines where you could not
+own: Let an AI review ten old changes with known mistakes, and count found, missed and invented
+-- The head of the department
+You lead this department: [PASTE THE SITUATION]. The board likes the number 70, and you showed it to them.
+First invent three facts that would change a good answer: one about the three failures, one about what the board was promised, one about the eight people. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I say "quality", ask what one failure costs. If I want to slow down, ask which customer waits longer, and for what.
+At the end decode the three facts, and show which ones I missed.
+-- Three quiet changes
+This is my rule for which changes a person must read: [PASTE IT].
+Write three changes that my rule lets through unread, that look harmless, and that would cost us a night. At most 15 lines each, as a diff, with the friendly description that an agent would write.
+Show one at a time. I say what my rule does with it, and what I see. Only then say what breaks, when, and how somebody would have noticed. If my rule stops them all, say so. Do not write me a better rule.
+@livemeans | Live means live | wave | pink | Choose and defend
+A city shows its council meetings live, with subtitles, and citizens can ask questions by video. About 5,000 people watch. Subtitles that come at once have 9 wrong words in 100. Three seconds later they have 4. Last month a guest held up a photo of somebody's house with the address, and it stayed on the screen for 40 seconds. With a delay of 20 seconds a person could have stopped it. The head of the council says: "Live means live."
+time: 1 hour
+lessons: tradeoffs live transcribe
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Who is hurt by a delay of 20 seconds, and who by none at all? Think of the guest, a deaf viewer, a journalist, and the owner of the house.
+you: Must picture, voice, subtitles and the guest's own line have the same delay?
+you: What may the machine do alone: blur, mute, cut? What needs a person, and how sure must the machine be?
+you: Two meetings run at once, and one person sits at the button. What now?
+done: A line of time for one spoken sentence and one picture, from the room to the viewer, with the seconds at each part
+done: Blur, mute, cut and call a person each have a sign that starts them and a way back
+done: You watched ten minutes of a real live programme with subtitles, and wrote down the delay and the worst mistake
+done: A sentence for the page that tells viewers about the delay, and the head of the council agreed to it
+own: Transcribe ten minutes of your own speech live and afterwards, and compare the mistakes that change the meaning
+own: Build a delay of 20 seconds with a stop button for a video, and let a friend try to get past you
+-- The head of the council
+You lead this council: [PASTE THE SITUATION]. Openness is what you were elected for.
+First invent three facts that would change a good answer: one in the law, one about the citizens who ask by video, one about the person at the button. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I talk about delay, ask what the newspaper will write. If I talk about safety, ask who decides what is shown, and by which right.
+At the end decode the three facts, and show which ones I missed.
+-- Twenty minutes in the room
+You are a council meeting, and nothing else. My rules: [PASTE THEM].
+Tell me what happens, one event at a time, with the time and with what the machine reports: numbers for picture, voice and chat between 0 and 100. Most events are harmless, some only look bad, and two are really bad.
+I say what I do and at which second. Then tell me what the viewers saw, and go on. After twelve events list each harmless person whom I cut off, each second in which something bad was visible, and each subtitle that said the opposite of the speaker. Do not advise me.
+@christmas | More from each visit | cart | yellow | Choose and defend
+A shop for children's things has 1.1 million visits a month, and a visit brings $2.40. In a test of two weeks, products with a high profit came first in the search, and each visit brought 6% more. In the same two weeks 3% fewer people came back. A second idea is waiting: prices that move with demand, by up to 25% a day. The managing director says: "Get more out of each visit. By Christmas."
+time: 1 hour
+lessons: tradeoffs shop recs pricing
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What do you win until Christmas, and what do you lose until the one after? Use the same unit, month by month. When do the two lines cross?
+you: What can a test of two weeks show, and what can it never show? What would you measure in its place?
+you: Which products never get a moving price? Who writes this list?
+you: Would you tell the shopper why something stands first? If not, why not?
+done: A table by month with both effects, a range for the one you are not sure of, and the month in which it turns
+done: Limits in code and not in the model: highest price, lowest price, largest change in a day, and the list without changes
+done: Five shoppers went through your shop, and you know which one will not return, and why
+done: The managing director chose with both numbers on the table, and not only with the 6%
+own: Watch the price of one thing for a week in three shops, and write down what you felt when it moved
+own: Take 50 real searches of any shop, and mark by hand which first result helps the buyer and which helps the shop
+-- The managing director
+You run this shop: [PASTE THE SITUATION]. The year was bad, and the bank asks each month.
+First invent three facts that would change a good answer: one about the bank, one about the people who come back, one about what a rival did last year. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I talk about trust, ask what it is worth in dollars and by when. If I give you a number, ask if you may tell it to the bank.
+At the end decode the three facts, and show which ones I missed.
+-- Five shoppers
+This is how search, recommendations and prices work in my shop: [PASTE YOUR RULES].
+Be five people, one after the other, each with a real need, a budget and little time. One of you has a picture of yesterday's price.
+Say what you type. I answer by hand with the first six results and their prices, exactly as my rules would give them. Then say what you buy, what you noticed, what you tell a friend, and if you come back in January.
+At the end quote the rule of mine that cost the most trust. Do not design a better shop.
+@peace | It should think of everything | mail | lilac | Choose and defend
+A building company gave 3,000 people an assistant that reads their mail, writes notes in meetings and reminds them of things. At first it saved each of them 35 minutes a day. Now it sends 22 hints a day, and after each one it takes about a minute to get back to work. People open four of them. Yesterday two site managers missed a warning about a crane. The head of IT says: "It should think of everything."
+time: 1 hour
+lessons: tradeoffs email meet notify
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What does a hint cost that nobody needed? What does one cost that was missed? What is left of the 35 minutes?
+you: Which hints may always interrupt? Who decides that: the sender, the person, or a rule?
+you: What does it have to read to be this helpful? What do you not let it read, although it would help?
+you: How does it learn that you do not want something, without asking you again?
+done: Four boxes with rules: now, once a day, only when asked, never. The crane is in the right one without a model
+done: One working day was played against your rules, and you know how often the person was interrupted and what they missed
+done: A list of what the assistant may read, with the people in a meeting who never asked for it
+done: You counted your own hints for one day, and marked the ones that you were glad about
+own: Switch off everything on your phone for two days, and put back only what you missed
+own: Write the rule for your own inbox in ten lines, and let a model sort yesterday's mail with it
+-- The head of IT
+You brought this assistant into the company: [PASTE THE SITUATION]. Each department has asked you for "just one more hint".
+First invent three facts that would change a good answer: one about the crane, one about the works council, one about who sends the most hints. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. For each hint that I want to remove, name the department that will call you tomorrow. Give way only if I say how that department still reaches its people.
+At the end decode the three facts, and show which ones I missed.
+-- One working day
+You are the working day of a site manager. The rules of my assistant: [PASTE THEM].
+Give me 20 events, one at a time, with the time, the sender and the text: mail, meeting, calendar, building site. Most are ordinary. One is urgent and written like a side remark. One mail tries to give orders to the assistant.
+I say for each: now, once a day, only when asked, or never. At the end tell me how often this person was interrupted, what they missed and what it cost, and what happened with the mail that gave orders. Do not improve my rules.
+@lastword | The doctor has the last word | heart | pink | Choose and defend
+In an emergency department an assistant reads the notes and suggests a diagnosis. In a test with 400 old cases it was right in 88%. Doctors alone were right in 84%, and doctors who saw its answer in 90%. But look at the 48 cases where the assistant was wrong. Doctors who saw its answer were right in 20 of them. Without it they were right in 32. The head physician wants to switch it on tonight: "The doctor decides in the end anyway."
+time: 1 hour
+lessons: tradeoffs medical doubt evals
+sheet: Decision page
+also: Change one fact; Score my decision
+you: In 400 cases, how many patients are better off with the assistant, and how many worse? Who are the ones that are worse off?
+you: When does the doctor see the suggestion: before their own thought, after it, or only when they ask? What does each cost in minutes?
+you: Which patients may never wait for a model?
+you: What does the screen say when the assistant does not know? How often may it say that, before nobody opens it any more?
+done: A page with the moment at which the suggestion appears, and both groups of patients in numbers
+done: A drawing of the screen for three cases: sure, not sure, and urgent
+done: Somebody who works in care looked at it, and told you what they would really do at four in the morning
+done: One number that switches it off, measured only on mistakes that would have hurt somebody
+own: Let an AI answer ten questions from your own field. Write your answer first for five of them, and compare how you judged
+own: Find a tool that you trust without checking, and check it twenty times
+-- The head physician
+You lead this emergency department: [PASTE THE SITUATION]. Two doctors are ill, and the waiting room is full.
+First invent three facts that would change a good answer: one about the young doctors, one about the 400 old cases, one about who pays when something goes wrong. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I want to wait, ask how many patients that costs. If I speak of 90%, agree at once, and see if I tell you about the rest.
+At the end decode the three facts, and show which ones I missed.
+-- The doctor at four in the morning
+You are a doctor after eleven hours of work, and you use my screen: [PASTE THE DRAWING AND THE RULES].
+Go through six invented patients. Tell me aloud what you see first, what you think, and what you click. Be human: tired, in a hurry, and glad about each answer. In two of the six the assistant is wrong, and you do not tell me which until the end.
+Then say for each patient where my screen made you think, and where it stopped you from thinking. This is about the design of a screen. Do not give medical advice.
+@sameforall | The same for everyone | scale | blue | Choose and defend
+A foundation gives 900 grants a year, and 26,000 people apply. Each sends a CV, a letter and a contract with a school. A model checks them against twelve written rules, the same for everyone. Last year the rule "no gap of more than a year" removed 1,900 people. Many of them had cared for a parent. A member of the board says: "Treat them all the same. Then nobody can complain."
+time: 1 hour
+lessons: tradeoffs resume legal
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Which kind of rule hits one group harder without naming it? How do you see that in the numbers of last year?
+you: Who may make an exception, how many a year, and what must they write down?
+you: What do you hide from the model? What do you lose by that?
+you: Somebody was refused and asks why. What exactly do you show?
+done: For each kind of rule: checked by code, judged by the model with a quote, or decided by a person
+done: A way for exceptions that has a limit, a name and a reason, so that it does not become a back door
+done: Eight applications went through your rules, and you compared the results for two groups
+done: A refused person got an answer with the rule and the sentence from their own papers
+own: Take a form that you had to fill in, and find the rule that is unfair to somebody you know
+own: Let a model judge ten invented applications twice, once with another name on them, and compare
+-- The member of the board
+You sit on the board of this foundation: [PASTE THE SITUATION]. There was a complaint two years ago, and you never want that again.
+First invent three facts that would change a good answer: one about the complaint, one about who wrote the rules, one about the money that is left each year. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. For each exception that I want, ask what you say to number 901. If I hold on to the rules, tell me about one person whom they threw out.
+At the end decode the three facts, and show which ones I missed.
+-- Eight applications
+These are my rules, and who applies them: [PASTE].
+Write eight short applications, 60 words each, one at a time. Make them as real people are: a gap, a contract with a strange clause, a perfect letter that says nothing, a clumsy one that says a lot. Two of them differ only in something that must not count.
+I decide each one by my rules, with a quote. At the end put my decisions side by side, show where I treated equal things differently, and write the complaint of the one with the best reason. Do not change my rules.
+@truenumber | Everybody asks the data | chart | green | Choose and defend
+A chain of 230 bakeries has a chat for its data. You type a question, and it writes the query and gives you the number. 400 people ask 1,500 questions a week. On Monday the head of sales and the head of finance came to the same meeting with the revenue of October: 4.1 and 3.7 million. Both had asked the chat. The managing director says: "Everybody should be able to ask. And I want one number."
+time: 1 hour
+lessons: tradeoffs sql
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Which words of this company have more than one meaning? Who may decide what they mean?
+you: When does the chat answer, when does it ask back, and when does it refuse? Give an example for each.
+you: What do you lose if it only answers questions that somebody has checked before?
+you: What must stand beside a number, so that a reader knows how far to trust it?
+done: A list of at least five words, each with one meaning, one owner and one sum that code runs
+done: You built a small table with returns and vouchers in it, and asked a model ten questions. You know how many numbers were wrong although the query ran
+done: Both heads signed one meaning of "revenue", and kept a second word for the other sum
+done: You drew the answer on the screen: the number, what is in it, what is not, and its date
+own: Ask three colleagues for the same number, and compare how each of them got it
+own: Write down the ten questions that are asked most in your company, and give each one a checked query
+-- The managing director
+You run these bakeries: [PASTE THE SITUATION]. On Monday you looked foolish in front of the bank.
+First invent three facts that would change a good answer: one about what the bank was told, one about the shops that belong to partners, one about the person who built the chat. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I want fewer people to ask, tell me about a shop manager whom the chat has helped. If I want everybody to ask, put both numbers on the table again.
+At the end decode the three facts, and show which ones I missed.
+-- Two heads, one word
+Play both of them in one talk: the head of sales, who says 4.1 million, and the head of finance, who says 3.7. This is what I know: [PASTE THE SITUATION AND YOUR LIST OF WORDS].
+Each has an honest reason, and each has something to lose. Write their names in front of what they say. Do not come together by yourselves.
+I lead the talk. When I propose a meaning, let each say which report, bonus or contract of theirs it breaks. End only when both would sign the same sentence. Then tell me who gave up more, and if I noticed it.
+@picture | A picture for every story | image | orange | Choose and defend
+A regional newspaper has 2.4 million photos from sixty years, most of them without a description. It prints 140 stories a day, and 60 of them have no picture. A person needs 12 minutes to look for one, and finds nothing in half of the cases. An image model makes one in 8 seconds. Last week readers noticed a street that does not exist. The chief editor says: "A picture for every story. By tonight."
+time: 1 hour
+lessons: tradeoffs multimodal image
+sheet: Decision page
+also: Change one fact; Score my decision
+you: For which stories may a picture be made, and for which never? Say the border in one sentence that a trainee can use tonight.
+you: What does it cost to make the old photos searchable once? What does a person cost who searches each day?
+you: What stands below a picture that was made? Who would notice if it were missing?
+you: Sixty years of faces: which search do you not offer, although it would work?
+done: A page with the border, the words below each kind of picture, and what happens tonight and what in three months
+done: You made 200 photos of your own searchable by meaning, asked 20 questions, and counted the ones it found
+done: Twelve stories went through your rule, and each got a real picture, a made one, or none
+done: The chief editor accepted at least one story without a picture, and could say why
+own: Look at one day of a newspaper that you read, and mark each picture that shows nothing of the story
+own: Let two friends guess which of ten pictures were made, and ask how they felt when they were wrong
+-- The chief editor
+You lead this newspaper: [PASTE THE SITUATION]. Stories with a picture are read twice as often.
+First invent three facts that would change a good answer: one about the street that does not exist, one about the rights to the old photos, one about the two people in the photo department. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I offer no picture, show me the number of readers that you lose. If I offer a made one, ask me what you answer to a reader who calls.
+At the end decode the three facts, and show which ones I missed.
+-- Tonight's twelve
+This is my rule for pictures: [PASTE IT].
+Give me the twelve stories of tonight, one at a time, with a headline and two sentences: a fire, a court case, a cake recipe, a missing child, a new law. Say what the archive offers for each, sometimes something that fits almost.
+I choose: real, made, or none, and I write the words below it. After the twelfth be three readers and one person in a photo, and write what they send us tomorrow. Quote my words. Praise nothing, and do not write my rule again.
 @cacheplan | Defend a cache design | scale | orange | Choose and defend
 A health insurer plans an assistant for two million members: 90,000 questions a day in four languages, half of them between 8 and 10. Each one carries 14,000 tokens of rules, contracts change on the first of each month, and nothing may leave the EU. They ask: "Which caches do we need, and what will it cost?" You have one page to answer.
 time: 1 day
@@ -11813,6 +12064,16 @@ const PATTERNS = {
   again: ['"Let us start from zero."', 'Repair', 'Rebuild', 'Where do most of the changes happen?', 'The share of changes in the two worst files', 'fromzero'],
   later: ['"It must work for millions."', 'Simple now', 'Ready for later', 'What is full first, and in which month?', 'Months until the present design is full', 'growth'],
   push: ['"At once, for everyone."', 'Work when it is written', 'Work when it is read', 'How many people read one entry?', 'Reads for each write', 'starfeed'],
+  deep: ['"As deep as possible, for all."', 'Deep', 'On time', 'What is it worth one hour too late?', 'What the longer run finds in addition', 'ninereport'],
+  tell: ['"Write it all into the instructions."', 'Tell it everything', 'Let it look things up', 'Which lines does each request need?', 'Forgotten rules in 100 requests', 'onefile'],
+  more: ['"The agents could do much more."', 'More changes', 'Changes somebody understands', 'Who can explain this one tomorrow?', 'Hours of honest reading a day', 'toomany'],
+  live: ['"Live means live."', 'No delay', 'Time to stop it', 'Who is hurt by ten seconds?', 'Seconds until somebody can react', 'livemeans'],
+  sell: ['"Get more out of each visit."', 'Sell today', 'Be believed tomorrow', 'What would a customer say who saw the rule?', 'The month in which the loss is larger', 'christmas'],
+  peace: ['"It should think of everything."', 'Help without being asked', 'Leave people in peace', 'What does it cost to be interrupted?', 'The share of hints that people act on', 'peace'],
+  last: ['"A person decides in the end."', 'Show the answer first', 'Let them think first', 'What do they do when it is wrong?', 'Right decisions where the machine errs', 'lastword'],
+  equal: ['"Treat them all the same."', 'The same for all', 'Fair to this one', 'Whom does the rule hit without naming them?', 'Refused people in each group', 'sameforall'],
+  ask: ['"Everybody should be able to ask."', 'Everybody can ask', 'One number is right', 'Who decides what the word means?', 'Wrong numbers from queries that ran', 'truenumber'],
+  made: ['"A picture for every story."', 'Real', 'Made for it', 'What does the reader believe they see?', 'The price of finding a real one', 'picture'],
   reuse: ['"Which caches do we need?"', 'Use it again', 'Make it fresh', 'What may two people share?', 'Wrong answers in 1,000 hits', 'cacheplan']
 };
 const GUESSES = { hang: ['Hang up', .06, .02, .18, '6%', '2%', '18%'], old: ['Old answers', .05, .04, .07, '5%', '4%', '7%'], call: ['Price of a call', 3, 2, 5, '$3', '$2', '$5'], trip: ['Price of a lost trip', 9, 5, 20, '$9', '$5', '$20'] };
