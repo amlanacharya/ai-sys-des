@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { spawnSync, execFile } = require('child_process');
 
 const at = name => path.join(__dirname, name);
-const MAX_GZIP = 300 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
+const MAX_GZIP = 400 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
 
 const load = html => {
   const readBlock = id => {
@@ -177,7 +177,7 @@ const RULES = {
       ...(share > MAX_LONGEST ? [`the right option is the longest in ${Math.round(share * 100)}% of questions, limit ${MAX_LONGEST * 100}%`] : [])
     ];
   },
-  size: ({ html }) => { const n = zlib.gzipSync(html).length; return n > MAX_GZIP ? [`index.html is ${Math.round(n / 1024)} KB gzipped, limit ${MAX_GZIP / 1024}. See docs/adr/0001`] : []; }
+  size: ({ html }) => { const n = zlib.gzipSync(html).length; return n > MAX_GZIP ? [`index.html is ${Math.round(n / 1024)} KB gzipped, limit ${MAX_GZIP / 1024}. See docs/adr/0007`] : []; }
 };
 
 const watch = (page, problems, where) => {
