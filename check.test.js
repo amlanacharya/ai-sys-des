@@ -101,3 +101,127 @@ test('the browser check reports page and console errors, and ignores blocked web
     assert.deepStrictEqual(found.sort(), ['here: console error: bad', 'here: worse']);
   } finally { await browser.close(); }
 });
+
+// A learner uses the lab's existing public controls and reads its rendered result.
+const productionLab = () => {
+  const lab = load(PAGE).LABS.paymentjourney;
+  assert.ok(lab, 'the production agent lesson needs its payment lab');
+  let state = { ...lab.init };
+  return { press: (...actions) => { for (const action of actions) state = lab.acts[action](state); }, read: () => lab.out(state) };
+};
+const labFigure = (html, name, value) => assert.ok(html.includes(`<dt>${name}</dt><dd>${value}</dd>`), `${name} should be ${value}`);
+
+test('production agent lab holds the return until approval and finishes from a receipt', () => {
+  const lab = productionLab();
+  lab.press('normal', 'approve', 'advance', 'advance', 'advance');
+  labFigure(lab.read(), 'Run', 'Awaiting approval');
+  labFigure(lab.read(), 'Provider returns', '0');
+  lab.press('approve', 'approve');
+  labFigure(lab.read(), 'Ledger', 'Pending');
+  labFigure(lab.read(), 'Provider returns', '0');
+  lab.press('advance', 'advance', 'advance', 'retry');
+  labFigure(lab.read(), 'Run', 'Finished');
+  labFigure(lab.read(), 'Provider returns', '1');
+  labFigure(lab.read(), 'Ledger', 'Receipt recorded');
+});
+
+test('production agent lab reconciles a lost receipt without returning twice', () => {
+  const lab = productionLab();
+  lab.press('after', 'advance', 'advance', 'advance', 'approve', 'advance', 'advance');
+  labFigure(lab.read(), 'Run', 'Outcome unknown');
+  labFigure(lab.read(), 'Ledger', 'Pending');
+  labFigure(lab.read(), 'Provider returns', '1');
+  lab.press('retry', 'retry', 'advance');
+  labFigure(lab.read(), 'Run', 'Finished');
+  labFigure(lab.read(), 'Provider returns', '1');
+  labFigure(lab.read(), 'Ledger', 'Receipt recorded');
+});
+
+test('production agent lab retries only after lookup finds no payment', () => {
+  const lab = productionLab();
+  lab.press('before', 'advance', 'advance', 'advance', 'approve', 'advance');
+  labFigure(lab.read(), 'Run', 'Outcome unknown');
+  labFigure(lab.read(), 'Provider returns', '0');
+  lab.press('retry');
+  labFigure(lab.read(), 'Run', 'Safe retry ready');
+  labFigure(lab.read(), 'Provider returns', '0');
+  lab.press('retry', 'retry', 'advance');
+  labFigure(lab.read(), 'Run', 'Finished');
+  labFigure(lab.read(), 'Provider returns', '1');
+  assert.ok(lab.read().includes('EMI-18-P2'));
+});
+
+test('production agent lab refuses cross-owner writes even after approval attempts', () => {
+  const lab = productionLab();
+  lab.press('denied', 'advance', 'advance', 'advance', 'approve', 'retry', 'advance');
+  labFigure(lab.read(), 'Run', 'Denied');
+  labFigure(lab.read(), 'Provider returns', '0');
+  labFigure(lab.read(), 'Ledger', 'Not started');
+});
+
+test('production agent lab stops at its model budget and never starts a payment', () => {
+  const lab = productionLab();
+  lab.press('budget', 'advance', 'advance', 'advance', 'approve', 'retry');
+  labFigure(lab.read(), 'Run', 'Budget stopped');
+  labFigure(lab.read(), 'Model calls', '1/1');
+  labFigure(lab.read(), 'Provider returns', '0');
+});
+
+test('production agent lab leaves no payment after a decline and reset', () => {
+  const lab = productionLab();
+  lab.press('normal', 'advance', 'advance', 'advance', 'decline', 'approve', 'advance');
+  labFigure(lab.read(), 'Run', 'Denied');
+  labFigure(lab.read(), 'Provider returns', '0');
+  lab.press('reset');
+  labFigure(lab.read(), 'Run', 'Ready');
+  labFigure(lab.read(), 'Ledger', 'Not started');
+});
+
+test('production agent lesson has one progressive path, a lab and related practice', () => {
+  const { LESSONS, EXERCISES, PATHS } = load(PAGE), lesson = LESSONS.find(l => l.id === 'productionagent');
+  assert.ok(lesson, 'the production agent lesson must be reachable');
+  assert.equal(lesson.steps.length, 8);
+  assert.equal(lesson.steps[6].lab, 'paymentjourney');
+  assert.ok(EXERCISES.some(e => e.lessons.includes('productionagent')));
+  assert.ok(PATHS.find(p => p.name === 'Agent builder').ids.includes('productionagent'));
+});
+
+test('production agent lab never animates an arrow absent from the diagram', () => {
+  const { LESSONS, LABS, edgesAt, parseFlow } = load(PAGE), lesson = LESSONS.find(l => l.id === 'productionagent'), lab = LABS.paymentjourney;
+  const edges = edgesAt(lesson, 6);
+  for (const scenario of ['normal', 'after', 'before', 'denied', 'budget']) {
+    let state = lab.acts[scenario](lab.init);
+    for (const action of ['advance', 'advance', 'advance', 'approve', 'advance', 'retry', 'retry', 'advance', 'advance']) {
+      for (const flow of lab.flows(state).map(parseFlow)) for (let i = 1; i < flow.path.length; i++) {
+        const a = flow.path[i - 1], b = flow.path[i];
+        assert.ok(edges.some(e => e.a === a && e.b === b || e.both && e.a === b && e.b === a), `${scenario}/${action}: missing arrow ${a} to ${b}`);
+      }
+      state = lab.acts[action](state);
+    }
+  }
+});
+
+test('production agent lab keeps at most one returned debit under repeated and out-of-order events', () => {
+  const lab = load(PAGE).LABS.paymentjourney, events = ['advance', 'approve', 'decline', 'retry'];
+  // Deterministic enumeration of six events, from every case. A new case is a separate fixture, not another retry.
+  for (const scenario of ['normal', 'after', 'before', 'denied', 'budget']) {
+    const visit = (state, depth) => {
+      const html = lab.out(state), m = html.match(/<dt>Provider returns<\/dt><dd>(\d+)<\/dd>/);
+      assert.ok(m && +m[1] <= 1, `${scenario}: a second debit was returned`);
+      if (scenario === 'denied' || scenario === 'budget') assert.equal(+m[1], 0);
+      if (depth) for (const event of events) visit(lab.acts[event](state), depth - 1);
+    };
+    visit(lab.acts[scenario](lab.init), 6);
+  }
+});
+
+test('production agent lab explains an out-of-order action without changing the payment', () => {
+  const lab = productionLab();
+  lab.press('normal', 'approve');
+  assert.ok(lab.read().includes('Approval is only available at the gate.'));
+  labFigure(lab.read(), 'Run', 'Routed');
+  labFigure(lab.read(), 'Provider returns', '0');
+  lab.press('after', 'advance', 'advance', 'advance', 'approve', 'advance', 'advance');
+  assert.ok(lab.read().includes('Check the provider with Reconcile / retry.'));
+  labFigure(lab.read(), 'Run', 'Outcome unknown');
+});
