@@ -1845,6 +1845,92 @@ flows: req:job>lead>gate>tools req:lead>helper@1 data:helper>lead@2 data:lead>tr
 ?? Three agents fix the same service and keep overwriting each other. Better design? | Add a fourth agent that merges the changes | *One agent writes, the others read and review | Give each agent a longer and stricter prompt | Parallel writers make conflicting choices. Extra agents should add thinking, not edits.
 ?? A new prompt and a new model go live together, and quality drops. What would have helped? | *One version for the bundle, and a quick way back | A longer test of the prompt on the old model | A second model that answers when the first fails | When parts ship as one version, you can return to the last good one and then find the cause.
 
+@productionagent | Build a production-ready agent | loop | orange | Agent internals
+Follow a disputed EMI debit from one model call to a service that can investigate, ask, recover and prove what it did.
+metrics: Model calls / Write boundary / Return status / Proof
+learn: Choose the smallest flow>2; Separate model decisions from tools>3; Build context from durable facts>4; Authorize the exact action>5; Reconcile an uncertain write>6; Test the outcome and cost>7
+legend: req=request, data=evidence, ctl=decision, tool=tool call, res=verified receipt, bad=blocked
+nodes:
+customer 0,0 laptop - Customer | Reports two settled EMI debits of ₹1,200 on one instalment.
+router 1,1 blue split Router~choose the path | Routes simple status requests to code and exceptions to investigation.
+known 0,2 green gear Fixed flow~status lookup | Code handles the known path without a model choosing the next action.
+loop 2,2 orange loop Runtime~bounded turns | Owns the next permitted move, limits, tool validation and stopping.
+model 3,1 lilac brain Model~proposes | Suggests which fact to read or action to propose. Has no payment credentials.
+context 0,4 blue doc Context adapter~read and save state | Builds a small view of the goal, current policy, verified facts and allowed tools; checkpoints findings for the runtime.
+state 3,5 cyl - Saved state | Versioned run state and source references survive separately from the prompt.
+readn 4,2 green tool Read tools~scoped | Verify ownership, read settled debits and policy. Never move funds.
+gate 3,3 pink shield Policy gate~plain code | Checks identity, target, amount, permissions, current policy and exact approval.
+review 1,5 yellow users Human~approve or refuse | Sees the verified debit, amount, reason and intended effect.
+ledger 4,4 cyl - Action ledger | Records pending intent before the provider call and attaches the receipt afterwards.
+payment 5,3 green card Payment service~one action key | A fictional provider supports deduplication and a status lookup for the same key.
+trace 6,2 blue list Trace~outcome and cost | Records steps, gate decisions, provider evidence, timing and budget without exposing secrets.
+edges: customer>model:-1 customer<>router:2- router<>known:2- router>model:2-2 router<>loop:3- loop<>model:3- loop<>gate:3- gate<>readn:3- context<>loop/A:4- state<>context/A:4- review<>gate/A:5- gate>ledger:6- ledger<>payment:6- readn<>payment:6- readn>trace/B:7- payment>trace:7-
+== One call | Problem | A fluent answer is not a payment receipt
+A customer says two monthly loan instalments were collected for the same due date. A model can explain what a duplicate debit is, but cannot know which payment has settled, who owns it, or whether money has moved. An answer that says it has been returned is not evidence.
+* Key idea: start with the effect the customer needs and the evidence that would prove it. Do not start by choosing a framework.
+assume: The account, two debits of ₹1,200, action key and receipt are fictional. No real funds are moved.
+add: customer model
+pos: model=2,0
+flows: req:customer>model
+set: 0=1 1=none! 2=unknown! 3=words only!
+see: trials-2=Why the world beats the answer
+== Route | Trade-off | Most requests do not need an agent
+A balance or due-date question has a known path: authenticate, look up the account, reply. A fixed workflow is easier to bound and test. An exception whose next investigation depends on the facts may need a model to choose an action. A dispute too risky or unclear for automation goes to a person.
+* Trade-off: giving the model control buys flexibility, but makes cost and paths less predictable. Keep known steps in code. Use investigation only where the next step is not known yet.
+add: router known
+pos: model=3,1
+flows: req:customer>router>known req:customer>router>model@1.8
+set: 0=0 or more 1=reads only+
+see: compose-5=Choose the shape for the job
+== Read first | Solution | The model suggests a tool; the runtime runs it
+The runtime asks for the next structured action and checks the tool name and arguments. Read tools verify the caller's account before returning any payment facts. They distinguish pending authorizations from settled debits and return source IDs, not a free-form claim. A missing record or failed permission check is an observation, not a reason to invent one.
+* Key idea: a read-only loop is the first useful release. If both a rule and a model can decide a permission, the rule owns it.
+add: loop gate readn
+flows: req:customer>router>loop ctl:loop>model ctl:model>loop@.8 tool:loop>gate>readn@1.2 data:readn>gate>loop@2.2 ctl:loop>model@3.2
+set: 1=read-only+ 3=source IDs+
+see: tooling-4=Validate the shape and meaning
+== Context | Technique | Do not confuse the prompt with the record
+At every turn, the runtime assembles the goal, current policy, the scoped tools and a few relevant findings. The complete run is stored separately with the two debit IDs and their verified status. A past note that the customer prefers email may personalize a reply; it cannot authorize a return or replace the current policy.
+* Good to know: a stable prefix can save input cost, but facts and permissions must still be current. Store source and scope, not the model's guesses.
++ A narrow context built from the saved record
+add: context state
+flows: data:state>context data:context>loop@.9 req:loop>model@1.8 data:loop>context>state@2.4
+set: 3=versioned facts+
+see: remember-4=Filter memory before retrieving it
+== Gate | Solution | Authority is outside the model
+The model proposes returning one debit of ₹1,200. Code verifies the caller's rights, the exact debtor and debit, settled status, eligible amount, and the live policy. In this example every return requires a human who can see the exact amount and target. The person approves that action, not a vague goal; modifying it invalidates the approval.
+* Key idea: a model may propose an unauthorized action with confidence. Never let confidence, retrieved text, or a tool description bypass the gate. A rejected or unverified request has no payment effect.
++ A person who can authorize an exact write
+add: review
+flows: ctl:loop>gate ctl:gate>review@1 ctl:review>gate@2
+set: 1=approval required+
+see: injection-5=Enforce the gate in code
+== Lost response | Failure | A timeout does not tell you whether money moved
+After approval, write a pending intent before the call and allocate a stable action key for the exact target and amount. The fictional provider accepts that key and keeps the result. If the response is lost, leave the ledger pending and look up that key. If it returned a receipt, record it without calling again. If it confirms no effect, retry using the same key; if status stays uncertain, stop for a person.
+* Key idea: the ledger and provider's deduplication/status contract work together. A local ledger alone cannot make an external write exactly once. Persist state while waiting; resume by the run ID.
++ A durable intent and independently verifiable receipt
+add: ledger payment
+flows: ctl:loop>gate ctl:gate>ledger@.7 tool:ledger>payment@1.3 bad:payment>ledger@2.2 res:payment>ledger@3.4
+set: 2=pending or receipt+
+see: graphs-5=Resume without repeating an effect
+== Run it | Numbers | Test the first wrong step, not the final wording
+Run the case in the lab. The two model decisions are illustrative, not measured. Try a timeout before and after the return; in both cases the final provider count should be one, with a receipt. Try a wrong owner, a refusal or a budget of one model call; the count must be zero. Compare the provider's ground truth with what the agent can honestly report. Reconcile before finishing.
+A production trace should record the chosen route, evidence IDs, permitted proposal, decision, receipt and stop reason, with latency and token cost. Keep sensitive fields out of the trace. Repeat the same cases on separate runs and compare task completion, forbidden effects and cost. Fewer calls and a deterministic gate can help more than another agent.
+* Try it: select a case, Advance to the gate, Approve or Decline, then Advance. After a timeout use Reconcile / retry. The provider count is shown for learning; the agent cannot claim it without confirming evidence.
+assume: The lab is a local deterministic model of the request, not a payment API or a runtime benchmark.
++ Trace the work and measure its outcomes
+add: trace
+flowsBy: paymentjourney
+set: 0=bounded+ 1=verified intent+ 2=receipt or unknown+ 3=trace and state+
+lab: paymentjourney
+see: trials-4=Repeat tests to measure reliability
+== Recap | Recap | Keep the loop small; make its boundaries strong
+Choose the smallest suitable path, run scoped reads in a bounded loop, build context from authoritative records, and gate any effect. Record pending intent and reconcile a lost response before reporting success. A durable state keeps the run resumable, and evidence-based tests and traces tell you which part to improve.
+* One line: the agent may decide what to propose; the system must own what actually happens.
+flows: req:customer>router>loop ctl:loop>model ctl:model>loop@.8 tool:loop>gate>readn@1.2 data:readn>gate>loop@2.2 ctl:loop>gate@3 ctl:gate>review@3.5 ctl:review>gate@4 ctl:gate>ledger@4.5 tool:ledger>payment@5.1 res:payment>ledger@5.9 data:payment>trace@6.4
+?? A provider times out after a return request; the ledger says pending. What should the system do? | Mark it failed and submit a new return ID | *Look up the original action key before retrying | Tell the customer it succeeded because it was approved | A lost response says nothing about its effect. Reconcile the original key and record verified evidence.
+?? The model proposes a return to a payment belonging to another account. What should happen? | Ask a second model whether that account looks similar | Use the earlier human approval for the original amount | *Reject at the gate before any payment call | A valid-looking call is not authorization. Check identity and the exact target in code.
+?? A status lookup always follows the same three steps. Which starting design fits? | *A fixed authenticated flow with deterministic checks | A planner with a separate agent for every lookup | A free-form tool loop with a reviewer on every turn | Known paths rarely need open-ended decisions; add an agent when investigation makes the path conditional.
 @harness | What a harness is | gear | orange | Harness engineering
 A clinic booking service. The agent keeps hand-editing the generated API client, and you keep correcting it.
 metrics: Correction lives in / Agent can ignore it / Explains why / Next session
@@ -9256,7 +9342,8 @@ Faiss wiki: Index types and their size | https://github.com/facebookresearch/fai
 Product Quantization for Nearest Neighbor Search (2011) | https://inria.hal.science/inria-00514462v2 | vectors
 
 # Agents
-Anthropic: Building effective agents | https://www.anthropic.com/engineering/building-effective-agents | problem complexity practice control research support workflow compose frameworks
+Anthropic: Building effective agents | https://www.anthropic.com/engineering/building-effective-agents | problem complexity practice control research support workflow compose frameworks productionagent
+Soheib Kiani: The Secret to Reliable AI Agents: System Design Principles (2026) | https://www.youtube.com/watch?v=dQymWAUhCWQ | productionagent
 Anthropic: How we built our multi-agent research system | https://www.anthropic.com/engineering/multi-agent-research-system | complexity research
 Anthropic: Writing tools for agents | https://www.anthropic.com/engineering/writing-tools-for-agents | execute support tooling
 Anthropic: Scaling Managed Agents | https://www.anthropic.com/engineering/managed-agents | parts shipagent harness
@@ -10238,7 +10325,7 @@ Then the one thing that would have moved the result by one level. Be as strict a
 @loop | An agent loop by hand | loop | orange | Do it by hand
 Write the loop that every agent has: ask the model, run the tool it wants, send the result back, stop. No framework, about 100 lines. Here the AI is your teacher and not your typist.
 time: 3 hours
-lessons: control tooling modelapi
+lessons: control tooling modelapi productionagent
 you: Two tools are enough. Read a file and search in a folder. Write down what each one returns when it fails.
 you: Three ways to stop. Which ones besides "the model is finished"?
 you: What happens when the model asks for a tool that does not exist, or for the same thing five times?
@@ -12124,6 +12211,46 @@ const parseLesson = text => {
 const parseLessons = text => ("\n" + text).split("\n@").slice(1).map(t => { try { return parseLesson(t); } catch (e) { throw Error(`lesson "${t.split(' ')[0]}" cannot be read: ${e.message}`); } });
 const parseRefs = text => text.trim().split(/^# /m).slice(1).map(b => { const [topic, ...ls] = b.trim().split('\n'); return { topic, items: ls.filter(Boolean).map(l => { const [title, url, ids] = l.split(' | '); return { title, url, ids: ids.split(' ') }; }) }; });
 
+// A fictional payment provider. The lab shows its ground truth, which the agent only learns from a receipt or lookup.
+const PAYMENT_CASES = { normal: 'Normal', after: 'Timeout after return', before: 'Timeout before return', denied: 'Wrong owner', budget: 'Budget exhausted' };
+const PAYMENT_STATES = { ready: 'Ready', routed: 'Routed', observed: 'Facts collected', proposed: 'Return proposed', approval: 'Awaiting approval', pending: 'Action pending', unknown: 'Outcome unknown', retryable: 'Safe retry ready', confirmed: 'Receipt verified', finished: 'Finished', denied: 'Denied', stopped: 'Budget stopped' };
+const PAYMENT_START = { kind: 'normal', stage: 'ready', calls: 0, effects: 0, ledger: 'Not started', key: '', report: 'Choose a case.', trace: [] };
+const paymentMove = (s, stage, message, updates = {}) => ({ ...s, ...updates, stage, report: message, trace: [...s.trace, message] });
+const paymentStart = kind => paymentMove(PAYMENT_START, 'routed', 'Router: investigate the disputed debit.', { kind });
+const paymentTerminal = s => ['finished', 'denied', 'stopped'].includes(s.stage);
+const paymentReject = (s, report) => paymentTerminal(s) ? s : { ...s, report };
+const paymentAdvance = s => {
+  if (s.stage === 'routed') return paymentMove(s, 'observed', s.kind === 'denied' ? 'Read: ownership check failed; no payment details disclosed.' : 'Read: checked ownership, settled payments and policy.', { calls: 1 });
+  if (s.stage === 'observed') return s.kind === 'budget' ? paymentMove(s, 'stopped', 'Budget reached; no further model call or payment allowed.') : paymentMove(s, 'proposed', s.kind === 'denied' ? 'Model proposes a return without verified ownership.' : 'Model proposes returning one ₹1,200 debit.', { calls: 2 });
+  if (s.stage === 'proposed') return s.kind === 'denied' ? paymentMove(s, 'denied', 'Gate denied: caller does not own this payment.') : paymentMove(s, 'approval', 'Gate permits this exact proposal; a person must approve.');
+  if (s.stage === 'pending') {
+    if (s.kind === 'after' || s.kind === 'before') return paymentMove(s, 'unknown', 'The response timed out. Outcome is unknown; reconcile with the provider.', { effects: s.kind === 'after' ? 1 : 0 });
+    return paymentMove(s, 'confirmed', 'Provider returned receipt R-18. Ledger recorded it.', { effects: 1, ledger: 'Receipt recorded' });
+  }
+  if (s.stage === 'confirmed') return paymentMove(s, 'finished', 'Report: ₹1,200 returned, receipt R-18 verified.');
+  return paymentReject(s, ['unknown', 'retryable'].includes(s.stage) ? 'Check the provider with Reconcile / retry.' : s.stage === 'approval' ? 'The action is waiting for approval or decline.' : 'Choose a case before advancing.');
+};
+const paymentFlows = s => ({
+  ready: [], routed: ['req:customer>router>loop'], observed: ['tool:loop>gate>readn','data:readn>gate>loop@1.4','data:loop>context>state@2.5'],
+  proposed: ['ctl:loop>model','ctl:model>loop@.9','ctl:loop>gate@1.5'], approval: ['ctl:gate>review'], pending: ['ctl:review>gate','ctl:gate>ledger@1'],
+  unknown: ['tool:ledger>payment','bad:payment>ledger@1.2'], retryable: ['tool:ledger>payment','data:payment>ledger@1.2'],
+  confirmed: ['res:payment>ledger','data:payment>trace@.9'], finished: ['res:loop>router>customer','data:payment>trace@.6'], denied: ['bad:loop>gate'], stopped: ['bad:loop>model']
+})[s.stage];
+const paymentApprove = s => s.stage === 'approval' ? paymentMove(s, 'pending', 'Approved: reserve action EMI-18-P2 before sending.', { key: 'EMI-18-P2', ledger: 'Pending' }) : ['pending', 'unknown', 'retryable', 'confirmed'].includes(s.stage) ? s : paymentReject(s, 'Approval is only available at the gate.');
+const paymentDecline = s => s.stage === 'approval' ? paymentMove(s, 'denied', 'Approval declined. Nothing sent.') : paymentReject(s, 'Decline is only available while approval is pending.');
+const paymentRetry = s => {
+  if (s.stage === 'unknown') return s.effects ? paymentMove(s, 'confirmed', 'Lookup found receipt R-18 for EMI-18-P2. Do not send again.', { ledger: 'Receipt recorded' }) : paymentMove(s, 'retryable', 'Lookup found no return for EMI-18-P2. Retry the same key.');
+  if (s.stage === 'retryable') return paymentMove(s, 'confirmed', 'Retried EMI-18-P2. Provider returned receipt R-18.', { effects: 1, ledger: 'Receipt recorded' });
+  return s.stage === 'confirmed' ? s : paymentReject(s, 'There is no uncertain payment to reconcile.');
+};
+Object.assign(LABS, {
+  paymentjourney: { title: 'Run the disputed-payment agent', init: PAYMENT_START,
+    flows: paymentFlows,
+    ui: [act(...Object.entries(PAYMENT_CASES).map(([id, name]) => [id, name])), act(['advance', 'Advance'], ['approve', 'Approve'], ['decline', 'Decline'], ['retry', 'Reconcile / retry'], ['reset', 'Reset'])],
+    acts: { ...Object.fromEntries(Object.keys(PAYMENT_CASES).map(id => [id, () => paymentStart(id)])), advance: paymentAdvance, approve: paymentApprove, decline: paymentDecline, retry: paymentRetry, reset: () => ({ ...PAYMENT_START }) },
+    out: s => figs([['Run', PAYMENT_STATES[s.stage], s.stage === 'finished' ? 'g' : ['denied', 'stopped', 'unknown'].includes(s.stage) ? 'bad' : 'l'], ['Model calls', `${s.calls}/${s.kind === 'budget' ? 1 : 2}`], ['Provider returns', s.effects], ['Ledger', s.ledger]]) + rows([['Case', PAYMENT_CASES[s.kind]], ['Action key', s.key || 'Not reserved'], ...s.trace.map((message, i) => [`${i + 1}. ${esc(message)}`, '', ''])]) + say(esc(s.report), s.stage === 'finished' ? 'good' : ['denied', 'stopped', 'unknown'].includes(s.stage) ? 'warn' : '') }
+});
+
 const seeOf = s => { const [to, t] = s.split('='), k = to.lastIndexOf('-'); return { id: to.slice(0, k), step: +to.slice(k + 1), t }; };
 const TRACKS = [['ai', 'AI systems'], ['basics', 'Basics']];
 [['more', 'ai'], ['basics', 'basics']].forEach(([id, track]) => LESSONS.push(...parseLessons(readBlock(id)).map(l => ({ ...l, track }))));
@@ -12132,7 +12259,7 @@ LESSONS.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.grou
 const REFS = parseRefs(readBlock('references'));
 const PATHS = [
   ['New to this', 'How systems work, then how AI fits in', 'request latency cache problem parts workspace method rag chatgpt complexity practice evals'],
-  ['Agent builder', 'From one loop to a harness you can trust', 'problem parts control plan tooling execute reflect remember context hooks walls injection longrun measure tracing shipagent'],
+  ['Agent builder', 'From one loop to a harness you can trust', 'problem parts control plan tooling execute reflect remember context hooks walls injection longrun measure tracing shipagent productionagent'],
   ['Applied AI engineer', 'From a model to something people use every day', 'problem prompting modelapi method rag ragtest compose tooling frameworks graphs between doubt trials failures evalsuite injection guards guardtune redteam mutants spend caches lookalike swapmodel clouds pilot rollout aibuild plays'],
   ['Inference engineer', 'From one token to a cluster', 'latency attention sampling gpu feedgpu inference loadtest whyslow engines settings caches kvtiers newserve manygpu capacity device tuning reasoning budgets'],
   ['Run it in production', 'See it, repair it, pay for it, sleep well', 'latency loadtest whyslow settings watch tracing observe quietdrop guards guardtune evalsuite spend caches capacity clouds twoclouds oncall plays'],

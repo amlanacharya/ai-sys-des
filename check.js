@@ -308,11 +308,12 @@ const practice = async browser => {
   await blockWeb(page);
   await open('home'); await page.locator('[data-home=exercises]').click();
   expect(await title('Practice'), 'the Practice button did not open the list');
-  const [first, second] = await page.evaluate(() => EXERCISES.map(e => ({ id: e.id, name: e.name, checks: e.done.length, text: e.prompts[0].text, lesson: e.lessons[0] })));
+  const [first, second] = await page.evaluate(() => EXERCISES.map(e => ({ id: e.id, name: e.name, checks: e.done.length, lesson: e.lessons[0] })));
   await page.locator(`.cards a[href="#exercise-${first.id}"]`).click();
   expect(await title(first.name), 'a card did not open its exercise');
   await page.locator('.prompt[open] [data-copy]').first().click(); await page.waitForFunction(() => document.querySelector('.prompt[open] [data-copy]').textContent === 'Copied', null, { timeout: 2000 }).catch(() => {});
-  expect(await page.evaluate(() => navigator.clipboard.readText()) === first.text, 'the Copy button did not copy the prompt');
+  const visiblePrompt = await page.locator('.prompt[open] pre').first().textContent();
+  expect(await page.evaluate(() => navigator.clipboard.readText()) === visiblePrompt, 'the Copy button did not copy the displayed prompt');
   // A fresh AI session needs the built-in scenario, but not the learner's own decision.
   const scenarios = await page.evaluate(() => EXERCISES.filter(e => e.prompts.some(p => p.text.includes('[PASTE THE SITUATION]'))).map(e => ({ id: e.id, sub: e.sub, prompts: e.prompts.map(p => p.text) })));
   for (const e of scenarios) {
@@ -346,10 +347,41 @@ const practice = async browser => {
   return problems;
 };
 
+const productionAgent = async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 860 } }), problems = [];
+  watch(page, problems, () => 'production agent');
+  const expect = (ok, text) => ok || problems.push(`production agent: ${text}`);
+  const open = opener(page);
+  await blockWeb(page);
+  await open('productionagent-1');
+  expect(await page.locator('#text h2').innerText() === 'A fluent answer is not a payment receipt', 'the first step did not open');
+  await page.locator('#next').click();
+  expect(await page.waitForURL(url => url.hash === '#productionagent-2', { timeout: 5000 }).then(() => true, () => false), 'Next did not open the routing step');
+  await open('productionagent-7');
+  const press = async (...names) => { for (const name of names) await page.getByRole('button', { name, exact: true }).click(); };
+  const result = () => page.locator('#out').innerText();
+  const has = async (...words) => { const value = await result(); return words.every(word => value.includes(word)); };
+  await press('Timeout after return', 'Advance', 'Advance', 'Advance');
+  expect(await has('Awaiting approval', 'Provider returns\n0'), 'approval did not hold the payment');
+  await press('Approve', 'Advance');
+  expect(await has('Outcome unknown', 'Pending', 'Provider returns\n1'), 'lost response was not kept pending');
+  await press('Reconcile / retry', 'Advance', 'Reconcile / retry');
+  expect(await has('Finished', 'Receipt recorded', 'Provider returns\n1'), 'reconciliation did not finish once');
+  await press('Wrong owner', 'Advance', 'Advance', 'Advance', 'Approve');
+  expect(await has('Denied', 'Provider returns\n0'), 'wrong-owner action was not denied');
+  await press('Budget exhausted', 'Advance', 'Advance', 'Approve');
+  expect(await has('Budget stopped', 'Provider returns\n0'), 'budget stop was not enforced');
+  await page.locator('#next').click();
+  expect(await page.waitForURL(url => url.hash === '#productionagent-8', { timeout: 5000 }).then(() => true, () => false), 'recap did not open');
+  expect(await page.locator('#lab').innerText().then(t => t.includes('Quick check')), 'recap did not offer the quiz');
+  await page.close();
+  return problems;
+};
+
 const inBrowser = async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch { return ['Playwright is not installed, so the browser check did not run']; }
   const browser = await chromium.launch();
-  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser), paths(browser), practice(browser)])).flat(); } finally { await browser.close(); }
+  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser)])).flat(); } finally { await browser.close(); }
 };
 
 const testRules = async () => {
