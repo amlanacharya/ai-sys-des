@@ -21,7 +21,7 @@ One idea with a headline, a short text and a state of the diagram. Its address n
 _Avoid_: Slide, screen
 
 **Lab**:
-Something the reader changes to see an effect. It belongs to a **Step**.
+Something the reader changes on the page to see an effect. It belongs to a **Step**.
 _Avoid_: Demo, widget, simulator
 
 **Quiz**:
@@ -31,6 +31,18 @@ _Avoid_: Test, exam
 **Path**:
 A suggested order of **Lessons** for one kind of reader. It can cross **Groups**.
 _Avoid_: Track, roadmap, playlist
+
+**Practice**:
+The page that lists the **Exercises** and explains how to work with AI agents.
+_Avoid_: Projects, homework
+
+**Exercise**:
+A task the reader does outside the course: decide, let AI agents attack and build, prove, then change it. It names the **Lessons** to read first.
+_Avoid_: Lab, assignment, project
+
+**Prompt**:
+A text the reader copies into an AI tool. Parts in square brackets are for the reader to fill in.
+_Avoid_: Template, instruction
 
 **Reference**:
 A paper, standard, post or documentation page that supports one or more **Lessons**. It appears only in the reference list, which a small link in the page footer opens.
