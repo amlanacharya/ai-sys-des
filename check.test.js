@@ -225,3 +225,77 @@ test('production agent lab explains an out-of-order action without changing the 
   assert.ok(lab.read().includes('Check the provider with Reconcile / retry.'));
   labFigure(lab.read(), 'Run', 'Outcome unknown');
 });
+
+// The benchmark is an observed replay, not a simulated model response.
+test('knowledge architecture lesson makes the real comparison and replay reachable', () => {
+  const { LESSONS, LABS, PATHS, EXERCISES } = load(PAGE);
+  const lesson = LESSONS.find(l => l.id === 'knowledgearchitecture');
+  assert.ok(lesson, 'new knowledge architecture lesson must be reachable');
+  assert.ok(lesson.steps.some(s => s.lab === 'knowledgecompare'));
+  assert.ok(lesson.steps.some(s => s.lab === 'knowledgereplay'));
+  assert.ok(LABS.knowledgecompare && LABS.knowledgereplay);
+  assert.ok(PATHS.find(p => p.name === 'Applied AI engineer').ids.includes(lesson.id));
+  assert.ok(EXERCISES.some(e => e.lessons.includes(lesson.id)));
+});
+
+test('knowledge comparison renders measured evaluation with explicit denominator and caveat', () => {
+  const lab = load(PAGE).LABS.knowledgecompare;
+  assert.ok(lab);
+  const html = lab.out(lab.init);
+  assert.match(html, /60 questions/);
+  assert.match(html, /48 answerable/);
+  assert.match(html, /12 unsupported/);
+  assert.match(html, /Answer quality was not measured/);
+  assert.match(html, /BM25/);
+});
+
+test('knowledge replay switches actual methods and cases without pretending to answer', () => {
+  const lab = load(PAGE).LABS.knowledgereplay;
+  assert.ok(lab);
+  const options = Object.fromEntries(lab.ui.filter(c => c.type === 'seg').map(c => [c.k, c.opts]));
+  assert.ok(options.method.length >= 7 && options.caseId.length >= 3);
+  for (const [method] of options.method) for (const [caseId] of options.caseId) {
+    const html = lab.out({ ...lab.init, method, caseId });
+    assert.match(html, /Recorded retrieval/);
+    assert.match(html, /Gold evidence/);
+    assert.match(html, /As of date/);
+    assert.doesNotMatch(html, /undefined|NaN|Infinity/);
+  }
+  const before = lab.out({ ...lab.init, caseId: options.caseId[0][0] });
+  const after = lab.out({ ...lab.init, caseId: options.caseId[1][0] });
+  assert.notEqual(before, after);
+});
+
+test('knowledge replay embeds the independently evaluated artifact byte-for-byte', () => {
+  const exportText = fs.readFileSync(path.join(__dirname, 'docs/knowledge-lab/showcase.json'), 'utf8');
+  const embedded = PAGE.match(/^const KNOWLEDGE_BENCHMARK = (.*);$/m)?.[1];
+  assert.equal(embedded, exportText);
+  const hash = require('node:crypto').createHash('sha256').update(exportText).digest('hex');
+  assert.equal(hash, 'ad077ff852fc22c13ad92ccac582dc195fdceb248fd2f5f5ab0f947bd4a4fa13');
+  const { LABS } = load(PAGE);
+  const data = JSON.parse(exportText), summary = LABS.knowledgecompare;
+  assert.match(summary.out(summary.init), /38\/48/);
+  assert.match(summary.out(summary.init), /34\/48/);
+  const replay = LABS.knowledgereplay;
+  for (const q of data.cases) for (const [method, r] of Object.entries(q.records)) {
+    const html = replay.out({ method, caseId: q.id });
+    assert.ok(html.includes(q.groups.length ? r.covered + '/' + q.groups.length + ' groups' : 'No gold groups'));
+    assert.ok(r.hits.every(h => html.includes(h.line)), 'ranked evidence locator missing from replay');
+  }
+});
+
+test('knowledge workflow replay shows recorded stages only for the two staged methods', () => {
+  const stagesText = fs.readFileSync(path.join(__dirname, 'docs/knowledge-lab/workflow-stages.json'), 'utf8');
+  assert.equal(PAGE.match(/^const KNOWLEDGE_WORKFLOW = (.*);$/m)?.[1], stagesText);
+  assert.equal(require('node:crypto').createHash('sha256').update(stagesText).digest('hex'), '36b09e8b09bb305250a8202acbafb6bb7681b06b7e4238ef37c86aa9c516cc0a');
+  const stageData = JSON.parse(stagesText), lab = load(PAGE).LABS.knowledgereplay;
+  for (const [caseId, methods] of Object.entries(stageData.cases)) {
+    for (const [method, stages] of Object.entries(methods)) {
+      assert.equal(stages.length, 3);
+      const html = lab.out({ caseId, method });
+      assert.match(html, /Recorded workflow stages/);
+      assert.ok(stages.every(t => html.includes(t.detail)));
+    }
+    assert.doesNotMatch(lab.out({ caseId, method: 'hybrid' }), /Recorded workflow stages/);
+  }
+});
