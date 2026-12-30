@@ -54,6 +54,12 @@ allows('sources', 'a short technique name that is also a title', note('This loop
 
 test('sources names a listed title once', () => assert.strictEqual(problems('sources', note('Read Lost in the Middle.')).length, 1));
 
+breaks('names', 'a retired name in a lesson', note('The engine has shared beginnings.'), /more: "shared beginnings" is a retired name\. Use prefix cache/);
+breaks('names', 'a retired name in bold', note('The service can reuse the **beginning** of a prompt.'), /Use prefix cache/);
+breaks('names', 'a retired name in a lab', inContent("const label = 'Answer cache';"), /content: "Answer cache" is a retired name\. Use response cache/);
+breaks('names', 'a retired name in an exercise', html => inExercises(swap(/^own: /m, 'own: Add a similarity cache. '))(html), /exercises: .*Use semantic cache/);
+allows('names', 'the agreed names and plain words', note('The KV cache is the chat memory. A prefix cache keeps the beginning of a prompt, and a semantic cache is a response cache.'));
+
 breaks('format', 'an unknown tag', inLessons(swap('| Problem |', '| Puzzle |')), /unknown tag "Puzzle"/);
 breaks('diagram', 'an edge to an unknown node', inLessons(swap('edges: ', 'edges: nobody>nowhere ')), /unknown node/);
 breaks('arrows', 'a new arrow behind a box', inLessons(swap('edges: user<>model model<>api:-1', 'edges: model>tool user<>model model<>api:-1')), /tooling: the arrow model to tool runs behind "check"/);

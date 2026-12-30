@@ -218,7 +218,7 @@ With **static batching**, the whole batch waits for its longest answer. With **c
 It needs KV memory that can be handed out in small pieces. **PagedAttention** does this with fixed-size blocks and a block table, like virtual memory.
 * Trade-off: A bigger batch raises total throughput, but every user waits longer per token. Optimise goodput: requests per second that still meet the target.
 + Continuous batching
-+ Paged KV cache, prefixes can be shared
++ Paged KV cache, the base of a prefix cache
 pos: p8=2,0
 chips: p8=continuous batch
 flows: req:teams>api>p8 req:teams>api>p8@0.5 job:batch>api>p8@0.9 res:p8>api@1.6 res:p8>api@2.1
@@ -239,7 +239,7 @@ flows: req:teams>api>sched job:batch>api@0.3 job:batch>api>sched@1.7
 set: 2=batch only+
 == Pools | Solution | Pool by model, route by cache
 Replicas are grouped into pools, one per model. The **router** picks a replica inside the pool.
-Least-loaded is a fair start. Better: send requests that share a system prompt to the replica that already has that prefix in its KV cache. The prefill for it is then skipped.
+Least-loaded is a fair start. Better: use the **prefix cache**, which is KV cache that stays after a request ends. Send requests that share a system prompt to the replica that already holds it. The prefill for it is then skipped.
 Fine-tuned variants do not need their own GPUs. One base model can serve hundreds of LoRA adapters.
 * Key idea: Normal load balancers treat servers as identical. Here they are not: each one remembers different prompts.
 + Prefix-aware router
@@ -353,7 +353,7 @@ set: 0=first token+ 1=no! 2=one 3=unchecked!
 == State | Solution | Resend the past on every turn
 Ask "and in winter?" and the model has no idea what you mean. The **orchestrator** rebuilds the whole context for each turn: system prompt, memory, history, then your new message.
 That makes every turn longer and more expensive than the last. When history no longer fits, summarise or drop the oldest turns.
-* Good to know: Keep the fixed parts at the start of the prompt. An identical prefix can reuse its KV cache, so it costs less and starts faster.
+* Good to know: Keep the fixed parts at the start of the prompt. An identical beginning comes from the prefix cache, so it costs less and starts faster.
 + Orchestrator builds each prompt
 + Memory that outlives one chat
 add: orch mem
@@ -464,7 +464,7 @@ chips: gw=masking
 flows: req:teamB>gw>limits>route>provB res:provB>route@3
 lab: redact
 == Cache | Trade-off | Similar is not the same
-An **exact cache** is safe but only helps identical prompts. A **semantic cache** embeds the question and returns the answer of the nearest one it has seen.
+A **response cache** stores whole answers. An **exact cache** is safe but only helps identical prompts. A **semantic cache** embeds the question and returns the answer of the nearest one it has seen.
 That saves the whole call, until "cancel order 123" matches "cancel order 456".
 Never cache answers that are personal or change with time. Scope keys by tenant and set an expiry.
 * Try it: Look for a threshold that removes every wrong answer. Then see what it costs you in hits, and turn on the ID rule instead.
@@ -5011,7 +5011,7 @@ add: engine gpu
 flows: job:files>engine>gpu req:app>engine>gpu@1.8 res:gpu>engine@3.2
 set: 0=an engine 1=~2 min 3=1
 == The engine | Trade-off | One long prompt can stop everyone
-Known engines are **vLLM**, **SGLang** and **TensorRT-LLM**. All of them batch chats, manage the KV cache and reuse shared beginnings. Choose by three questions. Does it support your model? Your card? And which one wins **your** load test?
+Known engines are **vLLM**, **SGLang** and **TensorRT-LLM**. All of them batch chats, manage the KV cache and have a prefix cache. Choose by three questions. Does it support your model? Your card? And which one wins **your** load test?
 They also cut long prompts into pieces, so that other chats can go on between them. Small pieces keep the words flowing. Large pieces finish the prompt sooner.
 * Try it: a doctor sends a long file while others are reading their answers. Choose the size of the pieces.
 flows: req:app>engine>gpu res:gpu>engine@1.4
@@ -5174,7 +5174,7 @@ The model copies more than you want: the length, the greeting, even a name. So m
 flows: req:buyer>prompt>model res:model>reply@1.6
 set: 0=35 of 40+ 1=0+
 == The order | Concept | What stays first, what changes last
-Put the fixed part first: job, limits, examples. Then the long documents. Then the question of the moment. This order lets the service **reuse the beginning**, which saves money and time.
+Put the fixed part first: job, limits, examples. Then the long documents. Then the question of the moment. This order lets the **prompt cache** work, which saves money and time.
 Mark each part with a clear label, so the model knows which text is an order and which is only material. This helps with understanding. It does **not** stop an attack.
 * Good to know: with a very long document, repeat the actual question at the end. The middle gets the least attention.
 > [job, limits, examples]   fixed
@@ -5295,7 +5295,7 @@ legend: req=question, data=prompt, res=answer, job=night job, alt=harder ones
 nodes:
 user 0,0 laptop - question | A lawyer asks about a contract.
 loop 1,1 orange loop Agent~8 rounds | Reads, searches and thinks in rounds. Each round is a full call.
-cache 2,2 cyl - prompt cache | Keeps the beginning of a prompt ready for a few minutes.
+cache 2,2 cyl - prompt cache | Keeps the beginning of a prompt ready, for minutes or for hours.
 large 3,1 lilac brain Large model~strong | Solves almost everything, at a price.
 small 2,0 green chip Small model~quick | Solves the simple questions for a tenth of the price.
 night 0,2 blue clock Night queue~half price | Work that nobody is waiting for.
@@ -5320,7 +5320,7 @@ flows: req:user>loop>large res:large>loop@1.4 req:loop>large@2.1 res:large>loop@
 assume: Each round adds 600 tokens to the history and writes 300. A cache write costs 1.25 times the normal price, a read a tenth.
 lab: loopbill
 == The cache | Technique | The same beginning costs a tenth
-Many services keep the **beginning** of a prompt for a few minutes. If the next call starts with exactly the same text, that part costs about a tenth. It is also faster, because it is not read again.
+A **prompt cache** keeps the beginning of a prompt, from minutes to hours, depending on the service. If the next call starts with exactly the same text, that part costs about a tenth. It is also faster, because it is not read again.
 One changed character breaks everything **after it**. So the fixed text comes first. The date and the user's name go to the end.
 * Try it: change one part of the prompt and see how much must be read again.
 + Fixed parts first, changing parts last
@@ -6119,7 +6119,7 @@ nodes:
 ask 0,0 laptop - job seekers | Up to 200 people write at the same moment in the evening.
 line 1,1 yellow list Queue~waiting | Chats without a place.
 seats 2,0 orange server Places~at most N | The largest number of chats in one round.
-mem 3,1 cyl - chat memory | The space that is left on the card after the weights. Each chat needs more with every token.
+mem 3,1 cyl - chat memory | Holds the KV cache, in the space that is left on the card after the weights. Each chat needs more with every token.
 card 4,0 lilac chip Card~reads and writes | One round: a bit of reading, and one token for every chat.
 conf 1,-1 green doc Settings~in your repository | The start command, with a reason for each setting that is not the default.
 edges: ask>line line>seats seats>mem mem>card seats>card/B conf>seats mem>line:4-
@@ -6132,7 +6132,7 @@ add: ask line seats card mem
 flows: req:ask>line>seats data:seats>mem bad:ask>line@1.2
 set: 0=256! 1=unknown! 2=many! 3=11!
 == Five knobs | Concept | Learn the idea once, look up the name
-How much **memory** may the engine take? How many chats run **at once**? How **long** may one chat be? How large is the **piece** of a prompt that is read in one round? Are shared beginnings **reused**?
+How much **memory** may the engine take? How many chats run **at once**? How **long** may one chat be? How large is the **piece** of a prompt that is read in one round? Is the **prefix cache** on?
 Every engine has these five. Only the names differ. Defaults change between versions, so read the page for the version you run.
 * Try it: choose a knob and an engine. The last line tells you which way hurts.
 assume: Names as of December 2026. Check them for your version.
@@ -6140,7 +6140,7 @@ flows: ctl:conf>seats req:line>seats>card@.8
 add: conf
 lab: whichflag
 == Places and memory | Numbers | More places do not make more memory
-You set 256 places. But each chat keeps **128 KB for every token**, and 58 GB are free for chats. With chats of 6,000 tokens the memory is full at about 79.
+You set 256 places. But the KV cache of a chat takes **128 KB for every token**, and 58 GB are free for chats. With chats of 6,000 tokens the memory is full at about 79.
 Past that point, more places only mean more chats that have to **stop in the middle**. Far below it, you turn people away while the card has room.
 * Try it: find the number of places that serves the most people and pauses nobody.
 assume: An 8B model in 16 bits on a card with 80 GB, as in the lesson on serving. 100 people ask at once.
@@ -6173,7 +6173,7 @@ Leave the memory setting alone unless something else runs on the same card. On N
 flows: ctl:conf>seats req:ask>line>seats>card@.6 res:mem>card@2
 set: 2=0+ 3=3+
 == Recap | Recap | Five knobs, one at a time
-Memory, places, length, pieces, reuse. Places and memory belong together. A paused chat costs twice. Change one knob, with your own traffic, and write down why.
+Memory, places, length, pieces, prefix cache. Places and memory belong together. A paused chat costs twice. Change one knob, with your own traffic, and write down why.
 * One line: the best settings are the few that you can defend.
 flows: ctl:conf>seats req:ask>line>seats>card@.6 res:mem>card@2
 ?? The engine reports 30 paused chats a minute, and memory for chats is at 99%. What do you try first? | Allow more chats at once, so that nobody waits | *Allow fewer chats at once, or shorter ones | Read prompts in larger pieces in each round | More chats than the memory can hold is the cause. Fewer or shorter chats end the pauses, and the total output often rises.
@@ -9989,20 +9989,20 @@ I say which number I want to see, and you give me its value from the metrics pag
 After each number, ask what I conclude from it. Do not help, and do not warn me.
 When I name the cause, tell me if it is right. Then list the numbers that I did not need.
 -- No GPU at hand
-Write a small simulation of a model server in plain Python: places, a queue, memory for chats, reading in pieces, writing in rounds, and a store for known beginnings.
+Write a small simulation of a model server in plain Python: places, a queue, memory for chats, reading in pieces, writing in rounds, and a prefix cache.
 It takes these settings: [YOUR LIST]. It prints these numbers each second: [YOUR SIX NUMBERS].
 Give me the rules of the simulation in ten sentences, so that I can say where it is wrong.
 @twoengines | Two engines, one test | scale | blue | Run your own model
 vLLM and SGLang with the same model, the same card and the same traffic. You find out which is better for you, and you learn five settings so well that you can defend them.
 time: 2 days
 lessons: settings engines loadtest whyslow
-you: What does your traffic look like: length of question and answer, shared beginnings, people at once?
+you: What does your traffic look like: length of question and answer, how many prompts begin the same, people at once?
 you: Which goal decides? For example 95% of first words within one second and gaps under 50 ms.
 you: Guess first: which engine wins, where, and by how much?
 done: Both engines ran with fixed versions, the same model files and the same requests in the same order
 done: First with the defaults, then with your settings. Each changed setting has one line with its reason
 done: A chart shows requests within the goal for at least five levels of traffic, for both engines
-done: One test with shared beginnings and one without. You can explain the difference
+done: One test where prompts begin the same and one where they do not. You can explain the difference
 done: You wrote half a page: what you would take, for which traffic, and what would change your mind
 own: Add TensorRT-LLM or NIM, and count the hours until it runs
 own: Repeat the test with a compressed copy of the model, and check the quality as well
@@ -10669,7 +10669,7 @@ const FLAGS = {
   seats: ['Chats at once', ['--max-num-seqs', '--max-running-requests', 'max_batch_size'], 'Too high: the memory fills up, chats are paused. Too low: people wait while the card has room.'],
   len: ['Longest chat', ['--max-model-len', '--context-length', 'max_seq_len'], 'Too high: one giant chat can push out many small ones. Too low: long questions are refused.'],
   piece: ['Piece per round', ['--max-num-batched-tokens', '--chunked-prefill-size', 'max_num_tokens'], 'Large: first words come sooner, the text of others stutters. Small: the text flows, first words come later.'],
-  reuse: ['Reuse beginnings', ['on by default: --enable-prefix-caching', 'on by default, off with --disable-radix-cache', 'enable_block_reuse'], 'It helps only when requests begin with the same text. Put what never changes first.']
+  reuse: ['Prefix cache', ['on by default: --enable-prefix-caching', 'on by default, off with --disable-radix-cache', 'enable_block_reuse'], 'It helps only when requests begin with the same text. Put what never changes first.']
 };
 const ENGINES = { v: ['vLLM', 0], s: ['SGLang', 1], t: ['TensorRT-LLM', 2] };
 const seatRun = ({ n, len }) => { const room = Math.floor(58 * 1048576 / 128 / (len * 1000)), run = Math.min(100, n), paused = Math.max(0, run - room); return { room, run, paused, use: Math.min(100, share(run, room)), out: Math.max(0, 100 - run), good: run - paused * 1.5 }; };
@@ -10678,7 +10678,7 @@ const NAMES = {
   gap: ['Gap', { v: 'vllm:inter_token_latency_seconds', s: 'sglang:inter_token_latency_seconds', b: '', a: 'Time Between Tokens' }, 'If it is missing: (whole time - first wait) / (tokens - 1).'],
   line: ['Waiting', { v: 'vllm:num_requests_waiting', s: 'sglang:num_queue_reqs', b: '', a: '' }, 'A rented model hides its queue. Watch refused calls (429 or throttled) and a growing first wait.'],
   room: ['Memory for chats', { v: 'vllm:kv_cache_usage_perc', s: 'sglang:token_usage', b: '', a: '' }, 'Only on your own cards. With reserved capacity, watch how much of the reservation is used.'],
-  known: ['Known part of prompts', { v: 'vllm:prefix_cache_hits / _queries', s: 'sglang:cache_hit_rate', b: 'CacheReadInputTokenCount', a: 'Prompt Token Cache Match Rate' }, 'A sudden fall means that the beginning of your prompt has changed.']
+  known: ['Prefix cache hits', { v: 'vllm:prefix_cache_hits / _queries', s: 'sglang:cache_hit_rate', b: 'CacheReadInputTokenCount', a: 'Prompt Token Cache Match Rate' }, 'A sudden fall means that the beginning of your prompt has changed.']
 };
 const PLATFORMS = { v: ['vLLM'], s: ['SGLang'], b: ['Amazon Bedrock'], a: ['Azure, Foundry'] };
 const TROUBLE = { spike: ['3 bad minutes', 100, 3 / 60], leak: ['3% bad, for 3 days', 3, 72], down: ['90% bad, for 2 hours', 90, 2] };

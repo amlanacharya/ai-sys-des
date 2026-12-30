@@ -85,6 +85,18 @@ Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag
 
 **Quiz.** The questions follow the last step. At least two, three options each, `*` before the right one. Make the wrong ones as specific and as long as the right one.
 
+**Names of the caches.** One name for each, in lessons and exercises. `check.js` rejects the most common other names.
+
+| Name | What it keeps |
+| :--- | :--- |
+| KV cache | The keys and values of one running chat, on the GPU |
+| Prefix cache | KV cache that stays after a request ends, for the next one that begins the same |
+| Prompt cache | A prefix cache sold by a model service, with its own price and lifetime |
+| Semantic cache | Finished answers, found by a similar question |
+| Response cache | Any store of finished answers: exact or semantic |
+
+Plain words such as "chat memory" are fine once the lesson has given the real name.
+
 ## Add a lab
 
 A lab is an object in `LABS`, and its functions never touch the page:

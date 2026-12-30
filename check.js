@@ -50,6 +50,13 @@ const PAGE = /(?<![\w.'"-])(?:(?:document|window|globalThis|navigator|location|h
 // Titles of four words or more. Shorter ones, such as "ReAct", are often the technique a lesson teaches.
 const longTitles = REFS => REFS.flatMap(g => g.items).flatMap(r => { const t = r.title.replace(/\s*\(\d{4}\)$/, ''); return [...new Set([t, ...t.split(': ')])]; }).filter(t => t.split(/\s+/).length >= 4);
 
+// One name for each cache, see README.md. The reference list keeps the titles as they were published.
+const RETIRED_NAMES = [
+  [/\bshared (?:beginning|prefix(?: KV)? cache)s?\b|\breus(?:e|es|ed|ing) (?:the |shared )?\**beginnings?\b/i, 'prefix cache, or prompt cache for a model service'],
+  [/\b(?:answer|reply) cach(?:e|es|ing)\b/i, 'response cache'],
+  [/\bsimilarity cach(?:e|es|ing)\b/i, 'semantic cache']
+];
+
 // The first state, both ends of each slider, every choice, and a few presses of each button.
 const labStates = l => {
   const after = (f, times) => Array.from({ length: times }).reduce(all => [...all, f(all.at(-1))], [{ ...l.init }]).slice(1);
@@ -93,6 +100,8 @@ const RULES = {
       ];
     });
   },
+  names: ({ readBlock, script }) => [...['more', 'basics', 'prompts', 'exercises'].map(id => [id, readBlock(id)]), ['content', script]].flatMap(([id, text]) =>
+    text.split('\n').flatMap(line => RETIRED_NAMES.flatMap(([old, name]) => { const m = line.match(old); return m ? [`${id}: "${m[0]}" is a retired name. Use ${name}`] : []; }))),
   format: ({ LESSONS, readBlock }) => [
     ...['more', 'basics'].flatMap(id => readBlock(id).split('\n').filter(x => x.startsWith('== ') && x.split(' | ').length !== 3).map(x => `"${x.slice(0, 50)}" needs exactly: == Short name | Tag | Headline`)),
     ...LESSONS.flatMap(l => l.steps.flatMap(s => s.p.filter(p => /^\w+: ?\S+( \||$)|^(ref|own|src|source): /i.test(p)).map(p => `${l.id}: "${p.slice(0, 40)}" is not a line type and would show as text`))),
