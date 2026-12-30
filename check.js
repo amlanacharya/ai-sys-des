@@ -50,6 +50,13 @@ const PAGE = /(?<![\w.'"-])(?:(?:document|window|globalThis|navigator|location|h
 // Titles of four words or more. Shorter ones, such as "ReAct", are often the technique a lesson teaches.
 const longTitles = REFS => REFS.flatMap(g => g.items).flatMap(r => { const t = r.title.replace(/\s*\(\d{4}\)$/, ''); return [...new Set([t, ...t.split(': ')])]; }).filter(t => t.split(/\s+/).length >= 4);
 
+// One name for each cache, see README.md. The reference list keeps the titles as they were published.
+const RETIRED_NAMES = [
+  [/\bshared (?:beginning|prefix(?: KV)? cache)s?\b|\breus(?:e|es|ed|ing) (?:the |shared )?\**beginnings?\b/i, 'prefix cache, or prompt cache for a model service'],
+  [/\b(?:answer|reply) cach(?:e|es|ing)\b/i, 'response cache'],
+  [/\bsimilarity cach(?:e|es|ing)\b/i, 'semantic cache']
+];
+
 // The first state, both ends of each slider, every choice, and a few presses of each button.
 const labStates = l => {
   const after = (f, times) => Array.from({ length: times }).reduce(all => [...all, f(all.at(-1))], [{ ...l.init }]).slice(1);
@@ -93,6 +100,8 @@ const RULES = {
       ];
     });
   },
+  names: ({ readBlock, script }) => [...['more', 'basics', 'prompts', 'exercises'].map(id => [id, readBlock(id)]), ['content', script]].flatMap(([id, text]) =>
+    text.split('\n').flatMap(line => RETIRED_NAMES.flatMap(([old, name]) => { const m = line.match(old); return m ? [`${id}: "${m[0]}" is a retired name. Use ${name}`] : []; }))),
   format: ({ LESSONS, readBlock }) => [
     ...['more', 'basics'].flatMap(id => readBlock(id).split('\n').filter(x => x.startsWith('== ') && x.split(' | ').length !== 3).map(x => `"${x.slice(0, 50)}" needs exactly: == Short name | Tag | Headline`)),
     ...LESSONS.flatMap(l => l.steps.flatMap(s => s.p.filter(p => /^\w+: ?\S+( \||$)|^(ref|own|src|source): /i.test(p)).map(p => `${l.id}: "${p.slice(0, 40)}" is not a line type and would show as text`))),
@@ -145,6 +154,9 @@ const RULES = {
       ...Object.keys(now).filter(id => !old[id]).map(id => `${id}: new lesson or exercise. Run "node check.js --save"`)
     ];
   },
+  // A lesson says what pulls and why. The exercises make the reader choose.
+  tradeoffs: ({ LESSONS }) => LESSONS.filter(l => !l.steps.some(s => s.tag === 'Trade-off' || s.note?.[0] === 'Trade-off' || s.p.some(p => p.startsWith('**Trade-off:**'))))
+    .map(l => `${l.id}: names no trade-off. Add a paragraph "**Trade-off:** what pulls, and when to take which side" to a step`),
   exercises: ({ LESSONS, EXERCISES, PROMPTS, ICON, FILL }) => {
     const ids = LESSONS.map(l => l.id), SHORTEST = 150;
     const promptFaults = p => [!p.title && 'has no title', !(p.text.length >= SHORTEST) && `is shorter than ${SHORTEST} letters`].filter(Boolean).map(t => `prompt "${p.title}" ${t}`);
@@ -161,7 +173,8 @@ const RULES = {
         few(e, 'you', 3), few(e, 'done', 3), few(e, 'own', 2),
         e.prompts.length < 2 && 'needs at least two prompts',
         !e.prompts.some(p => /\[[^\]]+\]/.test(p.text)) && 'has no [BLANK] in its prompts, so the reader has nothing to decide',
-        ...e.lines.filter(l => !/^(time|lessons|you|done|own): \S/.test(l)).map(l => `has the unknown line "${l.slice(0, 40)}"`),
+        ...e.lines.filter(l => !/^(time|lessons|sheet|also|you|done|own): \S/.test(l)).map(l => `has the unknown line "${l.slice(0, 40)}"`),
+        ...[e.sheet, ...e.also].filter(t => !PROMPTS.some(p => p.title === t)).map(t => `names the unknown general prompt "${t}"`),
         ...e.prompts.flatMap(promptFaults),
         /https?:\/\//.test(JSON.stringify(e)) && 'has a link. Name the lesson, and put the link in the reference list'
       ].filter(Boolean).map(t => `exercise ${e.id}: ${t}`)),

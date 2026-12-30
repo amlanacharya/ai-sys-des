@@ -82,8 +82,21 @@ Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag
 - `lab` attaches a lab from `LABS`. Each lab belongs to one step, never the last one, which shows the quiz.
 - `flowsBy` names a lab whose `flows` move the dots, in place of the step's own `flows`. Required when the step's lab has `flows`.
 - `see` links to a related lesson and step. One per step. Every lesson needs at least one.
+- Every lesson names a trade-off and says why: a step with that tag, a `* Trade-off:` note, or a paragraph that starts with `**Trade-off:**`. Say what pulls, and when to take which side. `check.js` looks for one of the three.
 
 **Quiz.** The questions follow the last step. At least two, three options each, `*` before the right one. Make the wrong ones as specific and as long as the right one.
+
+**Names of the caches.** One name for each, in lessons and exercises. `check.js` rejects the most common other names.
+
+| Name | What it keeps |
+| :--- | :--- |
+| KV cache | The keys and values of one running chat, on the GPU |
+| Prefix cache | KV cache that stays after a request ends, for the next one that begins the same |
+| Prompt cache | A prefix cache sold by a model service, with its own price and lifetime |
+| Semantic cache | Finished answers, found by a similar question |
+| Response cache | Any store of finished answers: exact or semantic |
+
+Plain words such as "chat memory" are fine once the lesson has given the real name.
 
 ## Add a lab
 
@@ -112,6 +125,8 @@ Add the text to `exercises`, then run `node check.js --save`. Its address is `#e
 The situation, in one or two sentences.
 time: 2 days
 lessons: lessonid otherlesson
+sheet: Decision page
+also: Change one fact; Score my decision
 you: What the reader decides before any AI tool is opened.
 done: What the reader must have seen to call it finished.
 own: An idea for the reader's own version.
@@ -122,6 +137,7 @@ Another prompt.
 ```
 
 - At least three `you:`, three `done:` and two `own:` lines, and two prompts.
+- `sheet` and `also` are optional and name prompts of the `prompts` block. `sheet` is the empty page for the answers, by default the Design sheet. `also` adds prompts after the exercise's own.
 - `you` asks and does not answer. A prompt never contains the answer to a `you` line.
 - `done` names something that can be seen: a count, an output, a restart that lost nothing. Ticks are stored by position, so do not remove or reorder these lines.
 - A prompt that attacks or reviews tells the agent what not to do, and asks for exact inputs or evidence.
@@ -147,3 +163,12 @@ Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `
 ## Why it is built this way
 
 See [the design](docs/designs/course-page/architecture.md), [the decisions](docs/adr) and [the terms](GLOSSARY.md).
+
+### Add a scenario
+
+A scenario is an exercise in the group "Choose and defend". It takes about an hour and needs no code.
+
+- Somebody asks for two good things that do not go together. Give enough numbers to count both sides in one unit.
+- One prompt plays the person who asks. It invents facts that would change a good answer, writes them as Base64 so that they stay fixed and the reader cannot read them, and shows them at the end. The prompt names only what the facts are about.
+- Another prompt plays somebody who has to live with the answer: a colleague, a caller, a customer, a seller.
+- Add the sentence that the reader will hear in real life to `PATTERNS`, with the id of the scenario. The lesson `tradeoffs` shows that list.

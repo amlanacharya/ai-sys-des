@@ -40,6 +40,14 @@ _Avoid_: Projects, homework
 A task the reader does outside the course: decide, let AI agents attack and build, prove, then change it. It names the **Lessons** to read first.
 _Avoid_: Lab, assignment, project
 
+**Scenario**:
+An **Exercise** in which somebody wants two good things that do not go together, and the reader has to choose and defend it. AI plays the people.
+_Avoid_: Case study, role play
+
+**Trade-off**:
+Two good things, where more of one costs some of the other. A **Lesson** names it and says why. A **Scenario** makes the reader choose.
+_Avoid_: Pros and cons, compromise
+
 **Prompt**:
 A text the reader copies into an AI tool. Parts in square brackets are for the reader to fill in.
 _Avoid_: Template, instruction

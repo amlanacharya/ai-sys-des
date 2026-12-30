@@ -12,6 +12,7 @@ One static page that teaches system design. No build step.
 - The `content` script never touches the page. Checked by `check.js`, also inside functions.
 - Two labs never share a name, and a lab works at both ends of each slider and for every choice. Checked by `check.js`.
 - The page logs no console errors. Checked by `check.js --browser`.
+- A lesson names a trade-off and says why. Checked by `check.js`. AI as a client or colleague belongs in an exercise, never in a lesson.
 - An exercise asks the reader to decide before it gives a prompt, and a prompt never holds the answer. Partly checked by `check.js`: it counts the lines and looks for a [BLANK].
 - Wrong quiz options are as specific as the right one. Partly checked by `check.js`.
 
