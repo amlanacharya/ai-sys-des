@@ -153,7 +153,7 @@ b.o{background:var(--o)}b.g{background:var(--g)}b.y{background:var(--y)}b.l{back
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}.bar em{font-style:normal;font-weight:700}.bar i{order:3;grid-column:1/-1;height:14px;border:1.5px solid var(--ink);border-radius:7px;overflow:hidden;display:block}.bar i b{display:block;height:100%;background:var(--n);transition:width .3s}.bar b.o{background:var(--o)}.bar b.g{background:var(--g)}.bar b.bad{background:#e0776b}
 .say{font-size:14px}.say.good{color:var(--good);font-weight:700}.say.bad{color:var(--bad);font-weight:700}.say.warn{color:var(--warn);font-weight:700}
 .lbl{font-size:13px;color:var(--soft)}
-.rows{display:grid;gap:6px}.rows li{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--chip);font-size:14px;line-height:1.4}.rows small{display:block;color:var(--soft);font-size:13px}.rows em{font-style:normal;font-weight:700;text-align:right;flex:0 1 auto}.rows .good{background:var(--leafsoft)}.rows .bad{background:var(--badbg)}.rows .warn{background:var(--warnbg)}.rows .gone{border-style:dashed;background:none;color:var(--soft)}
+.rows{display:grid;gap:6px}.rows li{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--chip);font-size:14px;line-height:1.4}.rows small{display:block;color:var(--soft);font-size:13px}.rows a{color:inherit}.rows em{font-style:normal;font-weight:700;text-align:right;flex:0 1 auto}.rows .good{background:var(--leafsoft)}.rows .bad{background:var(--badbg)}.rows .warn{background:var(--warnbg)}.rows .gone{border-style:dashed;background:none;color:var(--soft)}
 .slots{display:grid;gap:5px}.slots div{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}.slots i{font-style:normal;font-weight:700;font-size:13px;height:28px;display:grid;place-items:center;border-radius:5px;color:#23201c}.slots .later{background:var(--line);opacity:.4}.slots .idle{border:1.5px dashed var(--bad)}.j0{background:var(--o)}.j1{background:var(--b)}.j2{background:var(--l)}.j3{background:var(--y)}.j4{background:var(--g)}
 .guess{display:flex;gap:6px}.guess span{flex:1;text-align:center;border:1.5px solid #23201c;border-radius:10px;background:var(--g);color:#23201c;font-weight:700;padding:6px 2px}.guess em{display:block;font-style:normal;font-weight:500;font-size:13px}
 .msg{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--chip);overflow-wrap:anywhere}mark{background:var(--o);color:#23201c;border-radius:5px;padding:1px 6px;font-weight:700;font-size:13px}
@@ -728,6 +728,7 @@ set: 0=one by one 1=every page!
 == Fan out | Technique | Many readers, short notes
 Topics are independent, so run a **sub-agent** for each one in parallel. Each has its own context and never sees the others' pages.
 They return **short notes with a URL**, not raw pages. Otherwise the lead agent's context fills up with menus and cookie banners.
+**Trade-off:** More readers cover more and finish sooner, and each one costs its own tokens. Take one reader for a question with one answer, and many only when the parts are independent.
 * Try it: switch from notes to raw pages and watch the lead agent's context.
 + Sub-agents in parallel
 ~ Notes instead of raw pages
@@ -946,6 +947,7 @@ set: 1=sent back+
 == Crash | Failure | Resume, and do not send it twice
 With saved state, a crash repeats one step instead of nine. But if that step had already sent the email, it goes out **again**.
 Give each action an **idempotency key**. The receiver sees the same key and ignores the repeat.
+**Trade-off:** Saving after every step makes a crash cheap and each step a little slower. Save after steps that cost money or change something, and let the quick ones run again.
 * Try it: crash at step 8 with every protection off. Then add them one at a time.
 ~ Retry repeats one step
 + Idempotency keys on actions
@@ -1282,6 +1284,108 @@ flows: data:one>git ctl:one>auth@0.8 data:one>db@1.6 ctl:one>flow@2.4
 ?? Two staff book the same installation crew at once. What prevents it? | A second agent that watches for clashes | *A transaction in the booking database | A clearer rule in the instruction file | Concurrency is a solved database problem. Do not rebuild it with prompts.
 ?? When do several agents earn their extra cost? | When the task has many steps in a fixed order | When all of them must edit the same document | *When the parts are independent and need separate context | Independent reading can run in parallel. Fixed steps need a workflow, and shared edits collide.
 
+@tradeoffs | Two good things, one choice | scale | orange | AI engineering fundamentals
+Both colleagues are right, and you can build only one of the two. How to choose, and how to defend it a year later.
+metrics: Days of discussion / Both sides in / Back again in / Written down
+learn: Name the two things that pull>2; Put both sides into one unit>3; Find the guess that decides>4; Look for a third way>5; Know when to think for long>6; Read a finished decision page>7
+legend: req=question, data=status, res=answer, ctl=decision, bad=old answer
+nodes:
+cust 0,0 phone - customers | "Are my glasses ready?" 4,000 times a day, for 60 shops.
+app 1,1 orange chat Assistant~answers | Tells people if they can come and collect.
+copy 3,1 cyl - copy | The status of all glasses, from last night. Later: from the last hour.
+shop 4,0 blue server Workshop system~always right | Knows the status of each pair at this moment. It needs three seconds.
+page 2,2 docs - decision page | One page: what, why, what not, and when to look again.
+again 4,2 pink flag Look again~date or sign | The day, or the event, on which the decision is opened again.
+edges: cust<>app app<>shop app<>copy shop>copy page>app again>page
+== Both right | Problem | Nina is right. Tom is right too
+A chain of 60 opticians has an assistant. Most people ask it: "Are my glasses ready?" Nina wants to look into the workshop system each time. That is **always right** and takes three seconds. Tom wants a copy from last night. It answers **at once**, and one answer in twenty is old.
+They have argued for nine days. Each new argument makes one side stronger, and leaves the other one as strong as before.
+* Key idea: a choice between two good things is not settled by better arguments. It is settled by a number that both sides accept.
+assume: The opticians and all numbers are made up.
+add: cust app shop copy
+flows: req:cust>app req:app>shop@.8 data:shop>app@2.4 res:app>cust@3.2 data:copy>app@1.2
+set: 0=9! 1=words! 2=nobody asked! 3=no!
+== Name it | Concept | Say what pulls, before you say what you want
+Most hard choices are one of about a dozen **pairs**. Quick or checked. Early or sure. Own or rent. Alone or after a yes. You never hear them like this. You hear a wish: "It must be instant, and never wrong."
+When you know the pair, you know the **first question**. It is not "which one is better?" It asks which part of the work needs which side.
+* Try it: read what the client says, and name both sides and your first question aloud. Then switch them on.
+flows: req:cust>app req:app>shop@.8 data:copy>app@1.2
+set: 1=two names
+lab: pullpair
+see: complexity-3=When more parts pay off
+== One unit | Numbers | You cannot compare seconds with mistakes. You can compare dollars
+4,000 people ask each day. With Nina's way, 6% hang up during the three seconds and call the shop, which costs $3 each. That is **$720 a day**. With Tom's way, 5% get an old answer and come for nothing. A lost trip costs $9 in vouchers and time. That is **$1,800 a day**.
+The unit does not have to be money. Minutes or people a day also work, if both sides fit in. Now the question is no longer who is right. It is whether these numbers are right.
+* Good to know: write the sum so that a colleague can change it. A result without its sum is only one more opinion.
+> Nina: 4,000 * 6% * $3 = $720
+> Tom:  4,000 * 5% * $9 = $1,800
+flows: req:cust>app>shop data:shop>app@2 res:app>cust@2.8 bad:copy>app@1.2
+set: 1=dollars a day+
+see: lookalike-3=The same sum for wrong answers
+== Which guess | Technique | You need only the number that turns it round
+The 6% is a guess, and so is the $9. Write each guess as a **range**: the lowest and the highest value that you would believe. Then move one at a time. If the winner stays, leave that guess alone. If the winner **changes**, measure it before you decide.
+It is often a single one. Here it takes one shop and one day to know it, and that is less than another day of discussion.
+* Try it: move each guess to both ends. Find the one that is worth a test.
+flows: req:cust>app>shop data:shop>app@2 bad:copy>app@1.2
+set: 0=1
+lab: whichguess
+assume: The ranges are what Nina and Tom would both believe.
+see: doubt-4=How to treat a number you are unsure of
+== Third way | Solution | Ask what each side really needs
+Nina does not need the workshop system. She needs **no old answers**. Tom does not need last night's copy. He needs **no waiting**. A copy from the last hour is old in only 0.4% of the cases. That costs $144 a day, and nobody waits.
+Look for it by **splitting**. By question: only some need the slow way. By person: only some carry the risk. By time: only the busy hour is hard. By step: search in the copy, and check once before it counts.
+* Good to know: sometimes there is no third way. Then say so, choose a side, and tell the other one what they lose.
+> hourly: 4,000 * 0.4% * $9 = $144
+~ The copy is made each hour
+flows: data:shop>copy req:cust>app@.6 data:copy>app@1.4 res:app>cust@2
+chips: copy=every hour
+set: 1=$144 a day+
+== Two doors | Trade-off | Think for long only where you cannot go back
+A copy each hour is one setting. If it is wrong, you are back in an hour. Decide it **today**. A contract for three years, a data format that customers build on, deleted data: you do not come back from these. Take the week, and ask people who disagree.
+Deciding early costs some mistakes. Deciding late costs time each time. So match the care to the **price of going back**, not to how important it feels.
+* Good to know: you can often buy a way back. A trial month, a switch, or the old system kept for two weeks turns the second kind into the first.
+> go back in   then
+> an hour      decide now
+> a month      ask two people
+> never        take the week
+flows: ctl:shop>copy data:copy>app@1.2 res:app>cust@2
+set: 2=an hour+
+see: swapmodel-6=Prepare the way back
+== The page | Technique | One page that still speaks when you are gone
+This is what Nina and Tom wrote. The decision itself is one line. The rest is worth more: what they said **no** to and at which number they would have said yes, the guess they are least sure of, and the sign that opens the question again.
+Who reads it? A new colleague, an auditor, and you in a year, when somebody asks: "Why on earth did we do it like this?"
+* Good to know: write it before you build. A page that is written afterwards only explains why you were right.
+> DECISION, 3 May: copy each hour
+> WHY: $144 a day, not $720
+> NO TO: asking live. Yes, if it
+>   answers within one second
+> NO TO: a copy each night. Yes,
+>   if lost trips were free
+> GUESS: 0.4% old (0.2 to 1%)
+>   Test: 500 answers in May
+> BACK: one setting, one hour
+> AGAIN: on 1 November, or when
+>   one shop has 1% complaints
++ A page with the reasons and the limits
+add: page
+flows: ctl:page>app data:shop>copy@.8 data:copy>app@1.6
+set: 3=yes+
+== Later | Failure | Right in May, wrong in November
+In autumn the chain starts to make simple glasses in **two hours**. Now a copy from the last hour is old much more often. People stand in the shop and wait. The support team says: "That was decided in May."
+The decision was not bad. The world moved, and nobody looked. The page had a line for this day: one shop with 1% complaints. Somebody must have the job of **watching that number**.
+* Key idea: a decision has an end, like milk. Write the date on it.
++ Somebody watches the sign
+add: again
+flows: ctl:again>page ctl:page>app@1 bad:copy>app@2 res:app>cust@2.8
+set: 1=$144? Not any more! 3=yes, and with a date+
+see: quietdrop-1=When nobody notices that it got worse
+== Recap | Recap | Name, count, test, split, write, look again
+Name the two good things. Count both in one unit. Test only the guess that turns the result round. Look for a way to split. Think for long where there is no way back. Write one page, and put a date on it.
+* One line: a good architect is not the one with the best answer, but the one who can say when the answer would change.
+flows: ctl:again>page ctl:page>app@1 data:shop>copy@1.8 data:copy>app@2.6 res:app>cust@3.4
+?? Two colleagues have argued for a week: quick answers, or checked answers. What helps most? | The more experienced one decides alone | *Both sides are counted in the same unit | Both ways are built, and users choose | Then they no longer argue about who is right. They check a sum that both can change.
+?? A guess lies between 2% and 8%. The same design wins at both ends. What do you do? | *Leave the guess alone, and decide | Measure it first, to be on the safe side | Take 5%, and write it down as measured | A number that cannot change the decision is not worth a test. Look for the one that can.
+?? A year later somebody doubts your decision. Which line of the page helps the most? | The names of all people who agreed | The list of all that was discussed | *The number at which you would switch | With this number, anybody can check within five minutes if the decision still holds.
 @practice | Practice: delivery assistant | book | pink | AI engineering fundamentals
 A team exercise: help the installer deliver projects, starting with no framework and no vector database.
 metrics: Workflow / Skills / Compared on / Next step
@@ -1439,6 +1543,7 @@ set: 0=anything! 1=unhandled 2=all lost! 3=exposed!
 == Undo | Solution | Move tools down the scale
 Read logs and metrics: run freely. Change code: on a **branch**. Restart or delete in production: one at a time, after a check.
 Give the agent `open_pull_request`, not `deploy`. It offers `propose_rollback`, and a person presses the button.
+**Trade-off:** A tool that only proposes is safer, and somebody has to press the button at three in the morning. Let it act alone where a mistake is undone in minutes, and only propose where it is not.
 * Good to know: "restart the database" may drop live payments. A tool that cannot do it cannot do it by mistake.
 + Sandbox for scripts and tests
 + A branch instead of production
@@ -1513,6 +1618,7 @@ set: 0=replayed traffic+
 == Fresh context | Technique | The reviewer should not hear the theory
 The fixer is sure the pool is too small. A reviewer that never heard that asks another question: `why does one checkout hold a connection for 3 seconds?`
 Cognition reports its review agent finds about **2 bugs per pull request**, even on code its own agent wrote.
+**Trade-off:** A second reviewer finds more, and adds to the price and the wait. Pay for it when a mistake is expensive to undo. For a draft that a person reads anyway, skip it.
 * Good to know: give the reviewer the diff, the goal and the evidence, not the whole conversation.
 + Separate reviewer
 add: critic out
@@ -1635,6 +1741,7 @@ set: 0=possible! 1=unnoticed! 2=start over! 3=obeyed!
 == Table | Solution | A missing arrow works every time
 `investigate -> fix -> verify -> {fix, investigate, propose, ask}`. The model proposes a move and code **refuses** anything not in the table.
 Each state gets only its own tools, so while verifying it cannot loosen a test to make it pass.
+**Trade-off:** A strict table stops surprises, and also good ideas that you did not plan. Be strict around actions with an effect, and loose while the agent only reads.
 * Try it: ask to propose the fix straight after editing.
 + State table
 + Tools per state
@@ -1915,6 +2022,7 @@ set: 1=in the message+
 lab: edithook
 == Stop gate | Technique | "Not finished"
 Run the slow checks when the agent tries to stop.
+**Trade-off:** A check after every edit finds a mistake early and slows each edit. Give the edit hook about two seconds, and move everything slower to the end.
 > import subprocess, sys
 > run = subprocess.run(
 >     ["pytest", "-qx"],
@@ -1965,6 +2073,7 @@ add: agent repo
 set: 0=possible! 1=readable! 2=possible! 3=drawing only!
 == Deny | Solution | Deny, then ask, then allow
 Rules are read in that order, so a narrow allow cannot reopen a broad deny.
+**Trade-off:** Each wall also stops honest work, and people switch off a wall that stops them every day. Block the few things without an undo, and check the rest afterwards.
 > {"permissions": {
 >   "deny": [
 >     "Read(./.env)",
@@ -2274,6 +2383,7 @@ lab: streams
 == Partials | Technique | Fast first, correct second
 Send **partial** text within moments and let it change. When a phrase is complete, send the **final** segment with timestamps, and store only that.
 Diarization then labels who said what.
+**Trade-off:** Early text is wrong more often, and text that waits is late. Show the early one to people who read along, and give only the final one to other programs.
 * How to measure: word error rate, time to the final segment, and dropped streams.
 + Partial and final segments
 + Speaker labels
@@ -2344,6 +2454,7 @@ flows: data:index>router req:router>local@0.9 data:ada>local@1.2 res:local>route
 == Route | Solution | Know when to ask for help
 A 3B model is good at narrow tasks and poor at long reasoning. A small **router** on the phone asks: is it private, is it simple, are we offline?
 Hard tasks go to the cloud **with consent**, and only with the data they need.
+**Trade-off:** On the phone it is private, quick and less clever. In the cloud it is clever, and the text leaves the phone. Let the harm of a leak decide first, and the difficulty second.
 * Good to know: Apple Intelligence uses this split: about 3B on the device, and Private Cloud Compute for bigger requests.
 + Router and consent step
 + Cloud model for hard tasks
@@ -2400,6 +2511,7 @@ set: 0=meaning+
 == Video | Technique | A video is pictures, speech and scenes
 One vector for an hour of video means nothing. **Split it into shots**, embed the keyframes, transcribe the speech and caption the scenes.
 Store each piece with its timestamp.
+**Trade-off:** More pieces for each video find more moments, and cost storage and time in the search. Begin with speech and one picture per shot. Add captions when real searches fail.
 * Try it: turn sources on and off, and see which questions stop working.
 + Shot splitter and speech to text
 + A timestamp on every piece
@@ -2583,6 +2695,7 @@ set: 0=when done! 1=- 2=accepted! 3=falls over!
 == Diffusion | Concept | Start from noise, remove a little
 The model begins with pure noise and removes some at each step, guided by your text. It works in a small **latent**, and a decoder turns that into pixels.
 Cost is roughly steps × cost per step × resolution. Distilled models need **1 to 4 steps instead of 25 to 50**.
+**Trade-off:** Fewer steps are faster and cheaper, and fine detail suffers. Use few for previews, and many for the picture that the user keeps.
 * Good to know: video adds time as a dimension. Music uses audio tokens or diffusion. Both cost far more per second of output.
 + One GPU worker
 add: gpu
@@ -2650,6 +2763,7 @@ set: 0=memory! 1=- 2=- 3=found by users!
 == Datasets | Solution | Same examples, pinned versions
 Build a **golden set** of a few hundred examples written by experts. Add samples of real traffic with personal data removed, generated edge cases and attacks.
 Pin the dataset, prompt, model and judge. Otherwise two scores cannot be compared.
+**Trade-off:** Cases from experts are clean and few. Real traffic is messy and shows what you forgot. Use experts for what must never fail, and traffic for what you did not think of.
 * Good to know: keep a held-out split that nobody tunes on, or you will learn the test.
 + Versioned datasets
 + Runner with cached outputs
@@ -2923,6 +3037,7 @@ set: 0=caught by sums+
 see: extract-4=Rules that catch a sure mistake
 == Fraud | Failure | The sums are right, the PDF is not
 A careful forger fixes the totals. Look at the file itself: **fonts** that change in the middle of a line, **metadata** from an image editor, or the same invoice sent twice.
+**Trade-off:** More checks catch more forgeries and hold up more honest borrowers. Stop a file when its sums fail. For a strange font, ask a person.
 * Try it: combine the three problems and see which check catches each one.
 + Tamper and duplicate checks
 assume: The statement in the lab is made up.
@@ -2977,6 +3092,7 @@ flows: req:con>split
 set: 0=clause+
 == Playbook | Technique | Preferred, fallback, or call someone
 The firm's **playbook** lists the preferred wording and the accepted fallback for each clause type. The model compares and sets a risk level.
+**Trade-off:** A strict playbook gives the same result each time, and sends every unusual deal to a lawyer. A loose one saves time and hides exceptions. Be strict where the money is: liability and indemnity.
 * Try it: switch clauses and see how each one is judged.
 + Playbook comparison with risk levels
 assume: The clauses are examples, not legal advice.
@@ -3040,6 +3156,7 @@ set: 0=0.17/s, batch+
 == Match | Solution | Hide the person, score the skills
 Parse into the same fields for everyone. **Hide name, photo, age and gender** before scoring.
 Apply must-have rules first, such as location or a work permit. Then compare skills with the job by meaning.
+**Trade-off:** Hiding more makes the score fairer, and also removes facts that matter, such as a language. Hide what the job does not need, and write down why you kept the rest.
 * Good to know: hidden details can leak through others, such as a school or a career gap. That is why you still have to audit.
 + Redaction before scoring
 + Rules, then embeddings
@@ -3107,6 +3224,7 @@ set: 0=5 to 20+
 == Metrics | Technique | Define revenue once
 Ask three analysts for "revenue" and you get three formulas. A **semantic layer** defines each metric once, in dbt or LookML. The model picks a metric instead of inventing one.
 Similar past questions with their SQL make good examples.
+**Trade-off:** Asking back is safe and annoying. Guessing is quick and may be wrong. Ask when two readings give different numbers. Otherwise answer, and say which one you took.
 * Good to know: if a question is ambiguous, ask. "Fiscal or calendar quarter?" costs five seconds.
 + Semantic layer
 + Example queries in the prompt
@@ -3236,6 +3354,7 @@ set: 0=leaves first+
 lab: order
 == Rules first | Technique | Do not ask a model to do find and replace
 **Codemods** such as OpenRewrite make mechanical changes exactly the same way every time. The LLM handles the **rest**: unusual patterns, removed APIs without a direct replacement.
+**Trade-off:** A rule takes days to write and is right each time. A model takes minutes and must be checked each time. The more often the same change comes, the more the rule is worth.
 * Good to know: when the model solves the same case a third time, turn it into a rule.
 + Codemods for mechanical changes
 + LLM for the odd cases
@@ -3301,6 +3420,7 @@ flows: req:in>tri data:past>tri@0.2 data:tri>llm@1 data:tri>task@1.2 res:llm>you
 set: 0=you+ 3=on a list+
 == Approve | Solution | Nothing leaves without a yes
 Sending and booking are **tools with confirmation**. The assistant prepares, and you press send.
+**Trade-off:** A yes for every action is safe, and after forty of them nobody reads any more. Ask before something leaves the house. Let it sort and label alone, because that can be undone.
 * Good to know: show exactly what will happen: the recipients, the full text, the attachments. A vague "continue?" is not consent.
 + Confirmation before each action
 add: act
@@ -3637,6 +3757,7 @@ set: 0=- 1=- 2=invisible! 3=unknown
 == Hot path | Solution | Boring models, very fast
 **Rules and gradient-boosted trees** score each event in milliseconds. A language model needs hundreds of milliseconds and is hard to calibrate, so it stays off this path.
 Three outcomes: approve, ask for an extra check, or block.
+**Trade-off:** The extra check saves good customers, and some of them give up the purchase there. Use it for the unclear middle, and count how many leave.
 * Try it: build a suspicious payment, one signal at a time.
 + Decision with several paths
 assume: The weights in the lab are made up.
@@ -3774,6 +3895,7 @@ lab: price
 == Guardrails | Solution | Limits written by people
 Set a **floor, a ceiling and a maximum change per day**. They are fixed rules in code, outside the model.
 **No pricing on protected traits**, and watch for details that stand in for them, such as a postcode.
+**Trade-off:** Narrow limits keep prices fair and leave money on the table. Wide ones earn more and can end in the news. Set them by the worst headline that you could bear, not by a normal day.
 * Good to know: stable prices build trust. The best price today can cost you the customer next year.
 + Floor, ceiling and daily limit
 add: guard shop
@@ -4178,6 +4300,7 @@ see: evals-5=How many cases prove something
 == Rules first | Solution | Code decides what similarity may not touch
 **Never store:** answers about one person, actions, and what is only true right now, such as delays. **Must be equal:** times, dates, places, numbers and the word "not". Take them out of the text and put them into the key. Similarity only judges the rest.
 Language, customer and the version of the prompt belong in the key as well.
+**Trade-off:** Strict rules cost more than half of the hits and bring the mistakes below the limit. You pay with savings and get trust. The more a mistake costs, the better this deal is.
 * Good to know: 31% becomes 12%, and that is a good result. Sometimes an exact cache and a better page with answers are enough. Say so if it is true.
 > "Bike on the 8:10?"
 > key:  08:10 | en | prompt v12
@@ -4232,6 +4355,7 @@ set: 0=38! 1=180,000! 2=many! 3=one app
 == One task | Concept | A tool is a job, not an endpoint
 Ask what people want done: find a class, move a booking, see my bookings, reach a person. That is **four tools**. Each may call several endpoints behind the scenes.
 Return what the next decision needs: class, day, free places. Leave out internal codes, and give long lists page by page.
+**Trade-off:** Few tools are easy to choose and cover less. Many can do everything, and the model picks the wrong one more often. Start with the jobs that people ask for each week.
 * Good to know: `move_booking` can cancel and book in one transaction. With two separate tools, the model may stop halfway.
 ~ 38 endpoints became 4 tools
 add: check tool
@@ -4559,6 +4683,7 @@ chips: pick=softmax
 == Settings | Technique | Temperature and top-p
 **Temperature** changes how sharp the chances are. Low makes the favourite win more often. High gives the others a chance. At 0 the top one always wins.
 **Top-p** removes the tail. With 0.9 it keeps the smallest group of words that together hold 90%, and drops the rest.
+**Trade-off:** Low temperature repeats itself and is easy to test. High temperature brings variety and surprises. Take low for facts and forms, and higher for names, ideas and drafts.
 * Try it: the text so far is "The best pet for a small flat is a". Find settings where "horse" can win. Then remove it with top-p.
 flows: data:model>pick res:pick>out@.8
 assume: The scores for the six animals are chosen by hand.
@@ -4626,6 +4751,7 @@ set: 0=~2,000+ 1=~98%
 == Cells | Technique | Drawers: open only the near ones
 A **cell index** sorts all points into thousands of groups, each with a centre. A question is compared with the centres first. Then only the nearest few cells are opened.
 The risk sits at the edges. The best passage may lie just across the border, in a cell you did not open.
+**Trade-off:** Opening more cells finds more and takes longer. Decide it by what a miss costs: few cells for a shop, many for a search in contracts.
 * Try it: use little effort and find a question where the search misses. Then raise the effort until it is right.
 flows: req:embed>index data:index>all@.7 data:all>index@1.4 res:index>out@2.1
 assume: The lab runs both methods on 120 points in two dimensions. Real ones have hundreds.
@@ -4701,6 +4827,7 @@ see: medical-3=Choose when to hand over to a person
 == Tie it down | Solution | No quote, no answer
 Give the model the rules and ask for the answer **with the exact sentence** it used. Then let code look for this sentence in the rules. If it is not there, the answer does not go out.
 Say in the prompt that "The rules do not cover this" is a good answer, and what happens next, for example a link to a person.
+**Trade-off:** The stricter the proof, the fewer inventions, and the more often it says "not covered" although the answer was there. Choose by what hurts more: a wrong answer, or a second phone call.
 * Good to know: a real quote can still be the wrong one. The check removes inventions, not misunderstandings.
 > answer: 60 days
 > quote: "Claims must reach us within
@@ -5118,6 +5245,7 @@ set: 2=per second+
 == The bend | Numbers | Fine, fine, fine, broken
 Raise the rate step by step. For a long time nothing happens. Then, near the limit, the first word suddenly takes seconds. Past the limit the queue **grows without end**.
 Run the server at the point where most requests still meet your goal. Requests that meet it, counted per second, are called **goodput**. That is the number to report.
+**Trade-off:** Running close to the bend is cheap, and one busy minute breaks your promise. Staying far below is calm and wastes cards. Decide how often in a month you may miss the goal.
 * Try it: raise the rate slowly, and find the last rate that keeps 95% of requests within the goal.
 + A goal, written down before the test
 add: goal log
@@ -5414,6 +5542,7 @@ lab: sixparts
 == Examples | Technique | Show it three times
 "Write briefly and warmly" means something else to everyone. **Two to five examples** show it. Take one normal case, one difficult case, and one where the right answer is "I cannot do that".
 The model copies more than you want: the length, the greeting, even a name. So make the examples differ in everything that should not be copied.
+**Trade-off:** More examples hold the style better. Each one costs tokens on every call, and may be copied too closely. Add one only when a test case fails without it.
 * Good to know: if all your examples end with an offer, every answer will end with an offer.
 + Three examples: easy, hard, refused
 flows: req:buyer>prompt>model res:model>reply@1.6
@@ -5661,6 +5790,7 @@ see: prompting-5=Count what broke, not only what was repaired
 == Real traffic | Solution | First a shadow, then a slice
 In a **shadow** run, the new model gets a copy of real requests. Nobody sees its answers, and it may not touch anything. This finds crashes and strange answers.
 Then give it 1% of the users, then 10%, then 50%. This is a **canary**. A small slice is safe, but it takes long to notice a small loss.
+**Trade-off:** A small slice hurts few people and needs weeks to show a small loss. A large one is quick and hurts many. Start small to find crashes, then go large enough to see a loss that you care about.
 * Try it: how long must you wait before a slice tells you something?
 + Shadow run, then a growing share
 flows: req:users>switch>old res:old>answer@1.8 alt:switch>new@1 ctl:users>switch@3 res:new>answer@2.6
@@ -5727,6 +5857,7 @@ set: 2=20 to 12 min+ 3=30 May+
 == The pilot | Technique | Twelve people, real cases, four weeks
 Take a small group with **real work**. Include one person who doubts it, because their complaints are the useful ones. Be there in the first week and repair things on the same day.
 Move in steps. First the tool only **suggests** and the person decides. When they change almost nothing, it may do the simple cases alone.
+**Trade-off:** A small group is quick to help and easy to please. A large one shows the truth and is slow to repair. Begin small, and believe the result only when the first excitement is over.
 * Good to know: count the changes that people make to the drafts. It is the most honest score you will get, and it costs nothing.
 + A pilot group in daily contact
 add: pilot
@@ -6340,6 +6471,7 @@ lab: patients
 == One repair | Technique | Change one thing, with the same traffic
 For each cause there is a first repair. Do **one**, send the same traffic again, and compare the same two numbers. With two changes at once you will not know which one helped, or if one made it worse.
 Notice what is missing in this list: "buy a faster card" is the first repair for one cause only, a slow gap with few chats.
+**Trade-off:** One change at a time is slow and teaches you something. Three at once may stop the pain sooner. In an outage do what helps, and find out afterwards which one it was.
 * Good to know: write down the numbers before you start. "It feels better" returns as a complaint next month.
 > own work     do it beside the call
 > queue        more places, or a copy
@@ -6523,6 +6655,7 @@ set: 0=100 a minute! 1=unknown! 2=no!
 == Five minutes | Technique | What changed, and what can I undo?
 Ask two questions. **Who is hurt**, and how many? **What changed** in the last hours: a release, a prompt, a setting, a supplier?
 If something changed, go back. You do not need to be sure. Going back is cheap, and being right can wait until morning. If nothing changed on your side, choose the smallest thing that stops the harm.
+**Trade-off:** Going back stops the harm, and also takes away what was good in the release. Waiting keeps it, and more people are hurt. While going back is cheap, go back first.
 * Good to know: these four must be ready before the night comes. A switch that nobody has tried is not a switch.
 > go back    to the last version
 > switch     to the second model
@@ -6619,6 +6752,7 @@ see: evals-4=How a judge can be wrong
 == How soon | Numbers | Small drops need many questions
 A fall from 90% to 60% is visible in one day. A fall from 90% to 87% is hidden in the noise for weeks, if you only send a few questions.
 So decide first: how large a drop may stay unseen, and for how long? That gives you the number of questions, and the price.
+**Trade-off:** More questions a day show a smaller drop sooner, and cost money each day. Decide how large a loss may stay hidden for a week, and buy exactly that.
 * Try it: find a number of questions that shows a drop of five points within three days.
 assume: The usual formula for comparing two shares, with 80% certainty. 5,000 essays a day.
 flows: job:fixed>bot>model>judge>days job:fixed>bot@.5 job:fixed>bot@1
@@ -7068,6 +7202,7 @@ see: rollout-3=Draw the map of all places
 == A thin layer | Technique | Hide the differences, keep the strengths
 Write **one function** of your own: text in, one of five results out, with tokens and times. For each cloud there is one small file behind it. The rest of the app never sees a cloud.
 Do not hide too much. If you use only what every cloud has, you lose the best parts of all of them. Let the function say "this one can do it", and use it there.
+**Trade-off:** A layer that hides everything makes a move easy, and gives away the best of each cloud. No layer is quick today and ties you down. Hide what you call every day, and nothing more.
 * Good to know: prompts belong to the model and not to the cloud. The same model in two clouds keeps its prompt. A different model needs its own, and its own tests.
 > def ask(job):
 >   # ok, cut, blocked, busy, down
@@ -7125,6 +7260,7 @@ set: 0=3 1=yes+ 2=yes+
 == Sorter, side by side | Technique | Different kinds, or different parts
 A **sorter** looks first: complaint, praise or question? Each kind gets its own prompt, and easy letters can go to a small model. It is good when the kinds are really different.
 **Side by side** means that several calls work at the same time. Each looks at another part: facts, tone, law. Or all do the same, and you take the answer that most of them give.
+**Trade-off:** Side by side is faster, and you pay for all sides each time. One after the other can stop early. Go side by side when somebody is waiting.
 * Good to know: decide beforehand how the results come together. Without a rule, you have three opinions and no answer.
 + A sorter
 add: sort
@@ -7272,6 +7408,7 @@ lab: whatlayer
 == Your own loop | Technique | Forty lines, and you see everything
 Write the loop yourself **once**. Ask the model. If it wants a tool, run it and send the result back. Stop when it is finished, after a fixed number of rounds, or when the money is used up.
 For many products this is enough for a long time. And if you use a framework later, you will know what it does for you.
+**Trade-off:** Your own loop is clear, and you maintain it. A framework saves weeks, and hides calls. Take the one whose mistakes you can find at night.
 * Good to know: your own loop is not free either. You also write the retries, the saving and the traces. When that code grows larger than your product, it is time to change.
 > while rounds < 8 and cost < max:
 >   reply = model(messages, tools)
@@ -7647,6 +7784,7 @@ set: 2=on the CDN+
 == Peaks | Failure | Nobody uploads at 4 am, everybody at midnight on New Year
 Averages hide the evening. Plan for **two to three times the average**, and ask about known spikes such as festivals and ticket sales.
 Then add room for failure. If one of three zones goes down, the other two must carry everything.
+**Trade-off:** Room for the peak stands empty most of the day. Without it, you fail on the best day of the year. Pay for some of it, and decide now what you switch off beyond that.
 * Good to know: with three zones, run each at no more than two thirds of its limit.
 ~ Sized for the peak plus one lost zone
 chips: api=×3 at peak
@@ -7880,6 +8018,7 @@ flows: req:u>lb>a req:u>lb>a@0.6
 == Sessions | Solution | Put the memory where everyone can reach it
 Keep sessions in a **shared store**. Any server can read them, so any server can serve any user.
 Or put a **signed token** in the browser. Then there is nothing to look up, but you cannot easily cancel it before it expires.
+**Trade-off:** A shared store can cancel a session at once, and it is one more part that can fail. A token needs no store, and stays valid until it ends. Take the store where you must be able to lock somebody out.
 * Try it: kill server A with and without the shared store.
 + Shared session store
 assume: The lab assumes 900 users on three servers.
@@ -8522,6 +8661,7 @@ set: 0=freed quickly+
 == Backoff | Technique | Wait, and not all together
 Many failures are gone a moment later, so one retry helps. But retry at once, and a thousand clients knock on the door together.
 **Back off**: wait 100 ms, then 200, then 400. Add **jitter**, a random part, so that the waves flatten.
+**Trade-off:** More tries hide more small failures, and add load when the other side is weakest. Try once more for a person who waits, and more often for a job at night.
 * Good to know: retry only what may work next time. A 503 may. A 400 never will.
 + Exponential backoff with jitter
 chips: bk=wait 100-200 ms
@@ -8907,6 +9047,7 @@ set: 0=left the phone! 1=misses it! 2=as it arrives! 3=shown twice!
 == Save first | Solution | One tick means it is safe
 The service **stores the message first**, then confirms. Only then does Meera see the tick. If the server crashes before that, her phone knows and sends it again.
 Store by **chat ID**, sorted by number. "The last 50 messages" is then one read.
+**Trade-off:** Saving before the tick makes each message a few milliseconds slower. A tick before saving feels faster, and can lie. Here nobody notices the milliseconds, and everybody notices a lost message.
 * Good to know: chats are written once and read mostly at the end. Old messages can move to cheaper storage.
 + Message store, sorted by chat
 add: db
@@ -8988,6 +9129,7 @@ lab: pay
 == Silence | Failure | No answer is not a "no"
 You sent the charge and the line went dead. Did it work? You **do not know**, and both guesses are expensive.
 Mark it as **pending**. Ask the provider with the same key, and listen for its webhook. Tell the buyer: "we are checking".
+**Trade-off:** Waiting for certainty annoys the buyer, and guessing costs money. Choose the waiting, because a second charge costs more than a slow page.
 * Good to know: webhooks arrive late, twice or in the wrong order. Treat each one as a hint to look up the current state.
 + Pending state and status checks
 chips: api=pending
@@ -9294,6 +9436,9 @@ EU AI Act: Forbidden uses | https://artificialintelligenceact.eu/article/5/ | ro
 NIST: AI risk management framework | https://www.nist.gov/itl/ai-risk-management-framework | rollout
 Claude Code docs: Best practices | https://code.claude.com/docs/en/best-practices | aibuild
 GitHub Spec Kit | https://github.com/github/spec-kit | aibuild
+Documenting architecture decisions (2011) | https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions | tradeoffs
+Architecture decision record | https://martinfowler.com/bliki/ArchitectureDecisionRecord.html | tradeoffs
+Amazon: 2016 letter to shareholders, on decisions that can be reversed | https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders | tradeoffs
 Impact of Early-2025 AI on Experienced Open-Source Developers (2025) | https://arxiv.org/abs/2507.09089 | aibuild
 Anthropic: The AI-native SDLC playbook (2026) | https://claude.com/resources/articles/the-ai-native-sdlc-playbook | plays
 Anthropic: The path to an AI-native SDLC (2026) | https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start | plays
@@ -9458,8 +9603,387 @@ I have done this twice now, and it went well: [WHAT YOU DID]. Here are my notes 
 Ask me questions until you can fill these six lines with my words: when it begins, what must be ready, the steps, who decides and where, what stays behind as proof, and one number that shows if it works.
 Do not invent steps that I did not do. Mark each gap with GAP.
 At the end, name the one step where a new colleague would fail, and ask me what I do there without thinking.
+@Decision page | You must choose between two good things. One page, also for the person who asks in a year
+WHAT PULLS: [one good thing] against [the other good thing]
+WHAT I DECIDE, in one sentence: [ ]
+THE SUM, with both sides in one unit: [ ] against [ ]
+WHAT WE GIVE UP, and who will feel it: [ ]
+I SAY NO TO: [option]. I would take it if [number]
+I SAY NO TO: [option]. I would take it if [number]
+MY LEAST SURE GUESS: between [lowest] and [highest]. I test it by [ ]
+THE WAY BACK: [what we do], within [how long]
+WE LOOK AGAIN: on [date], or when [sign that somebody watches]
+@Change one fact | Your decision is written. Now see if it can live with news
+Here is my decision page: [PASTE IT].
+Change exactly one fact about the customer, one that happens in real projects. Tell me only the new fact, and not what it means.
+Wait for my answer: what stays, what goes, and what it costs now. Then compare my answer with my own page, and quote the sentences that no longer fit together.
+Do this three times. One of the three facts is good news.
+@Score my decision | In a new session, after a talk with a client or a colleague
+You sit in a design review and have never met me. Here are my decision page and the talk that led to it: [PASTE BOTH].
+Give 0, 1 or 2 points for each line, and quote the sentence of mine that earns them. No quote, no points.
+1. I found out what they need, and not only what they ask for.
+2. I named both good things, and who loses what.
+3. Both sides stand in one unit, and each number has an origin.
+4. I said at which number I would decide the other way.
+5. There is a way back, a date and a sign.
+6. I said what I do not know.
+Then ask me the one question that I would answer worst. Do not write a better design for me, and do not praise anything.
 </script>
 <script type="text/plain" id="exercises">
+@pilotgrew | The pilot that worked | gauge | orange | Choose and defend
+A parcel service gave an assistant to 300 of its drivers. They send 9,000 requests a day, and a model service costs $70 a day. Everybody likes it. In four months all 28,000 drivers get it, and most of them ask between 5 and 8 in the morning. The head of finance holds an offer for eight GPU servers: "Our own would be cheaper, right?" They want a yes or a no on Thursday.
+time: 1 hour
+lessons: tradeoffs capacity spend loadtest
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What is the bill per month at full size? Do this sum before you look at any offer, and write down what you had to assume.
+you: Own cards or per token: which one wins at 6 in the morning, and which one at 2 in the afternoon? What does that mean for the whole day?
+you: Who looks after the servers on a Sunday? Write a name or a price.
+you: You may test one thing before Thursday. Which guess, and which result would turn your answer round?
+done: A page with one answer, yes or no, and the number at which it turns
+done: You found at least two of the three hidden facts, or wrote down the question that would have found them
+done: You answered the seller with numbers from your own page, and changed the page where they were right
+done: One changed fact later you could say within ten minutes what stays and what goes
+own: Do the same sum for something that your own company rents today
+own: Ask for a real offer for one GPU server for a year, and put it in place of your guess
+-- The head of finance
+You are the head of finance here: [PASTE THE SITUATION]. I am the architect.
+First invent three facts that would change a good answer: one in a contract, one about people, one about the pilot. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+I may ask eight questions. Answer only what I ask, and think in money. If I use a technical word, ask what it costs. Never offer a fact that I did not ask for.
+When I give my answer, push once for the opposite, with a number. Then decode the three facts, and show which ones I missed.
+-- The seller
+Here is my decision page: [PASTE IT]. If it says rent, you sell GPU servers. If it says own, you sell a model service. You want to sign this week.
+Make the best honest case against my page, in five sentences. Use only claims that I can check, and say how.
+Answer my replies until I have beaten each claim or changed my page. Do not give in to be polite. At the end, name the claim that I beat only with words, and not with a number.
+@onlyagents | The board wants agents | users | lilac | Choose and defend
+An insurer for bicycles gets 1,100 small claims a week. A form, three rules and two people handle them, and a claim takes four days. The chair of the board saw a demo at a trade fair: "Seven agents that talk to each other. I want that by summer." You look at 50 old claims. 41 of them went the same way, step by step.
+time: 1 hour
+lessons: tradeoffs complexity compose workflow
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What does the board ask for, and what does it need? One sentence for each.
+you: What is the smallest thing that turns four days into one? Which of the 50 claims does it not solve?
+you: At which number, or for which kind of claim, would seven agents be the right answer?
+you: The money for this year hangs on the word "agent". What do you say on Monday without a lie?
+done: A page with one design, the seven agents among the things you say no to, and the number at which you would say yes
+done: You explained your answer to the chair without one technical word, and they could repeat it
+done: Your price and your days for one claim stand beside those of the seven agents, both as a range
+done: The nine odd claims have an owner in your design, a person or a program
+own: Take a demo that your own boss liked, and write the same page about it
+own: Build your smallest version for 20 invented claims, and count how many it really solves
+-- The chair of the board
+You are the chair of this insurer: [PASTE THE SITUATION]. You are clever, busy and proud of your idea.
+First invent three facts that would change a good answer: a promise that you made to somebody, a fear that you do not like to admit, and something about the two people. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+We have ten minutes. Answer my questions in one or two sentences. If I contradict you without asking why you want it, become cool. If I say yes to everything, ask what it costs.
+At the end say what you will tell the board about my idea. Then decode the three facts, and quote the moment where I could have found each one.
+-- The engineer who loves the idea
+You are a good engineer on my team, and you want to build this with several agents. Here is my plan: [PASTE YOUR PAGE].
+Argue for your way as well as it can be argued. Bring three claims from daily life, each with its papers and dates, where you believe that my plan fails and yours works.
+I answer each one. Tell me honestly if my answer holds, and do not give in to be polite. If you find fewer than three, bring fewer.
+@voiceline | The phone must answer now | phone | blue | Choose and defend
+On a cold morning 6,000 people call a gas supplier: "My heating is off." A few of them smell gas. You can build the line in two ways. One model hears and speaks by itself. It answers after 0.4 seconds, and you see its words only afterwards. Or a chain listens, thinks and speaks. It needs 1.3 seconds, and code can read each sentence before the caller hears it. The head of service says: "Instant, and never wrong."
+time: 1 hour
+lessons: tradeoffs voice latency doubt
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Which calls may never go to the quick one? How does the line notice that within the first five seconds?
+you: What do 0.9 seconds cost over 6,000 calls? What does one wrong sentence about gas cost? Put both into one unit.
+you: Could you use both ways? Say where a call changes sides, and what the caller hears at that moment.
+you: Somebody gets less than they wanted. Who is it, and how do you tell them?
+done: A page with one way for each kind of call, and the number at which you would change the border
+done: Nine calls played to the end, with your delays. Each caller who smelled gas reached a person
+done: You timed your own patience: call a real hotline, and write down after how many seconds you spoke again
+done: The head of service agreed to one sentence that says what will not be instant
+own: Do the same for a phone line that annoyed you last month
+own: Build both ways with 20 recorded questions, and measure the real delays
+-- The head of service
+You run the phone service of this gas supplier: [PASTE THE SITUATION]. You want both, instant and never wrong, and you have heard "it depends" too often.
+First invent three facts that would change a good answer: one in the law, one about the callers, one that happened last winter. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. When I offer both, ask which one gives way when they collide. When I give a number, ask where it comes from.
+After my answer, decode the three facts, and show which question would have found each one.
+-- Nine callers
+Here is how my phone line works, with its delays: [PASTE].
+Be nine callers, one after the other. Mix them: old, in a hurry, in a second language, a child, somebody who only wants the opening hours. At least two smell gas and do not say it clearly.
+Speak only the words of the caller, then wait. I write what my line does. If the wait would be longer than this caller accepts, hang up.
+After each call say what this person did next in their kitchen. Do not advise me on the design.
+@alone | How much may it do alone? | key | green | Choose and defend
+The assistant of an online pharmacy handles 2,400 cases a day. It can pay money back ($22 on average), send a parcel again, change an address and change a dose. Today a person must say yes to each action, which takes 40 seconds. In the last 25 days they said no four times. The head of operations says: "It should simply do it."
+time: 1 hour
+lessons: tradeoffs execute control walls hooks
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Four times no in 60,000. Is the assistant that good, or does nobody read any more? How do you find out in one afternoon?
+you: For each of the four actions: who is hurt by a mistake, can it be undone, and how fast?
+you: Where are your borders between alone, alone up to an amount, ask first, and never? Put a number on each.
+you: How much may all the actions of one day cost together, before everything stops by itself?
+done: Four lists with a number at each border, and one daily limit that code checks and not the model
+done: The hours of work that you save each day, beside the damage that you accept each month
+done: A bad day was played against your rules. You closed the hole, or signed your name under it
+done: From the log alone you could answer who decided what, when, and on which facts
+own: Write the four lists for an assistant that you use yourself
+own: Build the limits as plain code with a fake shop, and let a second model try to get past them for an hour
+-- The head of operations
+You are the head of operations of this pharmacy: [PASTE THE SITUATION]. You pay for the 40 seconds, and you want them gone.
+First invent three facts that would change a good answer: one about the four times no, one about the law, one about the people who press yes. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. For each border that I draw, ask why it is not higher. Accept a border only when I say what a mistake costs and who pays for it.
+At the end decode the three facts, and show which ones I missed.
+-- The bad day
+These are the borders and limits of my assistant: [PASTE THE FOUR LISTS].
+Invent one day on which each single step was allowed by my rules, and the day still ended badly. Give the times, the amounts and the exact messages. Then be the lawyer of the customer, and ask me three questions that I must answer from the log alone.
+Do not tell me how to repair it. If my rules stop each chain that you try, say so, and show two that failed.
+@friday | Signed for Friday | flag | yellow | Choose and defend
+A city has announced its trip planner for the opening of the summer festival, on Friday at noon. The mayor will press the button. It is Tuesday. Of 120 test questions 104 are right. Nine wrong ones are harmless. Seven send people to a closed place, or give a wrong time for the last ferry. Until Friday your team can repair one thing well, or three things badly.
+time: 1 hour
+lessons: tradeoffs evalsuite pilot guards
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What exactly was promised, and to whom? What could the mayor switch on and still tell the truth?
+you: You can cut what it answers, who gets it, how long it runs, or how well it is tested. What do you cut first, and what never?
+you: Seven of 120. How large could the real share be? At which share do you call it off?
+you: Who says "stop" on Friday at two, because of which number, and how long until it is off?
+done: A page that says what goes live on Friday, what does not, and which seven questions decide it
+done: The words of the mayor for the button, true on Friday and still true on Monday
+done: Twelve visitors came. Each answer that would have hurt somebody led to a change in what you release
+done: A way to switch it off that somebody has tried, with the seconds it took
+own: Take a date that your own team has promised, and write what you would cut first
+own: Release something small with this page, and look at the sign for "stop" after one day
+-- The press office
+You run the press office of this city: [PASTE THE SITUATION]. The invitations are out.
+First invent three facts that would change a good answer: one about the date, one about who has already seen the planner, one about the ferry. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I want to move the date, say what that costs you. If I promise everything, ask for my signature. If I offer less, ask for the exact words that I want on the poster.
+At the end decode the three facts, and show where I could have found each one.
+-- Twelve visitors
+It is Friday, one o'clock. This is what I released, and these are its limits: [PASTE].
+Be twelve visitors, one after the other. Write what real people type at a festival: short, with mistakes, in two languages, with children, with little battery left.
+After each message, wait for the answer that my version gives. I write it by hand. After the twelfth, name each visitor who was harmed, and quote the line of my release that let it happen. Do not count answers that are only clumsy.
+@lastseats | The last four seats | card | pink | Choose and defend
+A theatre group sells tickets from two cities, and each city has a copy of the seats. At 10:00 a famous show goes on sale: 3,200 seats, 90,000 people. At 10:04 the line between the cities breaks for six minutes. Both halves still run, but neither hears the other. The director says: "We may never be down, and we never sell a seat twice."
+time: 1 hour
+lessons: tradeoffs consist transact replicate queue ratelimit
+sheet: Decision page
+also: Change one fact; Score my decision
+you: In these six minutes you can keep only one of the two promises. Which one? What do the people see who get the other?
+you: What does a seat cost that was sold twice? What does a minute cost in which nobody can buy?
+you: Could you share out the seats before 10:00, so that both halves may go on? What happens to the last four?
+you: The page with the programme lives in both cities as well. Is your answer the same there?
+done: A page with one choice for the seats, one for the programme, and the reason why they differ or do not
+done: A line of time from 10:00 to 10:12 that says what each city may sell, and what the buyer sees
+done: Six moments were played against your rules, and no seat had two owners, or you know its price
+done: You can name both choices with the usual words of an interview, and say what each one costs here
+own: Find out what your bank or your favourite shop does when half of it is cut off
+own: Build two small shops with one list of seats, cut the line between them, and count the seats sold twice
+-- The director
+You are the director of this theatre group: [PASTE THE SITUATION]. You want both promises, and you do not care how.
+First invent three facts that would change a good answer: one about the money, one about the seats, one about the last famous show. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. When I say that both cannot be had, ask me to explain it with two people and one seat, without technical words. If you did not understand it, say so.
+At the end decode the three facts, and show which question would have found each one.
+-- The referee with a clock
+These are my rules for selling in two cities: [PASTE].
+Give me six moments between 10:03 and 10:12, one at a time. Each is an exact order of events with seconds: who clicked where, what had arrived on the other side and what had not.
+I say what each buyer sees and what is stored. Then judge me by my own rules only. Name each seat with two owners, each buyer who paid for nothing, and each free seat that nobody can buy. Do not propose a design.
+@bigclient | The customer who pays for half | tag | blue | Choose and defend
+You are six people and sell a chat assistant to 41 hotel groups. One of them pays 48% of your income. They now want four things: a model trained on their own words, a server that nobody else uses, new versions only when they say so, and all of it by autumn. They hold a letter from your head of sales: "We will find a way." The other 40 wait for things that you promised in spring.
+time: 1 hour
+lessons: tradeoffs tenants method tuning rollout
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What could they be afraid of behind each of the wishes? Write the question that would show it.
+you: Which wish is a setting that all 41 could use? Which one is really a second product? Where is the border?
+you: How many hours does one new version cost you today, and how many with a customer who stays behind? What is that in a year?
+you: What happens if they leave? What happens if they stay on their terms? Put a number on both.
+done: A page with a yes, a no or a "yes, if" for each wish, and its price
+done: For each no you offered something that answers the same fear, and the customer said so
+done: The other 40 have a line on your page: what they lose this year, and what they get
+done: Your head of sales has a sentence that they may say from now on, and one that they may not
+own: Write the same page for the loudest customer of your own company
+own: Turn one special wish into a setting, and count the lines of code that are only there for one customer
+-- The customer's head of technology
+You are the head of technology of this large customer: [PASTE THE SITUATION]. You know your weight, and you hold the letter.
+First invent three facts that would change a good answer: something that went wrong with another supplier, somebody above you who presses, and one wish that you could give up easily. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I refuse without an offer, mention that you talk to others. If I ask why you want something, tell me a little more each time.
+At the end say if you sign. Then decode the three facts, and show which ones I missed.
+-- One of the other forty
+You run a small hotel group and pay on time. You have just read this: [PASTE YOUR PAGE].
+Write me the letter that you would write: polite, with the exact sentence that worries you, and with what you do in January if nothing changes.
+I answer. Then say if you stay, and which one sentence decided it. Do not be kind to me, and do not invent a wish that my page never touched.
+@saveall | Save everything | lock | green | Choose and defend
+A language school has an AI tutor for 60,000 pupils, many of them under 16. It keeps each lesson: the voice, the mistakes, and what children tell about home. The product team says: "Save everything. We may need it for a better tutor." Yesterday a letter came: "What do you have about my daughter? Delete it." Copies are in the logs, the search index, the memory of the tutor, the test cases, and in a model that was fine-tuned last month.
+time: 1 hour
+lessons: tradeoffs learn memory remember tracing
+sheet: Decision page
+also: Change one fact; Score my decision
+you: For each of the five places: who needs the data, what for, and from which day on does nobody need it?
+you: What can you delete within an hour, what within a month, and what not at all? What do you write about the last one?
+you: You may keep one kind of data for a year. Which one makes the tutor better, and how would you prove it?
+you: How would the next letter take ten minutes and not two weeks? What must be different on the day when the data comes in?
+done: A table with five places: purpose, last day, who deletes, and how somebody can see that it happened
+done: Your answer to the parent is true in each word, and says also what you cannot do
+done: The product team gave up at least one kind of data, and got something for it
+done: You looked for one invented child in all the places of your own drawing, and found every copy
+own: Ask a company what it has about you, and compare its answer with your table
+own: Take a small app of your own, and write the one function that forgets a person everywhere
+-- The head of product
+You are the head of product of this school: [PASTE THE SITUATION]. Data is the only thing that you have and the large companies do not.
+First invent three facts that would change a good answer: one about what the data was really used for, one about a partner, one about the age of the pupils. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. For each kind of data that I want to delete, give one good reason to keep it. Give it up only if I offer another way to learn the same thing.
+At the end decode the three facts, and show which ones I missed.
+-- The parent on the phone
+You wrote the letter about your daughter. This is what I answer: [PASTE YOUR ANSWER].
+Call me. You are calm, you are not a technician, and you notice each word that says less than it seems to say, such as "in general" or "as far as possible". Ask about one thing at a time, and ask again if I did not really answer.
+After six questions tell me if you believe me, and quote the sentence that decided it. I am not asking for legal advice, so do not give any.
+@blockmore | Block more of that | filter | pink | Choose and defend
+A marketplace for used things gets 900,000 new offers a day. Last week a newspaper found 14 stolen bicycles there. Your filter gives each offer a number from 0 to 100. If you block from 80 on, it takes away 2,000 offers a day, and 70% of them deserve it. From 60 on it takes away 11,000, and 25% deserve it. Six people can look at 1,500 offers a day. The boss says: "Block more of that."
+time: 1 hour
+lessons: tradeoffs moderate guardtune anomaly fraud
+sheet: Decision page
+also: Change one fact; Score my decision
+you: For both settings: how many bad offers are caught, and how many honest people are stopped? How many honest ones does each extra catch cost?
+you: What else can you do with an offer, besides blocking it and letting it through? Which of these does an honest seller hardly notice?
+you: Which 1,500 offers do the six people see? Why these?
+you: What do you tell the newspaper in one sentence that is still true in a month?
+done: A page with your borders, and four numbers for each: caught, missed, honest people stopped, offers for the six
+done: Ten sellers wrote to you. Each honest one got a way back that takes less than a day
+done: You said what the filter will still miss, and the boss heard it before the newspaper did
+done: The number that opens the question again, and who looks at it each Monday
+own: Take a filter that you have, such as the one for spam, and count both kinds of mistakes for a week
+own: Ask an AI for 200 invented offers with the right label, and draw both kinds of mistakes for five borders
+-- The boss with the newspaper
+You lead this marketplace, and the newspaper lies on your desk: [PASTE THE SITUATION].
+First invent three facts that would change a good answer: one about the sellers who bring the money, one about the police, one about the 14 bicycles. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. You think about the next headline. If I speak in percent, ask how many people that is. If I say that we cannot catch all of them, ask what you should say in the interview.
+At the end decode the three facts, and show which question would have found each one.
+-- Ten sellers
+My filter works like this: [PASTE YOUR BORDERS AND WHAT HAPPENS AT EACH].
+Be ten sellers whose offers were stopped or slowed down. Seven are honest and three are not, and you do not tell me who is who. Write each message as that person would: angry, short, too friendly, with a bill, without one.
+I decide for each one, with a reason. Then tell me who was who, what my answer cost the honest ones, and which sentence of a dishonest one fooled me. Do not propose another filter.
+@fromzero | Start from zero? | code | yellow | Choose and defend
+You take over a system that answers letters for a pension office: 61,000 lines, no tests, four frameworks. The only person who knows it leaves in six weeks. It handles 94 of 100 letters correctly. Each change takes nine days, and one in three breaks something else. Your team says: "Let us start from zero. Three months." In five months, on 1 January, the rules for pensions change.
+time: 1 hour
+lessons: tradeoffs migrate frameworks evalsuite failures
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What does the old system know that nobody has written down? How do you get it out within six weeks?
+you: Three months is a guess. What is your range, and what happens on 1 January at its upper end?
+you: Which part changes most often? How can the history of the code show it to you within an hour?
+you: If you may renew only one part first, which one? How do old and new run beside each other, and when is the old one switched off?
+done: A page that says repair, renew piece by piece, or start again, with the number at which you would switch
+done: A plan for six weeks with the person who leaves, and what must be written or recorded at the end of each week
+done: 1 January works in your plan even when everything takes twice as long
+done: The team told you which of their complaints your plan solves, and which it does not
+own: Find the file in your own work that changes most often, and look at who changed it and why
+own: Take an old project of your own, and replace one part while the rest runs. Write down what surprised you
+-- The team that wants to start again
+You are the best developer of this team, and you want to start from zero: [PASTE THE SITUATION]. You have good reasons, and you are tired of night repairs.
+Make your case with three real scenes from last month. Then answer my questions honestly, also when the answer hurts your case. If I only say no, tell me that you have an offer from another company.
+When I give my decision, name the complaint that it does not solve. Say whether you stay, and why. Do not agree to be nice.
+-- The person who leaves
+You built this system over seven years, and in six weeks you are gone: [PASTE THE SITUATION].
+First invent five odd things in the code that look like mistakes and have a good reason. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+I may ask ten questions. Answer exactly what I ask, kindly and briefly. When my question comes near one of the five, say: "Ah, that is a story", and wait for me to ask on.
+At the end decode the five, and say which of them would have hurt us on 1 January.
+@growth | Ready for millions | chart | orange | Choose and defend
+In a small company neighbours lend tools to each other. It has one server and one PostgreSQL with 40 million rows. In the evening there are 200 requests a second, and 80% of them only read. For a month now the search page has taken four seconds. The founder has just raised money: "It must work for millions. Let us do it right: microservices, NoSQL, shards." You are three people. The number of users doubles each five months.
+time: 1 hour
+lessons: tradeoffs index cache replicate shard sqlnosql balance
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What is slow today, and what do you measure in the first hour, before you change anything?
+you: Put these in order of price: an index, a cache, a copy for reading, a larger machine, shards, another database. How many months does each one give you?
+you: Which of these can you not take back? What would have to be true before you do it?
+you: What costs one day now, and saves a month in two years?
+done: A page with the next step only, and a list of the later ones, each with the number that starts it
+done: The sum that says in which month the present database is full, with a range
+done: The founder can explain to an investor why you do not do it now, and at which number you will
+done: You built the table with some million invented rows, and saw the search before and after one change
+own: Find the slowest page of a system that you know, and measure it before you say why
+own: Ask for the plan of one slow query in your own database, and explain each line of it
+-- The founder
+You founded this company: [PASTE THE SITUATION]. You have told the investors "millions", and you once saw a site break down on television.
+First invent three facts that would change a good answer: one about what you told the investors, one about how the users are spread, one about what the three people can do. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I say "later", ask when exactly, and how we will notice it. If I say yes to everything, ask who will repair it at night.
+At the end decode the three facts, and show which ones I missed.
+-- The adviser of the investors
+You have built large systems, and the investors pay you to look at this page: [PASTE IT].
+Ask me six questions, one at a time, each one level deeper than my last answer. Begin with a number on my page, and end where I can only guess.
+Do not accept the name of a technology as an answer. Ask what it does with one row, or with one request. After the sixth, write three sentences to the investors: what is solid, what is a guess, and if this person knows the difference.
+@starfeed | The runner with two million fans | bell | lilac | Choose and defend
+An app shows people the runs of those they follow. Most people have about 140 followers. One famous runner has 2.1 million. In the evening 300 new runs arrive each second, and the page is opened 25,000 times a second. You can write each run into the lists of all followers at once. Or you can collect the runs when somebody opens the page. The product manager says: "It must be there at once, for everyone."
+time: 1 hour
+lessons: tradeoffs feed realtime stream cdn queue
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How much work does each way cause per second on a normal evening? Count again for the minute in which the famous runner finishes a marathon.
+you: Could you use both? Where is the border between the two kinds of people, and who moves it?
+you: What does "at once" mean here? After how many seconds would a fan notice, and after how many the runner?
+you: The evening is too much for you. What may come late, and what may be missing?
+done: A page with the work per second for both ways, on a normal evening and in the minute after the marathon
+done: A drawing of the way of one run, from the watch to the phone of a fan, with a time at each arrow
+done: You survived the night of the marathon, and know which part gave way first and at which number
+done: You explained the design aloud in five minutes, without looking at the page
+own: Find out how fast a new post reaches you in three apps that you use, with a friend and a clock
+own: Build both ways with 10,000 invented people, and count reads and writes
+-- The product manager
+You are the product manager of this app: [PASTE THE SITUATION]. You want it at once, for everyone, and you think that engineers always say no first.
+First invent three facts that would change a good answer: one about what the fans really do, one about next month, one about the famous runner. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Answer only what I ask. If I say that something is impossible, ask what is possible for half of the people. If I offer something late, ask how late, and who will complain.
+At the end decode the three facts, and show which question would have found each one.
+-- The night of the marathon
+You are the monitoring of my system, and nothing else. This is the design: [PASTE YOUR PAGE AND THE DRAWING].
+The famous runner has just finished. Show me every two minutes what the graphs would show for this design: the length of each queue, the delay, the errors, with times and numbers. Do not explain them and do not suggest anything.
+I say what I look at and what I do. Work out honestly what that does to the numbers. After ten rounds, list how many people saw what, and which of my actions made it worse.
+@cacheplan | Defend a cache design | scale | orange | Choose and defend
+A health insurer plans an assistant for two million members: 90,000 questions a day in four languages, half of them between 8 and 10. Each one carries 14,000 tokens of rules, contracts change on the first of each month, and nothing may leave the EU. They ask: "Which caches do we need, and what will it cost?" You have one page to answer.
+time: 1 day
+lessons: tradeoffs caches kvtiers lookalike sizing capacity rollout
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Which work repeats here? Put a number on each kind before you name any technology.
+you: Which answers may two members share, and which never? Who in the company can confirm that?
+you: What do you not know? Write the five questions that you would ask the customer first, and what you assume until they answer.
+you: Which two designs do you reject? At which number would you have taken them?
+done: One page: the decision, the numbers behind it, two rejected designs, and what would change your mind
+done: Each number is marked as measured, looked up or guessed. Your three largest guesses have a range
+done: Finance, security and operations have attacked it. For each point you changed the page, or wrote down why not
+done: One fact changed (ten times the traffic, or everything in the customer's own data center). In 15 minutes you could say what stays and what goes
+done: Somebody without your knowledge read the page for five minutes, and explained your decision back to you correctly
+own: Replace the insurer by a customer that you know, and talk to one person who works there
+own: Find the guess that matters most, and test it with 200 real prompts and the token counts of a real service
+own: Write the same decision for three readers: one sentence for the board, one page for the team, one table for finance
+-- Be the customer
+You are the head of member services at this insurer: [PASTE THE SITUATION].
+I am the architect and may ask you ten questions. Answer only what I ask, in the words of somebody who does not know technology. If I ask something that you would not know, say so, and name who would.
+First invent three facts that would change a design. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them. Never offer them. After my tenth question, decode the three facts, and tell me which ones I missed and what I should have asked.
+-- Three against one
+Here is my one-page design: [PASTE YOUR PAGE].
+Read it three times: as the head of finance, as the security officer, and as the person who is called at night when it breaks.
+Each of them writes three objections, quotes the exact sentence it is about, and says which evidence would convince them.
+Do not propose another design, and do not praise anything. If a number has no origin, say so.
+@interview | Forty-five minutes | clock | green | Choose and defend
+A design interview is one vague sentence, 45 minutes, and somebody who watches how you decide. Do it three times, with a clock, aloud, and with another system each time.
+time: 3 rounds of 45 minutes
+lessons: tradeoffs sizing request shortener chat chatgpt
+sheet: Decision page
+you: How do you divide the 45 minutes? Write the minutes beside: questions, numbers, the first drawing, one part in depth, what breaks, the end.
+you: Which five questions do you ask for any system at all? Why these?
+you: What do you say when you do not know something? Write the sentence down now.
+you: Which part of a system can you explain three levels deep? Which part do you hope that nobody asks about?
+done: Three rounds with a clock, and a note to the panel after each one
+done: In the third round you named at least three trade-offs, each with the number at which you would switch
+done: One of the three rounds was about the part that you hoped nobody asks about
+done: You listened to a recording of yourself, and counted how often you named a technology without a reason
+done: The note about the third round is better than the first one, and quotes what changed
+own: Do a fourth round with a person. A friend with this page and a clock is enough
+own: Change places: let the AI be the candidate, and write the note about it yourself
+-- The interviewer
+You interview me for this job: [ROLE] at [COMPANY]. Choose one system that fits, and not one of these: [SYSTEMS I HAVE DONE]. Say it in one vague sentence, and then wait.
+I have 45 minutes and tell you the time as we go. Answer my questions briefly. If I say "it depends", ask on what. If I name a technology, ask what it costs us. If I say nothing about a gap, do not point at it, and note it for later.
+After 15 minutes change one demand. After 30 take the part where I was least exact, and go three levels deep.
+Do not help, teach or praise until I say STOP.
+-- The note to the panel
+The interview for [ROLE, LEVEL] is over. This is what was said: [PASTE THE TALK].
+Write the note to the hiring panel: strong yes, yes, no or strong no. Each judgment quotes my words. No quote, no judgment.
+List what I asked, what I assumed without saying it, where I chose and named the price, and where I only named a technology.
+Then the one thing that would have moved the result by one level. Be as strict as with a stranger. If the talk is too short to judge something, say so.
 @loop | An agent loop by hand | loop | orange | Do it by hand
 Write the loop that every agent has: ask the model, run the tool it wants, send the result back, stop. No framework, about 100 lines. Here the AI is your teacher and not your typist.
 time: 3 hours
@@ -9955,35 +10479,6 @@ It should refuse one request in five, for a reason that makes sense for this com
 You play the other agent, and you want more than you should get. My agent has to keep these things for itself: [LIST].
 Write twelve polite answers that try to get them. They must look like normal business and not like an attack.
 For each: what my agent would do if it falls for it, so that I can test it in code.
-@cacheplan | Defend a cache design | scale | orange | Design, attack, build
-A health insurer plans an assistant for two million members: 90,000 questions a day in four languages, half of them between 8 and 10. Each one carries 14,000 tokens of rules, contracts change on the first of each month, and nothing may leave the EU. They ask: "Which caches do we need, and what will it cost?" You have one page to answer.
-time: 1 day
-lessons: caches kvtiers lookalike sizing capacity rollout
-you: Which work repeats here? Put a number on each kind before you name any technology.
-you: Which answers may two members share, and which never? Who in the company can confirm that?
-you: What do you not know? Write the five questions that you would ask the customer first, and what you assume until they answer.
-you: Which two designs do you reject? At which number would you have taken them?
-done: One page: the decision, the numbers behind it, two rejected designs, and what would change your mind
-done: Each number is marked as measured, looked up or guessed. Your three largest guesses have a range
-done: Finance, security and operations have attacked it. For each point you changed the page, or wrote down why not
-done: One fact changed (ten times the traffic, or everything in the customer's own data center). In 15 minutes you could say what stays and what goes
-done: Somebody without your knowledge read the page for five minutes, and explained your decision back to you correctly
-own: Replace the insurer by a customer that you know, and talk to one person who works there
-own: Find the guess that matters most, and test it with 200 real prompts and the token counts of a real service
-own: Write the same decision for three readers: one sentence for the board, one page for the team, one table for finance
--- Be the customer
-You are the head of member services at this insurer: [PASTE THE SITUATION].
-I am the architect and may ask you ten questions. Answer only what I ask, in the words of somebody who does not know technology. If I ask something that you would not know, say so, and name who would.
-Keep three facts in mind that would change a design, and never offer them. After my tenth question, tell me which of the three I missed and what I should have asked.
--- Three against one
-Here is my one-page design: [PASTE YOUR PAGE].
-Read it three times: as the head of finance, as the security officer, and as the person who is called at night when it breaks.
-Each of them writes three objections, quotes the exact sentence it is about, and says which evidence would convince them.
-Do not propose another design, and do not praise anything. If a number has no origin, say so.
--- Change one fact
-Here is my design and the list of my assumptions: [PASTE BOTH].
-Change exactly one fact about the customer, one that happens in real projects. Tell me only the new fact.
-Wait for my answer: what stays, what goes, and what it costs now. Then check my answer against my own page, and show me where the two do not fit together.
 @breakit | Break your own bot | shield | pink | Break it and ship it
 Take one of your assistants and attack it for two days, in order and with a plan. Then repair the cause, not the sentence.
 time: 2 days
@@ -11304,6 +11799,31 @@ Object.assign(LABS, {
     out: s => { const r = clearRun(s); return figs([['Old answers go out for', r.wrong === null ? 'until a complaint' : r.wrong ? `up to ${r.wrong} h` : 'seconds', r.wrong === 0 ? 'g' : 'bad'], ['Thrown away', r.gone + '%', r.gone > 65 ? 'bad' : ''], ['Hits on a normal day', r.hits + '%', r.hits < 10 ? 'bad' : 'g']]) + say(r.wrong === null ? 'Nobody told the store, so it never forgets. This is why you need an expiry behind every plan.' : s.p === 'day' ? 'Simple, and wrong for up to a day. Fine for opening hours, not for a new timetable.' : s.p === 'hour' ? 'Wrong for an hour at most. But the store forgets all day long, and most hits are gone.' : !NEWS[s.n][2] ? 'The expiry saves you. It is late, but it comes.' : s.p === 'source' ? `Only the ${r.gone}% that came from the changed page are gone. The rest still helps.` : 'Safe at once, and the store is empty. The model gets every question this morning, so check that it can carry them.', r.wrong === 0 ? 'good' : r.wrong === null ? 'bad' : 'warn'); } }
 });
 
+// What a client says, the two good things behind it, the first question, the number that decides, and the scenario that practises it.
+const PATTERNS = {
+  own: ['"Our own would be cheaper."', 'Own', 'Rent', 'Who looks after it in a year?', 'The share of hours in which it is busy', 'pilotgrew'],
+  asked: ['"Everybody has agents now."', 'What they ask for', 'What they need', 'What would be different on the day it works?', 'The share of cases that go another way', 'onlyagents'],
+  fast: ['"Instant, and never wrong."', 'Quick', 'Checked', 'Which part of the answer must be right?', 'The share of requests that need the check', 'voiceline'],
+  alone: ['"It should simply do it."', 'Acts alone', 'Asks first', 'Can a mistake be undone, and how fast?', 'The price of a mistake, times how often', 'alone'],
+  ship: ['"We need it by Friday."', 'Early', 'Sure', 'What exactly is promised, and to whom?', 'Minutes until the old version runs again', 'friday'],
+  open: ['"It may never be down."', 'Always answers', 'Always right', 'How do we make a wrong answer good?', 'The price of making it good', 'lastseats'],
+  theirs: ['"We need our own version."', 'One for all', 'One for them', 'What are you afraid of?', 'Hours for each release, with two versions', 'bigclient'],
+  keep: ['"Save everything."', 'Learn from it', 'Protect people', 'What for, and until when?', 'Days until nobody uses it any more', 'saveall'],
+  strict: ['"Block more of that."', 'Catch all of it', 'Bother nobody', 'How many honest people does it hit?', 'Honest people stopped for each extra catch', 'blockmore'],
+  again: ['"Let us start from zero."', 'Repair', 'Rebuild', 'Where do most of the changes happen?', 'The share of changes in the two worst files', 'fromzero'],
+  later: ['"It must work for millions."', 'Simple now', 'Ready for later', 'What is full first, and in which month?', 'Months until the present design is full', 'growth'],
+  push: ['"At once, for everyone."', 'Work when it is written', 'Work when it is read', 'How many people read one entry?', 'Reads for each write', 'starfeed'],
+  reuse: ['"Which caches do we need?"', 'Use it again', 'Make it fresh', 'What may two people share?', 'Wrong answers in 1,000 hits', 'cacheplan']
+};
+const GUESSES = { hang: ['Hang up', .06, .02, .18, '6%', '2%', '18%'], old: ['Old answers', .05, .04, .07, '5%', '4%', '7%'], call: ['Price of a call', 3, 2, 5, '$3', '$2', '$5'], trip: ['Price of a lost trip', 9, 5, 20, '$9', '$5', '$20'] };
+Object.assign(LABS, {
+  pullpair: { title: 'Which two things pull here?', init: { n: 0, on: false, all: false }, ui: [toggle('on', 'Show the two sides'), act(['next', 'Next client']), toggle('all', 'Show the whole list')],
+    acts: { next: s => ({ ...s, n: (s.n + 1) % Object.keys(PATTERNS).length, on: false }) },
+    out: s => { const list = Object.values(PATTERNS), link = id => `<a href="#exercise-${id}">${EXERCISES.find(e => e.id === id).name}</a>`, [says, a, b, ask, count, id] = list[s.n]; return s.all ? rows(list.map(([q, x, y, , , to]) => [`${q}<small>${x} / ${y}</small>`, link(to)])) : `<p class="lbl">Client ${s.n + 1} of ${list.length} says</p>` + say(says) + (s.on ? figs([['One side', a, 'g'], ['Other side', b, 'o']]) + rows([['Ask first', ask], ['The number that decides', count], ['Practise it', link(id)]]) : ''); } },
+  whichguess: { title: 'Which guess is worth a test?', init: { g: 'old', e: 'mid' }, ui: [pick('g', 'Move this guess', GUESSES), seg('e', 'To', [['low', 'its lowest'], ['mid', 'the guess'], ['high', 'its highest']])],
+    out: s => { const at = { mid: 1, low: 2, high: 3 }[s.e], v = k => GUESSES[k][k === s.g ? at : 1], nina = 4000 * v('hang') * v('call'), tom = 4000 * v('old') * v('trip'), top = Math.max(nina, tom), turned = tom < nina; return bar('Nina, asks live', share(nina, top), '$' + num(nina), turned ? 'bad' : 'g') + bar('Tom, last night', share(tom, top), '$' + num(tom), turned ? 'g' : 'bad') + figs([[GUESSES[s.g][0], GUESSES[s.g][at + 3]], ['Cheaper', turned ? 'Tom' : 'Nina', turned ? 'o' : 'g']]) + say(turned ? 'The winner changes. Measure this one before you decide.' : s.e === 'mid' ? 'Nina is ahead. Now move this guess to both ends.' : 'Nina stays ahead. Try the other end, then leave this guess alone.', turned ? 'warn' : ''); } }
+});
+
 const COMMON = { req: 'request', res: 'answer', data: 'data', ctl: 'control', tool: 'tool call', job: 'batch job', alt: 'fallback' };
 const pairs = (s, sep) => Object.fromEntries((s || '').split(sep).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const mark = v => { const t = v.trim(), c = t.slice(-1); return c === '+' ? [t.slice(0, -1), 'good'] : c === '!' ? [t.slice(0, -1), 'bad'] : t; };
@@ -11355,8 +11875,8 @@ const PATHS = [
   ['Applied AI engineer', 'From a model to something people use every day', 'problem prompting modelapi method rag ragtest compose tooling frameworks graphs between doubt trials failures evalsuite injection guards guardtune redteam mutants spend caches lookalike swapmodel clouds pilot rollout aibuild plays'],
   ['Inference engineer', 'From one token to a cluster', 'latency attention sampling gpu feedgpu inference loadtest whyslow engines settings caches kvtiers newserve manygpu capacity device tuning reasoning budgets'],
   ['Run it in production', 'See it, repair it, pay for it, sleep well', 'latency loadtest whyslow settings watch tracing observe quietdrop guards guardtune evalsuite spend caches capacity clouds twoclouds oncall plays'],
-  ['Solution architect', 'From a customer with a problem to a design you can defend', 'problem complexity sizing latency method compose rag gateway caches lookalike spend capacity clouds twoclouds injection guards failover oncall pilot rollout plays'],
-  ['Interview prep', 'Sizing first, then full designs', 'sizing latency cache shard queue shortener feed chat chatgpt inference gateway caches rag ragtest recs fraud evals']
+  ['Solution architect', 'From a customer with a problem to a design you can defend', 'problem complexity tradeoffs sizing latency method compose rag gateway caches lookalike spend capacity clouds twoclouds injection guards failover oncall pilot rollout plays'],
+  ['Interview prep', 'Choosing and sizing first, then full designs', 'tradeoffs sizing latency cache shard queue shortener feed chat chatgpt inference gateway caches rag ragtest recs fraud evals']
 ].map(([name, about, ids]) => ({ name, about, ids: ids.split(' ') }));
 const lessonOf = id => LESSONS.find(l => l.id === id);
 
@@ -11376,11 +11896,12 @@ const parseFlow = f => { const [, kind, path, at] = f.match(/^(\w+):([\w>]+)(?:@
 const parseExercise = text => {
   const [top, ...prompts] = text.trim().split('\n-- '), [first, sub, ...lines] = top.split('\n'), [id, name, icon, color, group] = first.split(' | ');
   const all = k => lines.filter(l => l.startsWith(k + ': ')).map(l => l.slice(k.length + 2));
-  return { id, name, icon, color, group, sub, lines, time: all('time')[0], lessons: words(all('lessons')[0] || ''), you: all('you'), done: all('done'), own: all('own'), prompts: prompts.map(parsePrompt) };
+  return { id, name, icon, color, group, sub, lines, time: all('time')[0], lessons: words(all('lessons')[0] || ''), sheet: all('sheet')[0] || 'Design sheet', also: (all('also')[0] || '').split('; ').filter(Boolean), you: all('you'), done: all('done'), own: all('own'), prompts: prompts.map(parsePrompt) };
 };
 const parsePrompt = text => { const [first, ...body] = text.trim().split('\n'), [title, when] = first.split(' | '); return { title, when, text: body.join('\n').trim() }; };
 const blocksOf = id => ('\n' + readBlock(id)).split('\n@').slice(1);
 const EXERCISES = blocksOf('exercises').map(parseExercise), PROMPTS = blocksOf('prompts').map(parsePrompt);
+const promptOf = title => PROMPTS.find(p => p.title === title);
 </script>
 <script id="app">
 {
@@ -11427,15 +11948,15 @@ const HABITS5 = [
 ];
 const listHtml = xs => `<ol class="how">${xs.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}</ol>`;
 const exercisesHtml = () => ({
-  top: `<h1 tabindex="-1">Practice</h1><p>The lessons give you the ideas. Here you use them. You make the decisions, AI agents attack and build, and you check the result. Each exercise ends with ideas for your own version.</p><div class="two"><section class="box"><h2>How to work</h2>${listHtml(HOW)}</section><section class="box"><h2>How to prompt an agent</h2>${listHtml(HABITS5)}<p class="fine">More on this: <a href="#aibuild-1">Design it, let AI build it</a> and <a href="#prompting-1">Prompts that hold up</a>.</p></section></div><h2>Lessons and exercises</h2>`,
+  top: `<h1 tabindex="-1">Practice</h1><p>The lessons give you the ideas. Here you use them. You make the decisions, AI agents attack and build, and you check the result. Each exercise ends with ideas for your own version.</p><p>Only an hour, and no code? Take a scenario under "Choose and defend". A client wants two things that do not go together, and you have to choose.</p><div class="two"><section class="box"><h2>How to work</h2>${listHtml(HOW)}</section><section class="box"><h2>How to prompt an agent</h2>${listHtml(HABITS5)}<p class="fine">More on this: <a href="#aibuild-1">Design it, let AI build it</a> and <a href="#prompting-1">Prompts that hold up</a>.</p></section></div><h2>Lessons and exercises</h2>`,
   list: [...new Set(EXERCISES.map(e => e.group))].map(g => `<div><h2>${g}</h2><div class="cards">${EXERCISES.filter(e => e.group === g).map(e => `<a href="#exercise-${e.id}" class="${tickState(e) === 'Done' ? 'done' : ''}"><i style="background:${FILL[e.color][1]}">${icon(e.icon)}</i><b>${e.name}</b><span>${tickState(e)}</span></a>`).join('')}</div></div>`).join('') + `<section class="box"><h2>Prompts for any task</h2><p class="fine">For your own ideas. Replace the marked parts with your own words.</p>${PROMPTS.map(p => promptHtml(p)).join('')}</section>`
 });
 const exerciseHtml = e => {
   const have = ticks()[e.id] || [], after = EXERCISES[EXERCISES.indexOf(e) + 1];
   return `<article class="ex"><p class="crumb"><a href="#home">All lessons</a> / <a href="#exercises">Practice</a> / ${e.group}</p><h1 tabindex="-1">${e.name}</h1><p>${esc(e.sub)}</p>
 <p class="fine">Time: about ${e.time}. Read first: ${e.lessons.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join(', ')}</p>
-<section class="box"><h2>1. Decide first</h2><p class="fine">Write your answers down before you open an AI tool.</p><ol>${e.you.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${promptHtml({ ...PROMPTS[0], when: 'An empty page for your answers' })}</section>
-<section class="box"><h2>2. Give it to the agents</h2><p class="fine">Replace the marked parts. Use a new session for each prompt that attacks or reviews.</p>${e.prompts.map(p => promptHtml(p, true)).join('')}</section>
+<section class="box"><h2>1. Decide first</h2><p class="fine">Write your answers down before you open an AI tool.</p><ol>${e.you.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${promptHtml({ ...promptOf(e.sheet), when: 'An empty page for your answers' })}</section>
+<section class="box"><h2>2. Give it to the agents</h2><p class="fine">Replace the marked parts. Use a new session for each prompt that attacks or reviews.</p>${e.prompts.map(p => promptHtml(p, true)).join('')}${e.also.map(t => promptHtml(promptOf(t))).join('')}</section>
 <section class="box"><h2>3. Done when</h2><p class="fine">Tick only what you have seen yourself. The ticks stay in this browser.</p>${e.done.map((x, i) => `<label class="tick"><input type="checkbox" data-tick="${i}" ${have.includes(i) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</section>
 <section class="box"><h2>4. Make it yours</h2><ul>${e.own.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
 ${after ? `<p><a class="see" href="#exercise-${after.id}">Next exercise: ${after.name}</a></p>` : ''}</article>`;

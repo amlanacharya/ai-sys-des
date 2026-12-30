@@ -66,6 +66,9 @@ breaks('arrows', 'a new arrow behind a box', inLessons(swap('edges: user<>model 
 breaks('references', 'a link without https', swap('| https://', '| http://'), /needs an https link/);
 breaks('links', 'a "see" line to a missing step', inLessons(swap(/^see: (\w+)-\d+/m, 'see: $1-99')), /missing or itself/);
 
+breaks('tradeoffs', 'a lesson that names none', inLessons(swap(/^\*\*Trade-off:\*\* .*\n/m, '')), /names no trade-off/);
+allows('tradeoffs', 'one that stands in the note', inLessons(swap(/^\*\*Trade-off:\*\* .*\n\* [^:\n]+: /m, '* Trade-off: ')));
+
 breaks('addresses', 'a lost lesson', x => x, /gone: had 3 parts, now 0/, { saved: { ...SAVED, gone: 3 }, main: SAVED });
 breaks('addresses', 'an id removed by hand from addresses.json', x => x, new RegExp(`addresses.json: ${someId} has`), { saved: without(someId) });
 breaks('addresses', 'a step count lowered by hand', x => x, new RegExp(`addresses.json: ${someId} has`), { saved: { ...SAVED, [someId]: 1 } });
@@ -78,6 +81,7 @@ breaks('quizzes', 'a question with no right answer', inLessons(swap(/^(\?\? .*?\
 const inExercises = change => html => { const i = html.indexOf('id="exercises">'); return html.slice(0, i) + change(html.slice(i)); };
 breaks('exercises', 'an unknown lesson', inExercises(swap(/^lessons: /m, 'lessons: nowhere ')), /names unknown lesson "nowhere"/);
 breaks('exercises', 'an exercise without a way to check it', inExercises(swap(/(?:^done: .*\n)+/m, '')), /at least 3 "done:" lines/);
+breaks('exercises', 'a general prompt that does not exist', inExercises(swap(/^also: /m, 'also: Ask nicely; ')), /unknown general prompt "Ask nicely"/);
 breaks('exercises', 'a prompt that is only a wish', inExercises(swap(/^-- (.*)\n[\s\S]*?\n(?=-- |@)/m, '-- $1\nMake it robust.\n')), /is shorter than 150 letters/);
 breaks('exercises', 'a line type nobody reads', inExercises(swap(/^time: /m, 'hint: Look it up\ntime: ')), /unknown line "hint: Look it up"/);
 breaks('exercises', 'a link', inExercises(swap(/^own: /m, 'own: Read https://example.com first. ')), /has a link/);

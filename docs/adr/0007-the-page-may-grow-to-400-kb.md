@@ -26,3 +26,6 @@ About 9 more lessons with labs fit before the split.
 
 ## Revisit When
 The gzipped page passes 390 KB, or a reader reports that the page opens slowly.
+
+## Revisited
+2026-12-30, at 394 KB after 0008. Measured in the same way, a lesson opens in 2.7 s on slow 4G, before and after the change, so the limit of 3 s holds. The decision stands: 6 KB are left, and the next batch of lessons or exercises begins with moving the Basics track out.

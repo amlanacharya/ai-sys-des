@@ -154,6 +154,9 @@ const RULES = {
       ...Object.keys(now).filter(id => !old[id]).map(id => `${id}: new lesson or exercise. Run "node check.js --save"`)
     ];
   },
+  // A lesson says what pulls and why. The exercises make the reader choose.
+  tradeoffs: ({ LESSONS }) => LESSONS.filter(l => !l.steps.some(s => s.tag === 'Trade-off' || s.note?.[0] === 'Trade-off' || s.p.some(p => p.startsWith('**Trade-off:**'))))
+    .map(l => `${l.id}: names no trade-off. Add a paragraph "**Trade-off:** what pulls, and when to take which side" to a step`),
   exercises: ({ LESSONS, EXERCISES, PROMPTS, ICON, FILL }) => {
     const ids = LESSONS.map(l => l.id), SHORTEST = 150;
     const promptFaults = p => [!p.title && 'has no title', !(p.text.length >= SHORTEST) && `is shorter than ${SHORTEST} letters`].filter(Boolean).map(t => `prompt "${p.title}" ${t}`);
@@ -170,7 +173,8 @@ const RULES = {
         few(e, 'you', 3), few(e, 'done', 3), few(e, 'own', 2),
         e.prompts.length < 2 && 'needs at least two prompts',
         !e.prompts.some(p => /\[[^\]]+\]/.test(p.text)) && 'has no [BLANK] in its prompts, so the reader has nothing to decide',
-        ...e.lines.filter(l => !/^(time|lessons|you|done|own): \S/.test(l)).map(l => `has the unknown line "${l.slice(0, 40)}"`),
+        ...e.lines.filter(l => !/^(time|lessons|sheet|also|you|done|own): \S/.test(l)).map(l => `has the unknown line "${l.slice(0, 40)}"`),
+        ...[e.sheet, ...e.also].filter(t => !PROMPTS.some(p => p.title === t)).map(t => `names the unknown general prompt "${t}"`),
         ...e.prompts.flatMap(promptFaults),
         /https?:\/\//.test(JSON.stringify(e)) && 'has a link. Name the lesson, and put the link in the reference list'
       ].filter(Boolean).map(t => `exercise ${e.id}: ${t}`)),
