@@ -80,6 +80,7 @@ breaks('quizzes', 'an answer far longer than the others', inLessons(swap(/^(\?\?
 breaks('quizzes', 'a question with no right answer', inLessons(swap(/^(\?\? .*?\| )\*/m, '$1')), /one marked with \*/);
 const inExercises = change => html => { const i = html.indexOf('id="exercises">'); return html.slice(0, i) + change(html.slice(i)); };
 breaks('exercises', 'an unknown lesson', inExercises(swap(/^lessons: /m, 'lessons: nowhere ')), /names unknown lesson "nowhere"/);
+breaks('exercises', 'a lesson that no exercise uses', inExercises(swap(/^(lessons: .*) sql$/m, '$1')), /sql: no exercise uses this lesson/);
 breaks('exercises', 'an exercise without a way to check it', inExercises(swap(/(?:^done: .*\n)+/m, '')), /at least 3 "done:" lines/);
 breaks('exercises', 'a general prompt that does not exist', inExercises(swap(/^also: /m, 'also: Ask nicely; ')), /unknown general prompt "Ask nicely"/);
 breaks('exercises', 'a prompt that is only a wish', inExercises(swap(/^-- (.*)\n[\s\S]*?\n(?=-- |@)/m, '-- $1\nMake it robust.\n')), /is shorter than 150 letters/);

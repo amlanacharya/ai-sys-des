@@ -13,10 +13,10 @@ Keep everything in `index.html`. Keep lesson data, labs and the parser in a scri
 - Fetching each lesson. Browsers block it for a page opened as a file.
 
 ## Enforced By
-`node check.js` runs the content script without a DOM, so a DOM call there fails. It also fails above the size limit, see 0007.
+`node check.js` runs the content script without a DOM, so a DOM call there fails. It also fails above the size limit, see 0009.
 
 ## Prediction
 The next 10 lessons ship with no wrong lab, broken link or missing reference.
 
 ## Revisit When
-The gzipped page passes the limit in 0007, or a second person edits lessons at the same time.
+The gzipped page passes the limit in 0009, or a second person edits lessons at the same time.

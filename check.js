@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { spawnSync, execFile } = require('child_process');
 
 const at = name => path.join(__dirname, name);
-const MAX_GZIP = 400 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
+const MAX_GZIP = 450 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
 
 const load = html => {
   const readBlock = id => {
@@ -163,6 +163,7 @@ const RULES = {
     const few = (e, k, n) => e[k].length < n && `needs at least ${n} "${k}:" lines`;
     return [
       ...repeats(EXERCISES.map(e => e.id)).map(id => `exercise id "${id}" is used twice`),
+      ...ids.filter(id => !EXERCISES.some(e => e.lessons.includes(id))).map(id => `${id}: no exercise uses this lesson. Name it in the "lessons:" line of one, or add a scenario`),
       ...EXERCISES.flatMap(e => [
         !/^[a-z]+$/.test(e.id) && 'needs an id of lowercase letters only',
         !(e.name && e.group && e.sub) && 'needs a name, a group and a situation',
@@ -190,7 +191,7 @@ const RULES = {
       ...(share > MAX_LONGEST ? [`the right option is the longest in ${Math.round(share * 100)}% of questions, limit ${MAX_LONGEST * 100}%`] : [])
     ];
   },
-  size: ({ html }) => { const n = zlib.gzipSync(html).length; return n > MAX_GZIP ? [`index.html is ${Math.round(n / 1024)} KB gzipped, limit ${MAX_GZIP / 1024}. See docs/adr/0007`] : []; }
+  size: ({ html }) => { const n = zlib.gzipSync(html).length; return n > MAX_GZIP ? [`index.html is ${Math.round(n / 1024)} KB gzipped, limit ${MAX_GZIP / 1024}. See docs/adr/0009`] : []; }
 };
 
 const watch = (page, problems, where) => {

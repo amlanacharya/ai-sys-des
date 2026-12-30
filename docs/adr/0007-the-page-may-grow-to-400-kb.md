@@ -1,6 +1,6 @@
 # 0007 The page may grow to 400 KB, then the Basics track moves out
 
-- Date: 2026-12-30 · Status: accepted
+- Date: 2026-12-30 · Status: replaced by 0009
 
 ## Context
 0001 and 0006 said to decide again at 300 KB gzipped. With 16 lessons on production, clouds, guardrails, evals, playbooks and frameworks the page has 360 KB. The limit was a guess, so we measured what it costs a reader: the time until a lesson can be used, on a phone with a four times slower processor, median of five loads.

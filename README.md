@@ -83,6 +83,7 @@ Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag
 - `flowsBy` names a lab whose `flows` move the dots, in place of the step's own `flows`. Required when the step's lab has `flows`.
 - `see` links to a related lesson and step. One per step. Every lesson needs at least one.
 - Every lesson names a trade-off and says why: a step with that tag, a `* Trade-off:` note, or a paragraph that starts with `**Trade-off:**`. Say what pulls, and when to take which side. `check.js` looks for one of the three.
+- At least one exercise names the lesson in its `lessons:` line. If none fits, add a scenario.
 
 **Quiz.** The questions follow the last step. At least two, three options each, `*` before the right one. Make the wrong ones as specific and as long as the right one.
 
