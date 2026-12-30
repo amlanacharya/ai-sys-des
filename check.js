@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { spawnSync, execFile } = require('child_process');
 
 const at = name => path.join(__dirname, name);
-const MAX_GZIP = 300 * 1024, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
+const MAX_GZIP = 300 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
 
 const load = html => {
   const readBlock = id => {
@@ -15,7 +15,7 @@ const load = html => {
   };
   const script = html.match(/<script id="content">\n([\s\S]*?)<\/script>/)?.[1];
   if (!script) throw Error('index.html has no script "content"');
-  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow }';
+  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS }';
   return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock }), html, script, readBlock };
 };
 const addressesOnDisk = () => JSON.parse(fs.readFileSync(at('addresses.json'), 'utf8'));
@@ -28,8 +28,20 @@ const repeats = xs => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
 const labNames = script => [...script.matchAll(/^  (\w+): \{ title:/gm)].map(m => m[1]);
 const textOf = l => JSON.stringify([l.sub, l.nodes, l.steps, l.quiz]);
 const TAGS = ['Problem', 'Concept', 'Technique', 'Solution', 'Numbers', 'Trade-off', 'Failure', 'Recap'];
+// Arrows that run behind a box they do not belong to, one line for each arrow and box. The corner rule is the same as "route" in the app script.
+const hiddenArrows = ({ LESSONS, shown, edgesAt }) => [...new Set(LESSONS.flatMap(l => l.steps.flatMap((s, n) => {
+  const spot = id => s.pos?.[id] || [l.nodes[id].u, l.nodes[id].v], ab = ([u, v]) => [(u + v) / 2, (u - v) / 2], ids = shown(l, n);
+  const on = ([a, b], [p, q], [r, t]) => p === r ? a === p && b > Math.min(q, t) && b < Math.max(q, t) : b === q && a > Math.min(p, r) && a < Math.max(p, r);
+  return edgesAt(l, n).flatMap(e => {
+    const p = ab(spot(e.a)), q = ab(spot(e.b)), corner = e.bend === 'A' ? [q[0], p[1]] : [p[0], q[1]];
+    const behind = ids.filter(id => id !== e.a && id !== e.b).filter(id => { const x = ab(spot(id)); return on(x, p, corner) || on(x, corner, q) || String(x) === String(corner); });
+    return behind.map(id => `${l.id}: the arrow ${e.a} to ${e.b} runs behind "${id}"`);
+  });
+})))];
 const reads = f => { try { return f(); } catch { return null; } };
 const fails = f => { try { f(); } catch (e) { return e.message; } };
+// What must stay where it is: the steps of a lesson, and the checks of an exercise, because ticks are stored by position.
+const fixedParts = ({ LESSONS, EXERCISES }) => Object.fromEntries([...LESSONS.map(l => [l.id, l.steps.length]), ...EXERCISES.map(e => [`exercise-${e.id}`, e.done.length])]);
 const longest = q => q.a >= 0 && q.o.every((o, i) => i === q.a || o.length < q.o[q.a].length);
 
 // Uses of the page, written so that words like "document" in lesson text do not match.
@@ -102,6 +114,8 @@ const RULES = {
       }))
     ];
   }),
+  // Older lessons have some. Never raise the limit: move a box, or choose the other corner with /A or /B.
+  arrows: content => { const all = hiddenArrows(content); return all.length > MAX_HIDDEN ? [`${all.length} arrows run behind a box, limit ${MAX_HIDDEN}. The new one is among these:`, ...all] : []; },
   references: ({ LESSONS, REFS }) => {
     const items = REFS.flatMap(g => g.items), ids = LESSONS.map(l => l.id);
     return [
@@ -121,14 +135,37 @@ const RULES = {
       ...LESSONS.filter(l => /\blesson \d/i.test(textOf(l))).map(l => `${l.id}: refers to a lesson by number, which changes with the order. Use its name`)
     ];
   },
-  addresses: ({ LESSONS, saved: old, main }) => {
-    const now = Object.fromEntries(LESSONS.map(l => [l.id, l.steps.length]));
+  addresses: ({ LESSONS, EXERCISES, saved: old, main }) => {
+    const now = fixedParts({ LESSONS, EXERCISES });
     return [
-      ...(main ? Object.keys(main).filter(id => !(old[id] >= main[id])).map(id => `addresses.json: ${id} has ${main[id]} steps on origin/main, now ${old[id] || 0}. Restore it, readers have links to it`) : ['cannot read addresses.json on origin/main. Run "git fetch origin main"']),
+      ...(main ? Object.keys(main).filter(id => !(old[id] >= main[id])).map(id => `addresses.json: ${id} has ${main[id]} parts on origin/main, now ${old[id] || 0}. Restore it, readers have links to it`) : ['cannot read addresses.json on origin/main. Run "git fetch origin main"']),
       ...repeats(LESSONS.map(l => l.id)).map(id => `lesson id "${id}" is used twice`),
       ...LESSONS.filter(l => !/^[a-z]+$/.test(l.id)).map(l => `lesson id "${l.id}" must be lowercase letters only`),
-      ...Object.keys(old).filter(id => !(now[id] >= old[id])).map(id => `${id}: had ${old[id]} steps, now ${now[id] || 0}. Links to them would break`),
-      ...LESSONS.filter(l => !old[l.id]).map(l => `${l.id}: new lesson. Run "node check.js --save"`)
+      ...Object.keys(old).filter(id => !(now[id] >= old[id])).map(id => `${id}: had ${old[id]} parts, now ${now[id] || 0}. Links and progress would break`),
+      ...Object.keys(now).filter(id => !old[id]).map(id => `${id}: new lesson or exercise. Run "node check.js --save"`)
+    ];
+  },
+  exercises: ({ LESSONS, EXERCISES, PROMPTS, ICON, FILL }) => {
+    const ids = LESSONS.map(l => l.id), SHORTEST = 150;
+    const promptFaults = p => [!p.title && 'has no title', !(p.text.length >= SHORTEST) && `is shorter than ${SHORTEST} letters`].filter(Boolean).map(t => `prompt "${p.title}" ${t}`);
+    const few = (e, k, n) => e[k].length < n && `needs at least ${n} "${k}:" lines`;
+    return [
+      ...repeats(EXERCISES.map(e => e.id)).map(id => `exercise id "${id}" is used twice`),
+      ...EXERCISES.flatMap(e => [
+        !/^[a-z]+$/.test(e.id) && 'needs an id of lowercase letters only',
+        !(e.name && e.group && e.sub) && 'needs a name, a group and a situation',
+        (!ICON[e.icon] || !FILL[e.color]) && `has the unknown icon or color "${e.icon} ${e.color}"`,
+        !e.time && 'needs a "time:" line',
+        !e.lessons.length && 'needs a "lessons:" line',
+        ...e.lessons.filter(id => !ids.includes(id)).map(id => `names unknown lesson "${id}"`),
+        few(e, 'you', 3), few(e, 'done', 3), few(e, 'own', 2),
+        e.prompts.length < 2 && 'needs at least two prompts',
+        !e.prompts.some(p => /\[[^\]]+\]/.test(p.text)) && 'has no [BLANK] in its prompts, so the reader has nothing to decide',
+        ...e.lines.filter(l => !/^(time|lessons|you|done|own): \S/.test(l)).map(l => `has the unknown line "${l.slice(0, 40)}"`),
+        ...e.prompts.flatMap(promptFaults),
+        /https?:\/\//.test(JSON.stringify(e)) && 'has a link. Name the lesson, and put the link in the reference list'
+      ].filter(Boolean).map(t => `exercise ${e.id}: ${t}`)),
+      ...PROMPTS.flatMap(p => [!p.when && `prompt "${p.title}" does not say when to use it`, ...promptFaults(p)].filter(Boolean))
     ];
   },
   quizzes: ({ LESSONS }) => {
@@ -160,12 +197,12 @@ const walk = async (browser, [width, height]) => {
   watch(page, problems, () => `${width}px ${where}`);
   await blockWeb(page);
   await page.goto(PAGE_URL);
-  const hashes = await page.evaluate(() => ['home', 'references', ...LESSONS.flatMap(l => l.steps.map((_, i) => `${l.id}-${i + 1}`))]);
+  const hashes = await page.evaluate(() => ['home', 'references', 'exercises', ...EXERCISES.map(e => `exercise-${e.id}`), ...LESSONS.flatMap(l => l.steps.map((_, i) => `${l.id}-${i + 1}`))]);
   for (where of hashes) {
     const bad = await page.evaluate(async h => {
       location.hash = h; await new Promise(r => addEventListener('hashchange', r, { once: true }));
       const code = [...document.querySelectorAll('#text pre')].some(x => x.scrollWidth - x.clientWidth > 1);
-      const empty = h.includes('-') ? !document.querySelector('#text h2')?.textContent : !document.querySelector('#home h1');
+      const empty = /-\d+$/.test(h) ? !document.querySelector('#text h2')?.textContent : !document.querySelector('#home h1');
       return [document.documentElement.scrollWidth - innerWidth > 1 && 'is wider than the screen', code && innerWidth > 1000 && 'has code that does not fit', empty && 'is empty', /undefined|NaN/.test(document.querySelector('main').innerText) && 'shows undefined or NaN'].filter(Boolean);
     }, where);
     problems.push(...bad.map(b => `${width}px ${where} ${b}`));
@@ -249,10 +286,41 @@ const paths = async browser => {
   return problems;
 };
 
+const practice = async browser => {
+  const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] }), page = await context.newPage(), problems = [];
+  watch(page, problems, () => 'practice');
+  const expect = (ok, text) => ok || problems.push(`practice: ${text}`);
+  const open = opener(page), title = t => page.waitForFunction(t => document.querySelector('#home h1')?.textContent === t, t, { timeout: 5000 }).then(() => true, () => false);
+  await blockWeb(page);
+  await open('home'); await page.locator('[data-home=exercises]').click();
+  expect(await title('Practice'), 'the Practice button did not open the list');
+  const [first, second] = await page.evaluate(() => EXERCISES.map(e => ({ id: e.id, name: e.name, checks: e.done.length, text: e.prompts[0].text, lesson: e.lessons[0] })));
+  await page.locator(`.cards a[href="#exercise-${first.id}"]`).click();
+  expect(await title(first.name), 'a card did not open its exercise');
+  await page.locator('.prompt[open] [data-copy]').first().click(); await page.waitForFunction(() => document.querySelector('.prompt[open] [data-copy]').textContent === 'Copied', null, { timeout: 2000 }).catch(() => {});
+  expect(await page.evaluate(() => navigator.clipboard.readText()) === first.text, 'the Copy button did not copy the prompt');
+  await page.locator('[data-tick="0"]').check(); await open(`exercise-${first.id}`);
+  expect(await page.locator('[data-tick="0"]').isChecked(), 'a tick was lost after a reload');
+  await open('exercises');
+  expect((await page.locator(`.cards a[href="#exercise-${first.id}"]`).innerText()).includes(`1 of ${first.checks}`), 'the list does not show how many checks are ticked');
+  await open(`exercise-${first.id}`); for (const box of await page.locator('[data-tick]').all()) await box.check();
+  await open('exercises');
+  expect((await page.locator(`.cards a[href="#exercise-${first.id}"]`).innerText()).includes('Done'), 'an exercise with all checks ticked should show "Done"');
+  await open(`exercise-${first.id}`); await page.locator('[data-tick="0"]').uncheck(); await page.locator(`a[href="#exercise-${second.id}"]`).click();
+  expect(await title(second.name), 'the link to the next exercise did not work');
+  expect(await page.locator('[data-tick]:checked').count() === 0, 'ticks of one exercise showed up in another');
+  await open(`${first.lesson}-${await page.evaluate(id => lessonOf(id).steps.length, first.lesson)}`);
+  expect(await page.locator('#text a[href^="#exercise-"]').count() > 0, 'the last step of a lesson should link to its exercise');
+  await open('exercises'); await page.locator('[data-home=ai]').click();
+  expect(await page.waitForFunction(() => document.querySelector('[data-home=ai][aria-pressed=true]') && !document.querySelector('[data-copy]'), null, { timeout: 5000 }).then(() => true, () => false), 'a track button did not lead back from the practice list');
+  await context.close();
+  return problems;
+};
+
 const inBrowser = async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch { return ['Playwright is not installed, so the browser check did not run']; }
   const browser = await chromium.launch();
-  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser), paths(browser)])).flat(); } finally { await browser.close(); }
+  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser), paths(browser), practice(browser)])).flat(); } finally { await browser.close(); }
 };
 
 const testRules = async () => {
@@ -275,9 +343,9 @@ const report = (profile, checks) => {
   return status;
 };
 
-const save = ({ LESSONS }) => {
+const save = content => {
   const old = addressesOnDisk();
-  LESSONS.forEach(l => { old[l.id] = Math.max(old[l.id] || 0, l.steps.length); });
+  Object.entries(fixedParts(content)).forEach(([id, n]) => { old[id] = Math.max(old[id] || 0, n); });
   fs.writeFileSync(at('addresses.json'), JSON.stringify(old, null, 2) + '\n');
 };
 
@@ -293,7 +361,7 @@ const main = async () => {
   if (full) checks.push(...await Promise.all([run('rule tests', testRules), run('browser', inBrowser)]));
   const status = report(full ? 'full' : 'fast', checks), problems = checks.flatMap(c => c.problems.map(p => `${c.name}: ${p}`));
   problems.forEach(p => console.log(p));
-  console.log(`${status}: ${content ? `${content.LESSONS.length} lessons, ${content.LESSONS.reduce((a, l) => a + l.steps.length, 0)} steps, ` : ''}${problems.length} problems`);
+  console.log(`${status}: ${content ? `${content.LESSONS.length} lessons, ${content.LESSONS.reduce((a, l) => a + l.steps.length, 0)} steps, ` : ''}${content ? `${content.EXERCISES.length} exercises, ` : ''}${problems.length} problems`);
   process.exitCode = status === 'PASS' ? 0 : 1;
 };
 

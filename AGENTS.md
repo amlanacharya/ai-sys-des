@@ -8,14 +8,15 @@ One static page that teaches system design. No build step.
 
 ## Hard rules
 - Lessons contain no sources. References go in the reference list. Partly checked by `check.js`: it finds links and listed titles of four words or more.
-- Never rename a lesson id or remove a step: readers have links and progress. Checked by `check.js` against `addresses.json`, which may not lose anything that is on `origin/main`.
+- Never rename a lesson or exercise id, or remove a step or a `done:` line: readers have links and progress. Checked by `check.js` against `addresses.json`, which may not lose anything that is on `origin/main`.
 - The `content` script never touches the page. Checked by `check.js`, also inside functions.
 - Two labs never share a name, and a lab works at both ends of each slider and for every choice. Checked by `check.js`.
 - The page logs no console errors. Checked by `check.js --browser`.
+- An exercise asks the reader to decide before it gives a prompt, and a prompt never holds the answer. Partly checked by `check.js`: it counts the lines and looks for a [BLANK].
 - Wrong quiz options are as specific as the right one. Partly checked by `check.js`.
 
 ## Look here
-- Lesson, lab and reference formats: README.md
+- Lesson, lab, exercise and reference formats: README.md
 - Terms: GLOSSARY.md
 - Decisions: docs/adr/
 - Repeated mistakes: docs/PATTERN_BUFFER.md

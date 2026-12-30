@@ -1,13 +1,13 @@
 # ai-sys-des
 
-An interactive course on system design, with an AI track and a Basics track. One static page, `index.html`, with no build step. Open the file to use it.
+An interactive course on system design, with an AI track, a Basics track and practice exercises with prompts for AI agents. One static page, `index.html`, with no build step. Open the file to use it.
 
 ## Check a change
 
 ```
 node check.js                  content rules, needs Node and Git
 node check.js --browser        also tests the rules and opens every step at two widths, needs Playwright
-node check.js --save           records the addresses of new lessons
+node check.js --save           records the addresses of new lessons and exercises
 node --test check.test.js      only the rule tests
 ```
 
@@ -22,6 +22,8 @@ A new rule needs a case in `check.test.js` that breaks it and one that passes.
 | `<script id="more">` | Lessons of the AI track, as text |
 | `<script id="basics">` | Lessons of the Basics track, as text |
 | `<script id="references">` | All references |
+| `<script id="prompts">` | Prompts for any task, shown on the Practice page |
+| `<script id="exercises">` | The exercises, each with its own prompts |
 | `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |
 | `<script id="app">` | Drawing, addresses, progress |
 
@@ -65,7 +67,7 @@ Paragraph.
 - `metrics` names the four figures above the diagram. `set` changes them.
 - `learn` gives each point and the step that teaches it.
 - `legend` names the moving dots. Kinds: `req res data ctl tool job alt bad`. Each has a default name; for `bad` it is "blocked".
-- `nodes` are `name column,row color icon Title~subtitle | text shown on click`. Icons are listed below. Other shapes: `laptop phone docs cyl cylb`, with `-` as the icon and no subtitle. Keep column + row even, so that boxes do not touch.
+- `nodes` are `name column,row color icon Title~subtitle | text shown on click`. Icons are listed below. Other shapes: `laptop phone docs cyl cylb`, with `-` as the icon and no subtitle. Keep column + row even, so that boxes do not touch. An arrow turns at most once. If it runs behind another box, move a box or choose the other corner. `check.js` counts these.
 - `edges` are `a>b` or `a<>b`. Add `/A` or `/B` to choose the corner, and `:2-5`, `:2-` or `:-5` to show it only on those steps.
 
 Icons: `chip key list split loop chat gate gear shield tool filter doc rank flag gauge cloud search lock users server globe clock heart mic wave image play bell card chart scale code book cart mail tag cross phone brain`.
@@ -101,6 +103,31 @@ Object.assign(LABS, {
 
 Start it with `  name: { title:` as above, so that the check can find repeated names.
 
+## Add an exercise
+
+Add the text to `exercises`, then run `node check.js --save`. Its address is `#exercise-id`.
+
+```
+@id | Name | icon | color | Group
+The situation, in one or two sentences.
+time: 2 days
+lessons: lessonid otherlesson
+you: What the reader decides before any AI tool is opened.
+done: What the reader must have seen to call it finished.
+own: An idea for the reader's own version.
+-- Name of the prompt
+The prompt, on as many lines as it needs, with [THE PARTS THE READER FILLS IN].
+-- Name of the next prompt
+Another prompt.
+```
+
+- At least three `you:`, three `done:` and two `own:` lines, and two prompts.
+- `you` asks and does not answer. A prompt never contains the answer to a `you` line.
+- `done` names something that can be seen: a count, an output, a restart that lost nothing. Ticks are stored by position, so do not remove or reorder these lines.
+- A prompt that attacks or reviews tells the agent what not to do, and asks for exact inputs or evidence.
+
+The first text in `prompts` is the empty design sheet, which every exercise shows. Each prompt there starts with `@Name | When to use it`.
+
 ## Add a reference
 
 The list opens from a small link in the footer of the home page. Lessons contain no sources. A sentence may report a finding when the finding is the lesson, but its title and link go here. Each reference is one line under a `# Topic` in the `references` block, with the ids of the lessons it supports:
@@ -115,7 +142,7 @@ Title (year) | https://link | lesson otherlesson
 
 ## Progress
 
-Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, `aisys-last` the last step opened, and `aisys-path` the path chosen last. In a lesson of that path, the line above the title and the next lesson follow the path.
+Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, `aisys-last` the last step opened, `aisys-path` the path chosen last, and `aisys-exercises` the ticks of each exercise. In a lesson of that path, the line above the title and the next lesson follow the path.
 
 ## Why it is built this way
 

@@ -56,17 +56,27 @@ test('sources names a listed title once', () => assert.strictEqual(problems('sou
 
 breaks('format', 'an unknown tag', inLessons(swap('| Problem |', '| Puzzle |')), /unknown tag "Puzzle"/);
 breaks('diagram', 'an edge to an unknown node', inLessons(swap('edges: ', 'edges: nobody>nowhere ')), /unknown node/);
+breaks('arrows', 'a new arrow behind a box', inLessons(swap('edges: user<>model model<>api:-1', 'edges: model>tool user<>model model<>api:-1')), /tooling: the arrow model to tool runs behind "check"/);
 breaks('references', 'a link without https', swap('| https://', '| http://'), /needs an https link/);
 breaks('links', 'a "see" line to a missing step', inLessons(swap(/^see: (\w+)-\d+/m, 'see: $1-99')), /missing or itself/);
 
-breaks('addresses', 'a lost lesson', x => x, /gone: had 3 steps, now 0/, { saved: { ...SAVED, gone: 3 }, main: SAVED });
+breaks('addresses', 'a lost lesson', x => x, /gone: had 3 parts, now 0/, { saved: { ...SAVED, gone: 3 }, main: SAVED });
 breaks('addresses', 'an id removed by hand from addresses.json', x => x, new RegExp(`addresses.json: ${someId} has`), { saved: without(someId) });
 breaks('addresses', 'a step count lowered by hand', x => x, new RegExp(`addresses.json: ${someId} has`), { saved: { ...SAVED, [someId]: 1 } });
+breaks('addresses', 'an exercise that lost a check', x => x, /exercise-loop: had 99 parts/, { saved: { ...SAVED, 'exercise-loop': 99 }, main: SAVED });
 breaks('addresses', 'a missing origin/main', x => x, /git fetch origin main/, { main: null });
 allows('addresses', 'a lesson that is new since origin/main', x => x, { main: without(someId) });
 
 breaks('quizzes', 'an answer far longer than the others', inLessons(swap(/^(\?\? .*?\| )\*([^|]+?) \|/m, (_, a, b) => `${a}*${b} ${'and more detail '.repeat(9)}|`)), /gives the answer away/);
 breaks('quizzes', 'a question with no right answer', inLessons(swap(/^(\?\? .*?\| )\*/m, '$1')), /one marked with \*/);
+const inExercises = change => html => { const i = html.indexOf('id="exercises">'); return html.slice(0, i) + change(html.slice(i)); };
+breaks('exercises', 'an unknown lesson', inExercises(swap(/^lessons: /m, 'lessons: nowhere ')), /names unknown lesson "nowhere"/);
+breaks('exercises', 'an exercise without a way to check it', inExercises(swap(/(?:^done: .*\n)+/m, '')), /at least 3 "done:" lines/);
+breaks('exercises', 'a prompt that is only a wish', inExercises(swap(/^-- (.*)\n[\s\S]*?\n(?=-- |@)/m, '-- $1\nMake it robust.\n')), /is shorter than 150 letters/);
+breaks('exercises', 'a line type nobody reads', inExercises(swap(/^time: /m, 'hint: Look it up\ntime: ')), /unknown line "hint: Look it up"/);
+breaks('exercises', 'a link', inExercises(swap(/^own: /m, 'own: Read https://example.com first. ')), /has a link/);
+breaks('exercises', 'prompts without a blank', inExercises(html => { const [head, ...rest] = html.split('\n@'); return [head, rest[0].replace(/[[\]]/g, ''), ...rest.slice(1)].join('\n@'); }), /has no \[BLANK\]/);
+breaks('exercises', 'a general prompt that does not say when to use it', swap(/^(@Design sheet) \| .*$/m, '$1'), /does not say when to use it/);
 breaks('size', 'a page over the limit', html => html + require('crypto').randomBytes(300 * 1024).toString('base64'), /KB gzipped/);
 
 test('the browser check reports page and console errors, and ignores blocked web requests', async () => {
