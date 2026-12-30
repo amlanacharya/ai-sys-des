@@ -12217,7 +12217,7 @@ const exerciseHtml = e => {
   return `<article class="ex"><p class="crumb"><a href="#home">All lessons</a> / <a href="#exercises">Practice</a> / ${e.group}</p><h1 tabindex="-1">${e.name}</h1><p>${esc(e.sub)}</p>
 <p class="fine">Time: about ${e.time}. Read first: ${e.lessons.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join(', ')}</p>
 <section class="box"><h2>1. Decide first</h2><p class="fine">Write your answers down before you open an AI tool.</p><ol>${e.you.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${promptHtml({ ...promptOf(e.sheet), when: 'An empty page for your answers' })}</section>
-<section class="box"><h2>2. Give it to the agents</h2><p class="fine">Replace the marked parts. Use a new session for each prompt that attacks or reviews.</p>${e.prompts.map(p => promptHtml(p, true)).join('')}${e.also.map(t => promptHtml(promptOf(t))).join('')}</section>
+<section class="box"><h2>2. Give it to the agents</h2><p class="fine">Replace the marked parts. Use a new session for each prompt that attacks or reviews.</p>${e.prompts.map(p => promptHtml({ ...p, text: p.text.replace(/\[PASTE THE SITUATION\]\.?/g, () => e.sub) }, true)).join('')}${e.also.map(t => promptHtml(promptOf(t))).join('')}</section>
 <section class="box"><h2>3. Done when</h2><p class="fine">Tick only what you have seen yourself. The ticks stay in this browser.</p>${e.done.map((x, i) => `<label class="tick"><input type="checkbox" data-tick="${i}" ${have.includes(i) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</section>
 <section class="box"><h2>4. Make it yours</h2><ul>${e.own.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
 ${after ? `<p><a class="see" href="#exercise-${after.id}">Next exercise: ${after.name}</a></p>` : ''}</article>`;
