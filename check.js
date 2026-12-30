@@ -313,6 +313,21 @@ const practice = async browser => {
   expect(await title(first.name), 'a card did not open its exercise');
   await page.locator('.prompt[open] [data-copy]').first().click(); await page.waitForFunction(() => document.querySelector('.prompt[open] [data-copy]').textContent === 'Copied', null, { timeout: 2000 }).catch(() => {});
   expect(await page.evaluate(() => navigator.clipboard.readText()) === first.text, 'the Copy button did not copy the prompt');
+  // A fresh AI session needs the built-in scenario, but not the learner's own decision.
+  const scenarios = await page.evaluate(() => EXERCISES.filter(e => e.prompts.some(p => p.text.includes('[PASTE THE SITUATION]'))).map(e => ({ id: e.id, sub: e.sub, prompts: e.prompts.map(p => p.text) })));
+  for (const e of scenarios) {
+    await open(`exercise-${e.id}`);
+    const shown = await page.locator('.prompt[open] pre').allTextContents();
+    const expected = e.prompts.map(text => text.replace(/\[PASTE THE SITUATION\]\.?/g, () => e.sub));
+    expect(JSON.stringify(shown) === JSON.stringify(expected), `${e.id}: scenario or learner placeholders are wrong`);
+    if (e.id === 'onlyagents') {
+      await page.locator('.prompt[open] [data-copy]').first().click();
+      await page.waitForFunction(() => document.querySelector('.prompt[open] [data-copy]').textContent === 'Copied', null, { timeout: 2000 }).catch(() => {});
+      expect(await page.evaluate(() => navigator.clipboard.readText()) === expected[0], 'the chair prompt did not copy its scenario');
+      expect(shown[1]?.includes('[PASTE YOUR PAGE]'), 'the learner decision must stay blank');
+    }
+  }
+  await open(`exercise-${first.id}`);
   await page.locator('[data-tick="0"]').check(); await open(`exercise-${first.id}`);
   expect(await page.locator('[data-tick="0"]').isChecked(), 'a tick was lost after a reload');
   await open('exercises');
