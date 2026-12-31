@@ -15,7 +15,7 @@ const load = html => {
   };
   const script = html.match(/<script id="content">\n([\s\S]*?)<\/script>/)?.[1];
   if (!script) throw Error('index.html has no script "content"');
-  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS }';
+  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS, BREAK_SYSTEMS, breakRun, breakState, breakCheck }';
   return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock }), html, script, readBlock };
 };
 const addressesOnDisk = () => JSON.parse(fs.readFileSync(at('addresses.json'), 'utf8'));
@@ -211,7 +211,7 @@ const walk = async (browser, [width, height]) => {
   watch(page, problems, () => `${width}px ${where}`);
   await blockWeb(page);
   await page.goto(PAGE_URL);
-  const hashes = await page.evaluate(() => ['home', 'references', 'exercises', ...EXERCISES.map(e => `exercise-${e.id}`), ...LESSONS.flatMap(l => l.steps.map((_, i) => `${l.id}-${i + 1}`))]);
+  const hashes = await page.evaluate(() => ['home', 'references', 'exercises', 'break', ...Object.keys(BREAK_SYSTEMS).map(id => 'break-'+id), ...EXERCISES.map(e => `exercise-${e.id}`), ...LESSONS.flatMap(l => l.steps.map((_, i) => `${l.id}-${i + 1}`))]);
   for (where of hashes) {
     const bad = await page.evaluate(async h => {
       location.hash = h; await new Promise(r => addEventListener('hashchange', r, { once: true }));
@@ -378,10 +378,90 @@ const productionAgent = async browser => {
   return problems;
 };
 
+const breakLab = async (browser, [width,height]) => {
+  const page = await browser.newPage({viewport:{width,height}}), problems = [];
+  let where = 'catalog';
+  watch(page, problems, () => 'Break Lab '+width+'px '+where);
+  const expect = (ok,text) => ok || problems.push('Break Lab '+width+'px '+where+': '+text);
+  await blockWeb(page);
+  await page.goto(PAGE_URL + '#home');
+  await page.locator('a[href="#break"].cont').click();
+  await page.waitForURL(url=>url.hash === '#break');
+  await page.locator('.cards a[href="#break-rag"]').waitFor({state:'visible'});
+  expect(await page.locator('.cards a[href^="#break-"]').count()===3,'catalog does not contain all three labs');
+  const fixtures = {
+    rag: [2,'index',{replicas:1},4,{replicas:2,quota:1},{standby:1}],
+    gateway: [2,'model',{fallback:1},5,{replicas:1,primary:1},{secondary:2}],
+    agent: [2,'worker',{replicas:1},4,{replicas:2,quota:1,toolQuota:1},{bounded:1}]
+  };
+  const ready = id => page.waitForFunction(id => location.hash === '#break-'+id &&
+    document.querySelector('#home h1')?.textContent === BREAK_SYSTEMS[id].title+' · Break Lab',id);
+  const load = v => page.locator('[data-break-load="'+v+'"]').click();
+  const status = () => page.locator('.break-diagnosis').innerText();
+  const check = async (n) => {
+    await page.locator('#break-check').click();
+    expect((await page.locator('#break-challenges h2').innerText()).includes(n+'/6'),'challenge count wrong');
+  };
+  const settings = async values => {
+    if (!await page.locator('.break-settings').evaluate(el=>el.open)) await page.locator('.break-settings summary').click();
+    for (const [key,value] of Object.entries(values)) await page.locator('#break-'+key).selectOption(String(value));
+  };
+  try {
+    for (const [id,[first,part,repair,next,scale,resolve]] of Object.entries(fixtures)) {
+      where=id;
+      await page.goto(PAGE_URL+'#break');
+      await page.locator('.cards a[href="#break-'+id+'"]').click();
+      await ready(id);
+      expect((await status()).includes('All required capacity available'),'baseline is not healthy');
+      await check(0);
+      // The real slider must update the visible multiplier and model as it moves.
+      await page.locator('#break-load').focus();
+      await page.keyboard.press('ArrowRight');
+      expect(await page.locator('#break-load-value').innerText()==='1.5×','slider not connected');
+      await load(first);
+      expect((await page.locator('[data-part="'+part+'"]').innerText()).includes('Over limit'),'expected constrained component not red');
+      await check(1);
+      await settings(repair);
+      expect((await status()).includes('All required capacity available'),'first repair did not recover service');
+      await check(2);
+      await load(next); await check(3);
+      await settings(scale); await check(4);
+      await settings({incident:1});
+      expect((await status()).includes('Bottleneck:'),'incident did not affect capacity');
+      await check(5);
+      await settings(resolve); await check(6);
+      expect((await status()).includes('All required capacity available'),'incident recovery failed');
+      await page.reload();
+      expect((await page.locator('#break-challenges h2').innerText()).includes('6/6'),'challenge progress lost on reload');
+      const other = id === 'rag' ? 'gateway' : 'rag';
+      await page.goto(PAGE_URL+'#break-'+other); await ready(other);
+      expect((await page.locator('#break-challenges h2').innerText()).includes('0/6'),'completion leaked to another lab');
+      await page.goto(PAGE_URL+'#break-'+id); await ready(id);
+      expect((await page.locator('#break-challenges h2').innerText()).includes('6/6'),'switching labs lost completion');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
+      await settings({});
+      await page.locator('#break-reset').click();
+      expect(await page.locator('#break-load-value').innerText()==='1×','reset did not reset traffic');
+      expect((await page.locator('#break-challenges h2').innerText()).includes('0/6'),'reset did not reset challenges');
+      expect((await status()).includes('All required capacity available'),'reset did not restore baseline');
+    }
+    where='lesson link';
+    await page.goto(PAGE_URL+'#productionagent-1');
+    const progressBefore = await page.evaluate(()=>localStorage.getItem('aisys-done'));
+    await page.getByRole('link',{name:'Open Break Lab',exact:true}).click();
+    await page.waitForURL(url=>url.hash==='#break-agent');
+    expect(progressBefore===await page.evaluate(()=>localStorage.getItem('aisys-done')),'Break Lab wrote lesson progress');
+    await page.getByRole('link',{name:'Read the lesson',exact:true}).click();
+    await page.waitForURL(url=>url.hash==='#productionagent-1');
+  } catch (e) { problems.push('Break Lab '+width+'px '+where+': '+e.message); }
+  await page.close();
+  return problems;
+};
+
 const inBrowser = async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch { return ['Playwright is not installed, so the browser check did not run']; }
   const browser = await chromium.launch();
-  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser)])).flat(); } finally { await browser.close(); }
+  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), ...WIDTHS.map(w => breakLab(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser)])).flat(); } finally { await browser.close(); }
 };
 
 const testRules = async () => {

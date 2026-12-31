@@ -299,3 +299,110 @@ test('knowledge workflow replay shows recorded stages only for the two staged me
     assert.doesNotMatch(lab.out({ caseId, method: 'hybrid' }), /Recorded workflow stages/);
   }
 });
+
+test('Break Lab RAG can overload and repair index without disabling access control', () => {
+  const { breakRun } = load(PAGE);
+  const baseline = breakRun('rag', {});
+  assert.equal(baseline.servedFraction, 1);
+  assert.equal(baseline.daily, 24000);
+  const broken = breakRun('rag', { load: 2 });
+  assert.equal(broken.bottleneck, 'index');
+  assert.ok(Math.abs(broken.servedFraction - 0.9) < 1e-9);
+  const repaired = breakRun('rag', { load: 2, replicas: 2 });
+  assert.equal(repaired.servedFraction, 1);
+  assert.ok(repaired.monthly > baseline.monthly);
+  assert.equal(breakRun('rag', { load: 4, replicas: 4, quota: 2, incident: true }).servedFraction, 0);
+  assert.equal(breakRun('rag', { load: 4, replicas: 4, quota: 2, incident: true, standby: true }).servedFraction, 1);
+});
+
+test('Safe cache hits still answer during search outage and do not incur model tokens', () => {
+  const { breakRun } = load(PAGE);
+  const partially = breakRun('rag', { load: 4, cache: true, incident: true });
+  assert.equal(partially.servedFraction, 0.3);
+  assert.equal(partially.stages.find(s => s.id === 'model').usage, 0);
+});
+
+test('Gateway outage removes primary capacity and fallback has its own capacity and rate', () => {
+  const { breakRun } = load(PAGE);
+  const normal = breakRun('gateway', {});
+  assert.equal(normal.servedFraction, 1);
+  assert.ok(Math.abs(normal.usage - 1620) < 1e-6);
+  const pressure = breakRun('gateway', { load: 2 });
+  assert.equal(pressure.bottleneck, 'model');
+  assert.ok(Math.abs(pressure.servedFraction - .8) < 1e-9);
+  const pooled = breakRun('gateway', { load: 2, fallback: true });
+  assert.equal(pooled.servedFraction, 1);
+  assert.ok(Math.abs(pooled.usage - 4104) < 1e-6);
+  assert.equal(breakRun('gateway', { incident: true }).servedFraction, 0);
+  const failover = breakRun('gateway', { load: 2, incident: true, fallback: true });
+  assert.equal(failover.servedFraction, 1);
+  assert.ok(Math.abs(failover.usage - 7560) < 1e-6);
+  const routes = failover.stages.find(s => s.id === 'model').routes;
+  assert.equal(routes[0].allocated,0);
+  assert.equal(routes[0].status,'Down');
+  assert.ok(Math.abs(routes[1].allocated-375000)<1e-6);
+  assert.ok(breakRun('gateway', { load: 5, incident: true, fallback: true, replicas: 2 }).servedFraction < 1);
+  assert.equal(breakRun('gateway', { load: 5, incident: true, fallback: true, replicas: 2, secondary: 4 }).servedFraction, 1);
+});
+
+test('Production agent retry storm raises tool work and bounded retries reduce it', () => {
+  const { breakRun } = load(PAGE);
+  const healthy = { load: 4, replicas: 4, quota: 2, toolQuota: 2 };
+  assert.equal(breakRun('agent', {}).servedFraction, 1);
+  assert.equal(breakRun('agent', { load: 2 }).bottleneck, 'worker');
+  assert.equal(breakRun('agent', healthy).servedFraction, 1);
+  const storm = breakRun('agent', { ...healthy, incident: true });
+  assert.equal(storm.bottleneck, 'tool');
+  assert.ok(Math.abs(storm.servedFraction - 5/12) < 1e-9);
+  assert.equal(storm.stages.find(s => s.id === 'tool').demand, 6);
+  const fixed = breakRun('agent', { ...healthy, incident: true, bounded: true });
+  assert.equal(fixed.servedFraction, 1);
+  assert.equal(fixed.stages.find(s => s.id === 'tool').demand, 2);
+});
+
+test('Break Lab challenge progression requires observed failure, repair and incident at target load', () => {
+  const { breakCheck, breakRun, breakState, BREAK_SYSTEMS } = load(PAGE);
+  const paths = {
+    rag: [
+      {load:2}, {replicas:2}, {load:4}, {replicas:4,quota:2},
+      {incident:true}, {standby:true}
+    ],
+    gateway: [
+      {load:2}, {fallback:true}, {load:5}, {replicas:2,primary:2},
+      {incident:true}, {secondary:4}
+    ],
+    agent: [
+      {load:2}, {replicas:2}, {load:4}, {replicas:4,quota:2,toolQuota:2},
+      {incident:true}, {bounded:true}
+    ]
+  };
+  for (const [id, steps] of Object.entries(paths)) {
+    let s = breakState(id);
+    assert.equal(breakCheck(id,s).complete,0);
+    for (const [i, change] of steps.entries()) {
+      const next = {...s,...change};
+      assert.equal(breakCheck(id,{...next,load:1}).complete,i, id+' must not pass at the wrong load');
+      s = breakCheck(id,next);
+      assert.equal(s.complete,i+1,id+' challenge '+(i+1));
+    }
+    assert.equal(breakCheck(id,s).complete,BREAK_SYSTEMS[id].challenges.length);
+    assert.equal(breakRun(id,s).servedFraction,1);
+  }
+});
+
+test('Every Break Lab configuration gives bounded, finite results with valid lesson link', () => {
+  const { breakRun, breakState, BREAK_SYSTEMS, LESSONS } = load(PAGE);
+  const product = (knobs, states = [{}]) => knobs.length ? product(knobs.slice(1),states.flatMap(s=>knobs[0].values.map(([v])=>({...s,[knobs[0].key]:v})))) : states;
+  for (const [id,d] of Object.entries(BREAK_SYSTEMS)) {
+    assert.ok(LESSONS.some(l=>l.id===d.lesson),id+' lesson must exist');
+    for (const state of product(d.knobs)) for (let load=1;load<=10;load+=.5) {
+      const r = breakRun(id,{...state,load});
+      assert.ok(r.servedFraction>=0 && r.servedFraction<=1+1e-9);
+      assert.ok([r.daily,r.peakRps,r.fixed,r.usage,r.monthly].every(v=>Number.isFinite(v)&&v>=0));
+      assert.ok(r.stages.every(s=>[s.capacity,s.demand,s.fixed,s.usage].every(v=>Number.isFinite(v)&&v>=0)));
+      assert.ok(r.stages.every(s=>s.util===null||Number.isFinite(s.util)));
+    }
+    assert.equal(breakState(id,{load:1000,complete:-1}).load,10);
+    assert.equal(breakState(id,{load:'broken'}).load,1);
+  }
+});
