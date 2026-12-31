@@ -64,3 +64,7 @@ _Avoid_: Own note
 **Finished**:
 Every **Step** seen and every **Quiz** question answered. A wrong answer counts. The page shows it as "Done".
 _Avoid_: Passed, complete
+
+**Break Lab**:
+An end-to-end interactive capacity simulation linked to a Lesson but opened independently. It shows a modelled workload, component bottlenecks, configuration choices, a monthly estimate and ordered challenges. Its browser progress is separate from Lesson and Exercise progress.
+_Avoid_: Scenario (already a Practice Exercise), production load test.

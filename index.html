@@ -116,6 +116,10 @@ code{background:var(--lilac);border-radius:5px;padding:1px 5px;overflow-wrap:any
 .tick{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.tick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--good)}
 #home .box .fine{margin:0 0 10px}.box ol+.fine{margin-top:12px!important}.box ol+.prompt{margin-top:12px}.prompt:last-child{padding-bottom:0}.prompt:last-child .btn{margin-bottom:0}
 #home .plain{background:var(--lilac)}
+.break-layout{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}.break-controls,.break-board,#break-results{min-width:0;display:grid;gap:10px}.break-controls label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;margin-top:7px}.break-controls select{width:100%;min-height:44px;color:var(--ink);font:inherit;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card)}.break-controls input[type=range]{width:100%;accent-color:var(--good);min-height:32px}.break-controls .fine,.break-board p{overflow-wrap:anywhere}.break-presets{display:flex;flex-wrap:wrap;gap:5px}.break-presets button{flex:1;min-width:40px;padding:4px 8px}.break-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.break-figs div,.break-part,.break-diagnosis{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.break-figs small,.break-figs strong{display:block}.break-figs small{color:var(--soft);font-size:12px}.break-figs strong{font-size:clamp(17px,1.7vw,23px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.break-diagnosis.g{background:var(--leafsoft)}.break-diagnosis.bad,.break-part.bad{border-color:var(--bad);background:var(--badbg)}.break-diagnosis p{font-size:14px;margin-top:5px}.break-pipeline{display:grid;gap:5px}.break-part-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.break-step{font-weight:700;border:1px solid var(--line);border-radius:99px;padding:3px 8px}.break-routes{display:grid;gap:5px;margin-top:7px}.break-routes div{padding:5px 7px;background:var(--chip);border-radius:6px;font-size:12px;overflow-wrap:anywhere}.break-routes div.bad{background:var(--badbg);color:var(--bad)}.break-routes small{display:block;font-size:11px;color:var(--soft)}.break-status{margin-left:auto;font-weight:700;font-size:13px;color:var(--good)}.break-part.bad .break-status{color:var(--bad)}.break-part.warn .break-status{color:var(--warn)}.break-meter{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:10px 0 6px}.break-meter i{height:100%;display:block;background:var(--good)}.break-part.bad .break-meter i{background:var(--bad)}.break-part.warn .break-meter i{background:var(--warn)}.break-part p,.break-part details{font-size:13px;line-height:1.55}.break-part details{margin-top:7px}.break-part summary,.break-bill summary{cursor:pointer;min-height:32px}.break-arrow{justify-self:center;color:var(--soft);font-weight:800;line-height:1.1}.break-challenges{padding:0!important;list-style:none!important;counter-reset:challenge}.break-challenges li{padding:8px;border:1px solid var(--line);border-radius:9px;color:var(--soft);counter-increment:challenge}.break-challenges li b:before{content:counter(challenge) ". "}.break-challenges li b,.break-challenges small{display:block;overflow-wrap:anywhere}.break-challenges li.active{border-color:var(--ink);color:var(--ink);background:var(--leafsoft)}.break-challenges li.done{color:var(--good)}.break-challenges li small{font-size:12px}.break-bill p{margin-top:8px}.break-controls #break-check{width:100%;margin-top:8px}.break-lesson-link{display:inline-flex;margin-top:8px}.break-layout .box h2{margin:0}.break-layout .box p{margin:0 0 4px}.break-layout #break-reset{margin-top:8px}.break-traffic,.break-settings,.break-tasks{min-width:0}.break-glance{background:var(--chip);border-radius:9px;padding:9px 10px;margin-top:10px;font-size:13px}.break-glance small{display:block;color:var(--soft)}#home>.crumb a{color:var(--ink)}.break-settings summary{min-height:44px;cursor:pointer}.break-settings:not([open]) summary{min-height:32px}.break-task{display:grid;gap:5px;padding-top:8px;margin-top:10px;border-top:1px solid var(--line)}.break-task small{color:var(--soft);font-size:12px}.break-task p{font-size:13px}.break-task #break-check{background:var(--leaf);margin-top:5px}.break-controls .break-message{min-height:1.2em}.break-settings p.fine{margin:4px 0 8px!important}
+@media(min-width:1150px){.break-pipeline{display:flex;align-items:stretch;gap:5px}.break-part{flex:1;min-width:0}.break-arrow{align-self:center;transform:rotate(-90deg)}.break-part-top{align-items:start;flex-wrap:wrap}.break-part-top b{flex:1;overflow-wrap:anywhere}.break-status{width:100%;margin-left:0}.break-part details{overflow-wrap:anywhere}}
+@media(max-width:760px){.break-layout{grid-template-columns:minmax(0,1fr)}.break-controls{display:contents}.break-traffic{grid-row:1}.break-settings{grid-row:2}.break-board{grid-row:3}.break-figs{grid-template-columns:repeat(2,minmax(0,1fr))}.break-part-top b{flex:1}}
+
 </style>
 <section id="home" aria-label="All lessons"></section>
 <nav id="nav" class="card" aria-label="Lessons"></nav>
@@ -12400,6 +12404,145 @@ Object.assign(LABS, {
 });
 
 const seeOf = s => { const [to, t] = s.split('='), k = to.lastIndexOf('-'); return { id: to.slice(0, k), step: +to.slice(k + 1), t }; };
+// Break Lab: scenario fixtures and a pure capacity/cost model. Values are teaching assumptions.
+const breakChoices = (key, label, values, init, hint) => ({ key, label, values, init, hint });
+const breakBool = (key, label, init, hint) => breakChoices(key, label, [[false, 'Off'], [true, 'On']], init, hint);
+const breakScale = (key, label, init, hint) => breakChoices(key, label, [[1, '1×'], [2, '2×'], [4, '4×']], init, hint);
+const breakStage = (id, name, work, seconds, unit, capacity, fixed, rate, detail) =>
+  ({ id, name, work, seconds, unit, capacity, fixed, rate, detail });
+const breakChallenge = (title, task, pass) => ({ title, task, pass });
+const breakOver = (r, id) => r.stages.some(x => x.id === id && x.demand > x.capacity + 1e-9);
+const breakAt = (s, load, incident = false) => s.load === load && s.incident === incident;
+const breakHealthy = r => r.servedFraction >= 1 - 1e-9;
+const BREAK_SYSTEMS = {
+  rag: {
+    title: 'Enterprise RAG', icon: 'search', color: 'green', lesson: 'rag', baseline: 24000, perUser: 4, peak: 3,
+    brief: 'A staff knowledge assistant must answer from documents the reader is allowed to see.',
+    unit: 'questions',
+    knobs: [
+      breakScale('replicas', 'Search replicas', 1, 'Each replica provides 1.5 searches/s and costs $90/month.'),
+      breakScale('quota', 'Model token quota', 1, 'Each quota unit supports 220,000 tokens/min; $30/month reservation.'),
+      breakBool('cache', 'Safe exact response cache', false, '30% of questions are repeatable and permission/version scoped. Skip search and generation only on those hits; $40/month.'),
+      breakBool('standby', 'Independent search standby', false, 'A second zone with the same replica capacity; doubles search fixed cost.'),
+      breakBool('incident', 'Search primary zone is down', false, 'Search capacity becomes zero unless the independent standby is provisioned.')
+    ],
+    hitFraction: s => s.cache ? .3 : 0,
+    stages: s => {
+      const miss = s.cache ? .7 : 1;
+      return [
+        breakStage('api', 'API + access check', 1, 1, 'req/s', 12, 100, 0, 'Every question is authenticated and checked; this control cannot be disabled.'),
+        breakStage('cache', 'Permission-scoped response cache', s.cache ? 1 : 0, 1, 'req/s', 20, s.cache ? 40 : 0, 0, s.cache ? '30% exact valid hits; the remaining 70% go to search.' : 'Cache bypassed. All questions need retrieval.'),
+        { ...breakStage('index', 'Search + rerank', miss, 1, 'search/s', s.incident && !s.standby ? 0 : 1.5 * s.replicas, 90 * s.replicas * (s.standby ? 2 : 1), 0, 'The active search zone handles misses. ACL and document version checks stay on.'), missesOnly: true },
+        { ...breakStage('model', 'LLM synthesis', miss * 2000, 60, 'tokens/min', 220000 * s.quota, 30 * s.quota, .8 / 1e6, '2,000 total tokens per cache miss at an assumed blended $0.80 per million.'), missesOnly: true }
+      ];
+    },
+    challenges: [
+      breakChallenge('Find the first limit', 'Set load to 2× and observe the overloaded search tier.', (s,r) => breakAt(s,2) && breakOver(r,'index')),
+      breakChallenge('Recover at 2×', 'Keep 2× load. Restore full service without relaxing access checks.', (s,r) => breakAt(s,2) && breakHealthy(r)),
+      breakChallenge('Find the next limit', 'Set load to 4×. Observe model token pressure.', (s,r) => breakAt(s,4) && breakOver(r,'model')),
+      breakChallenge('Recover at 4×', 'Keep 4× traffic; make every required tier handle it.', (s,r) => breakAt(s,4) && breakHealthy(r)),
+      breakChallenge('Lose the search zone', 'At 4×, simulate loss of the primary search zone. Observe unavailable search.', (s,r) => breakAt(s,4,true) && breakOver(r,'index')),
+      breakChallenge('Restore service during outage', 'Keep the primary zone down and 4× load; recover full service.', (s,r) => breakAt(s,4,true) && breakHealthy(r))
+    ]
+  },
+  gateway: {
+    title: 'LLM gateway', icon: 'gate', color: 'orange', lesson: 'gateway', baseline: 30000, perUser: 5, peak: 3,
+    brief: 'Five product teams call shared models. Keep traffic moving when one provider saturates or disappears.',
+    unit: 'calls',
+    knobs: [
+      breakScale('replicas', 'Gateway replicas', 1, 'Each replica admits 4 calls/s and costs $80/month.'),
+      breakScale('primary', 'Provider A quota', 1, '300,000 tokens/min per unit. Reservation $25/month per unit.'),
+      breakBool('fallback', 'Enable Provider B overflow / fallback', false, 'Route to B only after A capacity, or when A is unavailable. B is more expensive.'),
+      breakScale('secondary', 'Provider B quota', 1, '450,000 tokens/min per unit when enabled; $30/month per unit.'),
+      breakBool('incident', 'Provider A unavailable', false, 'A has no usable capacity. Requests can only go to B if enabled.')
+    ],
+    stages: s => {
+      const a = s.incident ? 0 : 300000 * s.primary, b = s.fallback ? 450000 * s.secondary : 0;
+      const model = breakStage('model', 'Provider A + B pool', 3000, 60, 'tokens/min', a+b, 25*s.primary + (s.fallback ? 30*s.secondary : 0), 0,
+        'A: ' + num(a) + ' tokens/min at $0.60/M; B: ' + num(b) + ' tokens/min at $1.40/M. Assume equivalent tested models, 3,000 tokens/call. A first, then B.');
+      return [
+        breakStage('gateway', 'Gateway admission', 1, 1, 'req/s', 4*s.replicas, 80*s.replicas, 0, 'All calls pass auth, per-tenant checks and shared admission. No bypass.'),
+        breakStage('router', 'Policy + routing', 1, 1, 'req/s', 25, 75, 0, 'Only enabled, available, quality-tested routes can receive traffic.'),
+        { ...model, routes: [
+          { name: 'Provider A', capacity: a, rate: .6/1e6, status: s.incident ? 'Down' : 'Enabled' },
+          { name: 'Provider B', capacity: b, rate: 1.4/1e6, status: s.fallback ? 'Enabled' : 'Disabled' }
+        ] }
+      ];
+    },
+    challenges: [
+      breakChallenge('Saturate the primary', 'Raise demand to 2× and observe a model quota failure.', (s,r) => breakAt(s,2) && breakOver(r,'model')),
+      breakChallenge('Restore at 2×', 'Keep 2× traffic; add capacity or the tested fallback.', (s,r) => breakAt(s,2) && breakHealthy(r)),
+      breakChallenge('Five teams grow', 'Raise traffic to 5× and locate an overloaded tier.', (s,r) => breakAt(s,5) && !breakHealthy(r)),
+      breakChallenge('Restore at 5×', 'Keep 5× traffic and repair every required tier.', (s,r) => breakAt(s,5) && breakHealthy(r)),
+      breakChallenge('Provider A disappears', 'At 5× enable the provider outage. Observe a saturated or unavailable model pool.', (s,r) => breakAt(s,5,true) && breakOver(r,'model')),
+      breakChallenge('Fail over without dropping load', 'Keep A unavailable and 5× traffic. Ensure the secondary has enough capacity.', (s,r) => breakAt(s,5,true) && breakHealthy(r))
+    ]
+  },
+  agent: {
+    title: 'Production agent', icon: 'loop', color: 'orange', lesson: 'productionagent', baseline: 14400, perUser: 3, peak: 3,
+    brief: 'A durable assistant handles support workflows with approval, checkpoints and idempotent tools. Survive growing traffic and a retry storm.',
+    unit: 'runs',
+    knobs: [
+      breakScale('replicas', 'Checkpointed workers', 1, 'Each worker completes 0.9 runs/s; $120/month. Shared checkpoints survive worker restarts.'),
+      breakScale('quota', 'Model token quota', 1, 'Each unit provides 240,000 tokens/min, reservation $30/month.'),
+      breakScale('toolQuota', 'Tool API quota', 1, '2.5 attempts/s per unit when healthy; $45/month reservation.'),
+      breakBool('bounded', 'Coalesce and bound retries', false, 'Deduplicate redundant attempts; admission/backoff allows one effective attempt per run under the simplified incident model.'),
+      breakBool('incident', 'Tool throttling / retry storm', false, 'Tool rate halves; eager retries create three attempts per run, unless bounded.')
+    ],
+    stages: s => [
+      breakStage('ingress', 'Admission + policy', 1, 1, 'runs/s', 8, 80, 0, 'Auth, safety policy and required human approval stay enabled. Work requiring human approval is outside this automatic workload.'),
+      breakStage('worker', 'Durable workers', 1, 1, 'runs/s', .9*s.replicas, 120*s.replicas, 0, 'One checkpointed run per request; worker capacity is a simplified effective rate.'),
+      breakStage('model', 'LLM calls', 4000, 60, 'tokens/min', 240000*s.quota, 30*s.quota, .8/1e6, 'Two model calls of 2,000 tokens each per completed run; $0.80/M blended.'),
+      breakStage('tool', 'Idempotent tool API', s.incident && !s.bounded ? 3 : 1, 1, 'attempts/s', 2.5*s.toolQuota*(s.incident ? .5 : 1), 45*s.toolQuota, .0001, 'All tool attempts count toward the quota, even retries. $0.0001/attempt. Bounded mode avoids redundant retries; the idempotency key always stays on.')
+    ],
+    challenges: [
+      breakChallenge('Worker pressure', 'Raise load to 2× and observe worker saturation.', (s,r) => breakAt(s,2) && breakOver(r,'worker')),
+      breakChallenge('Recover at 2×', 'Keep 2× demand; restore full service.', (s,r) => breakAt(s,2) && breakHealthy(r)),
+      breakChallenge('Model pressure', 'Raise load to 4× and observe model token pressure.', (s,r) => breakAt(s,4) && breakOver(r,'model')),
+      breakChallenge('Recover at 4×', 'Scale constrained tiers at 4× demand.', (s,r) => breakAt(s,4) && breakHealthy(r)),
+      breakChallenge('Retry storm', 'At 4×, simulate tool throttling while redundant retries are enabled. Watch attempts exceed capacity.', (s,r) => breakAt(s,4,true) && !s.bounded && breakOver(r,'tool')),
+      breakChallenge('Bound retries and recover', 'Keep tool throttling active and 4× demand; avoid redundant attempts and recover full service.', (s,r) => breakAt(s,4,true) && s.bounded && breakHealthy(r))
+    ]
+  },
+};
+const breakState = (id, raw = {}) => {
+  const d = BREAK_SYSTEMS[id], valid = raw && typeof raw === 'object' ? raw : {};
+  const load = Number.isFinite(valid.load) ? Math.max(1, Math.min(10, Math.round(valid.load * 2) / 2)) : 1;
+  return { load, ...Object.fromEntries(d.knobs.map(k => [k.key, k.values.some(([v]) => v === valid[k.key]) ? valid[k.key] : k.init])),
+    complete: Number.isInteger(valid.complete) ? Math.max(0, Math.min(d.challenges.length, valid.complete)) : 0 };
+};
+const breakRun = (id, raw = {}) => {
+  const d = BREAK_SYSTEMS[id], s = breakState(id, raw), daily = d.baseline * s.load, peakRps = daily / 86400 * d.peak;
+  const stages = d.stages(s).map(x => {
+    const demand = peakRps * x.work * x.seconds, ratio = demand > 0 ? Math.min(1, x.capacity / demand) : 1;
+    return { ...x, demand, ratio, util: x.capacity > 0 ? demand / x.capacity : null };
+  });
+  const hits = d.hitFraction?.(s) || 0;
+  const common = Math.min(1, ...stages.filter(x => !x.missesOnly).map(x => x.ratio));
+  const misses = Math.min(common, ...stages.filter(x => x.missesOnly).map(x => x.ratio));
+  const servedFraction = common * hits + misses * (1 - hits);
+  const limiter = Math.min(common, misses);
+  const bottleneck = servedFraction < 1 - 1e-9 ? stages.find(x => x.ratio === limiter).id : null;
+  const billed = stages.map(x => {
+    const admitted = x.missesOnly ? misses : servedFraction, monthlyRequests = daily * 30 * admitted;
+    if (!x.routes) return { ...x, usage: monthlyRequests * x.work * x.rate };
+    const servedDemand = x.demand * admitted;
+    let remaining = servedDemand;
+    const routes = x.routes.map(route => {
+      const allocated = Math.min(remaining,route.capacity);
+      remaining = Math.max(0,remaining-allocated);
+      return { ...route, allocated, usage: servedDemand > 0 ? monthlyRequests*x.work*(allocated/servedDemand)*route.rate : 0 };
+    });
+    return { ...x, routes, usage: routes.reduce((n,route)=>n+route.usage,0) };
+  });
+  const fixed = billed.reduce((n,x) => n + x.fixed, 0), usage = billed.reduce((n,x) => n + x.usage, 0);
+  return { daily, users: daily / d.perUser, peakRps, servedFraction, bottleneck, stages: billed, fixed, usage, monthly: fixed + usage };
+};
+const breakCheck = (id, raw) => {
+  const d = BREAK_SYSTEMS[id], s = breakState(id, raw), c = d.challenges[s.complete];
+  return c && c.pass(s, breakRun(id,s)) ? { ...s, complete: s.complete + 1 } : s;
+};
+
 const TRACKS = [['ai', 'AI systems'], ['basics', 'Basics']];
 [['more', 'ai'], ['basics', 'basics']].forEach(([id, track]) => LESSONS.push(...parseLessons(readBlock(id)).map(l => ({ ...l, track }))));
 const GROUP_ORDER = ['AI engineering fundamentals', 'How models work', 'Serving and knowledge', 'Running models', 'In production', 'Clouds and cost', 'Agents', 'Agent internals', 'Harness engineering', 'Putting it together', 'Quality and trust', 'From idea to live', ...LESSONS.map(l => l.group)];
@@ -12442,12 +12585,74 @@ const promptOf = title => PROMPTS.find(p => p.title === title);
 <script id="app">
 {
 const $ = id => document.getElementById(id);
-const refsHtml = () => `<div class="refs">${REFS.map(g => `<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${esc(g.topic)}<em>${g.items.length}</em></summary><ul>${g.items.map(r => `<li><div><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></div><span>${r.ids.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join('')}</span></li>`).join('')}</ul></details>`).join('')}<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Credits</summary><p class="fine">The format is inspired by <a href="https://designed-to-scale.vercel.app/" target="_blank" rel="noopener">Designed to Scale</a> by Dilum Sanjaya. Many AI design lessons answer <a href="https://github.com/amitshekhariitbhu/ai-engineering-interview-questions" target="_blank" rel="noopener">interview questions collected by Amit Shekhar</a>. Drawings, labs and text are new.</p></details></div>`;
+const refsHtml = () => `<div class="refs">${REFS.map(g => `<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${esc(g.topic)}<em>${g.items.length}</em></summary><ul>${g.items.map(r => `<li><div><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></div><span>${r.ids.map(id => `<a href="#${id}-1">${lessonOf(id).name}</a>`).join('')}</span></li>`).join('')}</ul></details>`).join('')}<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Credits</summary><p class="fine">The format is inspired by <a href="https://designed-to-scale.vercel.app/" target="_blank" rel="noopener">Designed to Scale</a> by Dilum Sanjaya. Many AI design lessons answer <a href="https://github.com/amitshekhariitbhu/ai-engineering-interview-questions" target="_blank" rel="noopener">interview questions collected by Amit Shekhar</a>. Drawings, labs and text are new. The Break Lab idea was inspired by <a href="https://ai-system-designer.krishnaik.in/" target="_blank" rel="noopener">AI System Designer</a>; the systems, calculations and interface here are original.</p></details></div>`;
 const onRefs = () => location.hash === '#references';
 const CONTACT = [['GitHub', 'https://github.com/amlanacharya'], ['LinkedIn', 'https://www.linkedin.com/in/amlan-acharya'], ['Email', 'mailto:dsamlan3103@gmail.com']];
 const footHtml = () => `<footer class="foot fine">${onRefs() ? '' : `<a href="#references">References (${REFS.flatMap(g => g.items).length})</a>`}<span>© 2026 Amlan Acharya</span><span>Contact me: ${CONTACT.map(([name, url]) => `<a href="${url}"${url.startsWith('https') ? ' target="_blank" rel="noopener"' : ''}>${name}</a>`).join(', ')}</span></footer>`;
 const stored = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+// Break Lab lives beside Practice, and never writes lesson progress.
+const breakNow = () => Object.keys(BREAK_SYSTEMS).find(id => location.hash === '#break-' + id);
+const onBreak = () => location.hash === '#break' || !!breakNow();
+const breakSaved = id => breakState(id, stored('aisys-break-v1')?.[id]);
+const breakSave = (id, state) => save('aisys-break-v1', { ...(stored('aisys-break-v1') || {}), [id]: state });
+const breakMoney = n => '$' + n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+const breakLink = l => Object.entries(BREAK_SYSTEMS).find(([,d]) => d.lesson === l.id);
+const breakCatalog = () => ({
+  top: '<h1 tabindex="-1">Break Lab</h1><p>Start with a working architecture. Raise traffic, diagnose the limiting tier and fix it without dropping the workload. Then explore a failure and inspect its monthly cost.</p>',
+  list: '<div class="cards">' + Object.entries(BREAK_SYSTEMS).map(([id,d]) => '<a href="#break-' + id + '"><i style="background:' + FILL[d.color][1] + '">' + icon(d.icon) + '</i><b>' + esc(d.title) + '</b><span>' + esc(d.brief) + ' · ' + breakSaved(id).complete + '/' + d.challenges.length + ' challenges</span></a>').join('') + '</div>'
+});
+const breakResults = (id, s) => {
+  const d = BREAK_SYSTEMS[id], r = breakRun(id,s), original = breakRun(id,{load:s.load,incident:s.incident}), pct = num(r.servedFraction * 100, 1);
+  const limiting = r.stages.find(x => x.id === r.bottleneck);
+  const tone = x => x.demand > x.capacity + 1e-9 ? 'bad' : x.util >= .8 ? 'warn' : 'g';
+  const status = x => x.demand > x.capacity + 1e-9 ? x.capacity === 0 ? 'Unreachable' : 'Over limit' : x.demand === 0 ? 'Bypassed' : x.util >= .8 ? 'Near limit' : 'Healthy';
+  const stages = r.stages.map((x,i) => '<div class="break-part ' + tone(x) + '" data-part="' + x.id + '"><div class="break-part-top"><span class="break-step">' + (i+1) + '</span><b>' + esc(x.name) + '</b><span class="break-status">' + status(x) + '</span></div>' +
+    '<div class="break-meter" aria-hidden="true"><i style="width:' + Math.min(100, (x.util ?? (x.demand > 0 ? 1 : 0)) * 100) + '%"></i></div><p><strong>' + num(x.demand,2) + '</strong> / ' + num(x.capacity,2) + ' ' + esc(x.unit) + ' offered / available' + (x.util === null ? '' : ' · ' + num(x.util * 100,1) + '%') + '</p>' + (x.routes ? '<div class="break-routes">' + x.routes.map(route=>'<div class="' + (route.status==='Down'?'bad':'') + '"><b>' + esc(route.name) + ' · ' + esc(route.status) + '</b><small>' + num(route.allocated,0) + ' / ' + num(route.capacity,0) + ' tokens/min assigned · ' + breakMoney(route.usage) + '/mo</small></div>').join('') + '</div>' : '') + '<details><summary>Inspect component</summary><p>' + esc(x.detail) + '</p><p>Capacity demand = ' + num(r.peakRps,3) + ' peak req/s × ' + num(x.work,2) + ' work/req × ' + x.seconds + ' s. Fixed ' + breakMoney(x.fixed) + '/mo; estimated usage ' + breakMoney(x.usage) + '/mo.</p></details></div>').join('<span class="break-arrow" aria-hidden="true">↓</span>');
+  return '<div class="break-figs">' + [
+    ['Users/day',num(r.users)], [d.unit + '/day',num(r.daily)], ['Peak req/s',num(r.peakRps,2)], ['Work served',pct+'%'], ['Unserved/day',num(r.daily * (1-r.servedFraction))], ['Monthly estimate',breakMoney(r.monthly)]
+  ].map(([k,v]) => '<div><small>' + esc(k) + '</small><strong>' + esc(v) + '</strong></div>').join('') + '</div>' +
+  '<div class="break-diagnosis ' + (limiting ? 'bad' : 'g') + '" role="status"><b>' + (limiting ? 'Bottleneck: ' + esc(limiting.name) : 'All required capacity available') + '</b><p>' + (limiting ? 'Only ' + pct + '% of offered work can be completed in this model. Check the constrained tier; other red tiers may be next.' : 'This configuration can admit the full modelled workload. Compare cost before adding more capacity.') + '</p></div>' +
+  '<h2>Architecture under load</h2><p class="fine">Each tier shows the demand if the full offered workload reaches it (not measured downstream throughput).' + (id === 'rag' ? ' Valid cache hits bypass search and generation; misses use the remaining path.' : '') + '</p><div class="break-pipeline">' + stages + '</div>' +
+  '<details class="box break-bill"><summary><b>Monthly estimate: ' + breakMoney(r.monthly) + '</b></summary><p>Fixed capacity ' + breakMoney(r.fixed) + ' + served-work usage ' + breakMoney(r.usage) + '. These are illustrative rates, not a vendor quote.</p><p>At the same traffic and incident, default configuration serves ' + num(original.servedFraction*100,1) + '% for ' + breakMoney(original.monthly) + '/month. Compare completed work, not just spend.</p><ul>' + r.stages.map(x => '<li>' + esc(x.name) + ': ' + breakMoney(x.fixed + x.usage) + ' (' + breakMoney(x.fixed) + ' fixed + ' + breakMoney(x.usage) + ' usage)</li>').join('') + '</ul><p class="fine">30 days at the same offered daily volume and peak admission ratio. Charges incurred on rejected or failed work, network, tax and staff are excluded. This is not a latency, SLA or production benchmark.</p></details>';
+};
+const breakChallenges = (id,s) => {
+  const d = BREAK_SYSTEMS[id];
+  return '<h2>Challenges · ' + s.complete + '/' + d.challenges.length + '</h2><ol class="break-challenges">' +
+    d.challenges.map((c,i) => '<li class="' + (i < s.complete ? 'done' : i === s.complete ? 'active' : '') + '"><b>' + (i < s.complete ? '✓ ' : '') + esc(c.title) + '</b><small>' + (i < s.complete ? 'Passed' : i === s.complete ? esc(c.task) : 'Locked until previous challenge passes') + '</small></li>').join('') +
+    '</ol>';
+};
+const breakCurrent = (id,s,message = '') => {
+  const d = BREAK_SYSTEMS[id], c = d.challenges[s.complete];
+  return (c ? '<div class="break-task"><small>Challenge ' + (s.complete+1) + '/' + d.challenges.length + '</small><b>' + esc(c.title) + '</b><p>' + esc(c.task) + '</p><button class="btn" type="button" id="break-check">Check challenge</button></div>' : '<p class="note"><b>All challenges passed.</b> Explore or reset to play again.</p>') +
+    '<p id="break-message" tabindex="-1" role="status" class="fine">' + esc(message) + '</p>';
+};
+const breakGlance = (id,s) => {
+  const r = breakRun(id,s), limiting = r.stages.find(x=>x.id===r.bottleneck);
+  return '<b>' + num(r.servedFraction*100,1) + '% served · ' + (limiting ? esc(limiting.name) + ' limiting' : 'Healthy') + '</b><small>' + breakMoney(r.monthly) + '/mo served-work estimate</small>';
+};
+const breakPage = id => {
+  const d = BREAK_SYSTEMS[id], s = breakSaved(id);
+  return { top: '<p class="crumb"><a href="#break">All Break Labs</a> · <a href="#' + d.lesson + '-1">Read the lesson</a></p><h1 tabindex="-1">' + esc(d.title) + ' · Break Lab</h1><p>' + esc(d.brief) + '</p>',
+    list: '<div class="break-layout"><section class="break-controls"><div class="box break-traffic"><h2>Traffic</h2><p class="fine">Illustrative baseline: ' + num(d.baseline / d.perUser) + ' users/day, ' + d.perUser + ' ' + d.unit + '/user/day, peak ' + d.peak + '× average.</p>' +
+      '<label for="break-load">Traffic multiplier <output id="break-load-value">' + s.load + '×</output></label><input id="break-load" type="range" min="1" max="10" step=".5" value="' + s.load + '" data-break-knob="load"><div class="break-presets">' + [1,2,4,5,10].map(v=>'<button type="button" class="btn" data-break-load="' + v + '">' + v + '×</button>').join('') + '</div><div class="break-glance" id="break-glance">' + breakGlance(id,s) + '</div><div id="break-current">' + breakCurrent(id,s) + '</div></div><details class="box break-settings"' + (innerWidth > 760 ? ' open' : '') + '><summary><b>Change configuration</b></summary>' +
+      d.knobs.map(k => '<label for="break-' + k.key + '">' + esc(k.label) + '</label><select id="break-' + k.key + '" data-break-knob="' + k.key + '">' + k.values.map(([v,label],i) => '<option value="' + i + '"' + (s[k.key] === v ? ' selected' : '') + '>' + esc(label) + '</option>').join('') + '</select><p class="fine">' + esc(k.hint) + '</p>').join('') +
+      '<button type="button" class="btn" id="break-reset">Reset scenario</button></details></section><section class="break-board"><div id="break-results">' + breakResults(id,s) + '</div><section class="box break-tasks" id="break-challenges">' + breakChallenges(id,s) + '</section></section></div>', alone: true };
+};
+const refreshBreak = (id,next,message = '') => {
+  const s = breakState(id,next); breakSave(id,s);
+  $('break-load').value = s.load; $('break-load-value').textContent = s.load + '×';
+  BREAK_SYSTEMS[id].knobs.forEach(k => { $('break-' + k.key).value = k.values.findIndex(([v])=>v===s[k.key]); });
+  const openParts = [...$('break-results').querySelectorAll('[data-part] details[open]')].map(x=>x.closest('[data-part]').dataset.part);
+  const billOpen = $('break-results').querySelector('.break-bill').open;
+  $('break-results').innerHTML = breakResults(id,s);
+  for (const part of openParts) $('break-results').querySelector('[data-part="'+part+'"] details').open = true;
+  $('break-results').querySelector('.break-bill').open = billOpen;
+  $('break-glance').innerHTML = breakGlance(id,s);
+  $('break-challenges').innerHTML = breakChallenges(id,s);
+  $('break-current').innerHTML = breakCurrent(id,s,message);
+};
+
 const GROUPS = t => [...new Set(LESSONS.filter(l => l.track === t).map(l => l.group))];
 const peers = i => LESSONS.map((l, j) => j).filter(j => LESSONS[j].track === LESSONS[i].track);
 const NS = 'http://www.w3.org/2000/svg';
@@ -12663,7 +12868,7 @@ const draw = (fresh, move) => {
   const l = L(), s = S(), n = l.steps.length;
   Object.assign(done, stored('aisys-done')); done[l.id] = [...new Set([...(done[l.id] || []), si])]; save('aisys-done', done); changeAnswers(() => {});
   const p = pathOf(l), place = p ? `${p.name}, ${p.ids.indexOf(l.id) + 1} of ${p.ids.length}` : `${l.group}, lesson ${peers(li).indexOf(li) + 1} of ${peers(li).length}`;
-  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${place}, about ${l.mins} min</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>`;
+  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${place}, about ${l.mins} min</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>${breakLink(l) ? `<a class="btn break-lesson-link" href="#break-${breakLink(l)[0]}">Open Break Lab</a>` : ''}`;
   $('mets').innerHTML = l.metrics.map((m, i) => { const [v, t] = [].concat(s.m[i]); return `<div class="${t || ''}"><dt>${m}</dt><dd>${v === '-' ? '–' : esc(v)}</dd></div>`; }).join('');
   $('text').innerHTML = `<div class="top"><span>Step ${si + 1} of ${n}</span><span class="tag ${s.tag}">${s.tag}</span></div><h2>${rich(s.h)}</h2>${s.p.map(p => `<p>${rich(p)}</p>`).join('')}${s.code ? `<pre tabindex="0"><code>${esc(s.code.join('\n'))}</code></pre>` : ''}<div class="note"><b>${s.note[0]}</b>${rich(s.note[1])}</div>${s.ch ? `<ul class="ch" aria-label="What changed">${s.ch.map(([k, t]) => `<li><i class="${k === '~' ? 'm' : ''}">${k}</i>${rich(t)}</li>`).join('')}</ul>` : ''}${s.see ? (x => `<p><a class="see" href="#${x.id}-${x.step}">Related: ${esc(x.t)}</a></p>`)(seeOf(s.see)) : ''}${si === n - 1 ? practiceHtml(l) + nextLessonHtml() : ''}${s.assume ? `<p class="fine">${esc(s.assume)}</p>` : ''}<div id="go"><button class="btn" id="back" ${back() ? '' : 'disabled'}>Back</button><button class="btn go" id="next"><span>${nextLabel()}</span><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div><p id="keys">Arrow keys to step, R to replay, Space to pause</p>`;
   $('rail').innerHTML = `<ol>${l.steps.map((x, i) => `<li class="${i < si ? 'past' : i === si ? 'on' : ''}"><button data-step="${i}" ${i === si ? 'aria-current="step"' : ''}><b>${i + 1}</b>${x.n}</button></li>`).join('')}</ol>`;
@@ -12690,19 +12895,20 @@ const lessonsHtml = () => {
   const cont = was && !isDone(was) ? `<a class="cont" href="#${last}"><span>Continue: ${was.name}</span><span>${seen(was) ? 'Quiz left' : `Step ${at.step}/${was.steps.length}`}</span></a>` : '';
   const card = l => `<a href="#${l.id}-1" class="${isDone(l) ? 'done' : ''}"><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><b>${l.name}</b><span>${statusOf(l)}</span></a>`;
   return {
-    top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Follow a path, or pick any lesson below.</p>${cont}<a class="cont plain" href="#exercises"><span>Practice: ${EXERCISES.length} exercises with prompts for AI agents</span></a><div><h2>Paths: lessons in a good order</h2><div class="paths">${PATHS.map(pathHtml).join('')}</div></div><h2>All lessons</h2>`,
+    top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Follow a path, or pick any lesson below.</p>${cont}<a class="cont plain" href="#exercises"><span>Practice: ${EXERCISES.length} exercises with prompts for AI agents</span></a><a class="cont plain" href="#break"><span>Break Lab: test load and repair systems</span></a><div><h2>Paths: lessons in a good order</h2><div class="paths">${PATHS.map(pathHtml).join('')}</div></div><h2>All lessons</h2>`,
     list: GROUPS(track).map(g => `<div><h2>${g}</h2><div class="cards">${LESSONS.filter(l => l.group === g).map(card).join('')}</div></div>`).join('')
   };
 };
-const pageHtml = () => onRefs() ? { top: '<h1 tabindex="-1">References</h1><p>The papers, standards and docs behind the lessons. Under each one are the lessons it supports.</p>', list: refsHtml() } : exerciseNow() ? { top: '', list: exerciseHtml(exerciseNow()), alone: true } : onExercises() ? exercisesHtml() : lessonsHtml();
+const pageHtml = () => breakNow() ? breakPage(breakNow()) : onBreak() ? breakCatalog() : onRefs() ? { top: '<h1 tabindex="-1">References</h1><p>The papers, standards and docs behind the lessons. Under each one are the lessons it supports.</p>', list: refsHtml() } : exerciseNow() ? { top: '', list: exerciseHtml(exerciseNow()), alone: true } : onExercises() ? exercisesHtml() : lessonsHtml();
 const drawHome = () => {
   clearInterval(tick); flows = []; document.body.classList.add('athome'); $('nav').classList.remove('open');
   $('prog').textContent = `${LESSONS.filter(isDone).length} of ${LESSONS.length} done`;
-  const tab = (k, t, n) => `<button class="btn" data-home="${k}" aria-pressed="${!onRefs() && !onExercises() && k === track}">${t} (${n})</button>`;
-  const page = pageHtml(), tabs = `<div class="tracks" role="group" aria-label="Track">${TRACKS.map(([k, t]) => tab(k, t, LESSONS.filter(l => l.track === k).length)).join('')}<button class="btn" data-home="exercises" aria-pressed="${onExercises()}">Practice (${EXERCISES.length})</button></div>`;
+  const tab = (k, t, n) => `<button class="btn" data-home="${k}" aria-pressed="${!onRefs() && !onExercises() && !onBreak() && k === track}">${t} (${n})</button>`;
+  const page = pageHtml(), tabs = `<div class="tracks" role="group" aria-label="Track">${TRACKS.map(([k, t]) => tab(k, t, LESSONS.filter(l => l.track === k).length)).join('')}<button class="btn" data-home="exercises" aria-pressed="${onExercises()}">Practice (${EXERCISES.length})</button><button class="btn" data-home="break" aria-pressed="${onBreak()}">Break Lab</button></div>`;
   $('home').innerHTML = `${page.top}${page.alone ? '' : tabs}${page.list}${footHtml()}`;
 };
 const openTab = k => {
+  if (k === 'break') { location.hash = '#break'; return; }
   if (k === 'exercises') { location.hash = '#exercises'; return; }
   track = k;
   if (location.hash !== '#home') location.hash = '#home'; else drawHome();
@@ -12723,6 +12929,18 @@ addEventListener('hashchange', () => show(true));
 document.addEventListener('click', e => {
   const t = e.target, b = t.closest('button'), inPath = t.closest('[data-in] a');
   if (inPath) choosePath(inPath.closest('[data-in]').dataset.in);
+  const scenario = breakNow();
+  if (scenario && b && (b.id === 'break-check' || b.id === 'break-reset' || b.dataset.breakLoad)) {
+    const s = breakSaved(scenario);
+    if (b.id === 'break-reset') { refreshBreak(scenario, {}); $('break-reset').focus(); }
+    else if (b.id === 'break-check') {
+      const next = breakCheck(scenario,s);
+      refreshBreak(scenario,next,next.complete > s.complete ? 'Challenge passed.' : 'Not yet. Match the target workload and observed condition.');
+      ($('break-check') || $('break-message')).focus?.();
+    } else refreshBreak(scenario,{ ...s, load: +b.dataset.breakLoad });
+    return;
+  }
+
   if (t.closest('#info button')) $('info').hidden = true;
   else if (t.closest('.nd')) info(t.closest('.nd').dataset.id);
   else if (b?.id === 'next') { if (quizOpen()) toQuiz(); else go(next()); } else if (b?.id === 'back') go(back());
@@ -12740,6 +12958,12 @@ document.addEventListener('click', e => {
   else if (!t.closest('#nav') || t.closest('#nav a')) { if (t.closest('#nav a')) $('find').value = ''; $('nav').classList.remove('open'); $('menu').setAttribute('aria-expanded', false); }
 });
 $('lab').addEventListener('input', e => { const k = e.target.dataset.k; if (k) setLab({ ...state(S().lab), [k]: e.target.type === 'range' ? +e.target.value : e.target.value }); });
+$('home').addEventListener('input', e => {
+  const id = breakNow(), key = e.target.dataset.breakKnob;
+  if (!id || !key) return;
+  const s = breakSaved(id), k = BREAK_SYSTEMS[id].knobs.find(x => x.key === key);
+  refreshBreak(id, { ...s, [key]: key === 'load' ? +e.target.value : k.values[+e.target.value][0] });
+});
 $('home').addEventListener('change', e => { const i = e.target.dataset.tick, x = exerciseNow(); if (!i || !x) return; const all = ticks(), have = (all[x.id] || []).filter(n => n !== +i); save('aisys-exercises', { ...all, [x.id]: e.target.checked ? [...have, +i] : have }); });
 addEventListener('keydown', e => {
   const nd = e.target.closest?.('.nd');
