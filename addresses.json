@@ -185,5 +185,12 @@
   "exercise-picture": 4,
   "productionagent": 8,
   "knowledgearchitecture": 9,
-  "exercise-knowledgeworkbench": 4
+  "exercise-knowledgeworkbench": 4,
+  "kernels": 7,
+  "quantize": 7,
+  "speculate": 7,
+  "readwrite": 7,
+  "lsm": 7,
+  "exercise-meters": 4,
+  "exercise-halfcards": 4
 }
