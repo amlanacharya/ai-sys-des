@@ -1,6 +1,6 @@
 # 0009 Quality comes before page size, and the limit is 450 KB
 
-- Date: 2026-12-30 · Status: accepted, replaces 0007
+- Date: 2026-12-30 · Status: accepted, replaces 0007. The limit is replaced by 0010
 
 ## Context
 0007 set 400 KB as the last limit. Ten more scenarios, for the 24 lessons that no exercise used, brought the page to 402 KB. They would have had to be shortened to fit. The owner decided that the size may grow and that quality must not suffer from it.

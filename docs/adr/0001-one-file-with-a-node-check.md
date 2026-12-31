@@ -1,6 +1,6 @@
 # 0001 One HTML file, checked by a Node script that needs no install
 
-- Date: 2026-12-29 · Status: accepted
+- Date: 2026-12-29 · Status: accepted, "one file" replaced by 0010
 
 ## Context
 The page must open as a file and paste into a single-file host. Content mistakes reached readers unseen.

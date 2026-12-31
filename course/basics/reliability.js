@@ -1,0 +1,257 @@
+courseText('basics/reliability', () => {/*
+@retry | Timeouts and retries | loop | pink | Reliability
+A retry fixes a small failure, and turns a big one into a disaster.
+metrics: Stuck threads / Small glitch / Real outage / Money taken
+learn: Give up in time>2; Retry with patience>3; Do not multiply retries>4; Stop calling what is broken>5
+legend: req=call, res=reply, bad=failed, job=retry, alt=fallback
+nodes:
+u 0,0 phone - guest | Books a hotel room.
+web 1,1 blue server Web~layer 1 | Calls the booking service.
+bk 2,0 blue server Booking~layer 2 | Calls the price service.
+pr 3,1 blue server Prices~layer 3 | Reads the database.
+db 4,0 cylb - database | Slow today.
+br 2,2 green shield Breaker~fail fast | Stops calls to something that is down.
+edges: u<>web web<>bk bk<>pr pr<>db web<>br br>pr
+== The brief | Problem | The price service is slow, so the whole site is down
+Prices are stuck. Booking waits for prices, web waits for booking, and guests wait for web. Every thread is waiting. Pages that never needed a price stop working too.
+* Key idea: slow is worse than dead. A dead service answers "no" at once.
+assume: The hotel site is illustrative.
+add: u web bk pr db
+flows: req:u>web>bk>pr>db req:u>web>bk@0.6 req:u>web@1.2
+set: 0=all of them! 1=user sees it 2=spreads! 3=-
+== Timeout | Solution | Decide how long is too long
+Put a **timeout on every call** that leaves your process. Choose it from real data: if p99.9 is 200 ms, a limit a little above that cuts off only the hopeless calls.
+Pass the **deadline** along. If the user gave up after 2 seconds, nobody should still be working on it.
+* Good to know: many libraries wait for ever by default. Check yours.
++ Timeout on each call
++ Deadline passed down the chain
+chips: bk=300 ms left
+flows: req:u>web>bk>pr bad:pr>bk@2.8 res:bk>web>u@3.7
+set: 0=freed quickly+
+== Backoff | Technique | Wait, and not all together
+Many failures are gone a moment later, so one retry helps. But retry at once, and a thousand clients knock on the door together.
+**Back off**: wait 100 ms, then 200, then 400. Add **jitter**, a random part, so that the waves flatten.
+**Trade-off:** More tries hide more small failures, and add load when the other side is weakest. Try once more for a person who waits, and more often for a job at night.
+* Good to know: retry only what may work next time. A 503 may. A 400 never will.
++ Exponential backoff with jitter
+chips: bk=wait 100-200 ms
+flows: req:bk>pr bad:pr>bk@0.9 job:bk>pr@2.4 res:pr>bk@3.3
+set: 1=nobody notices+
+== Storm | Failure | Three tries at five layers is 243 calls
+Each layer tries three times. The top one asks 3 times, the next 9 times, then 27. With five layers, the database gets **243 times** the load, exactly when it is weakest.
+Retry at **one layer only**. And keep a **budget**: retries may be at most a small part of normal traffic.
+* Try it: add layers, then turn on the single layer rule.
+~ Only one layer retries
++ Retry budget
+chips: db=×27
+flows: job:web>bk>pr>db job:web>bk>pr>db@0.2 job:web>bk>pr>db@0.4 bad:pr>db@3.4
+set: 2=load stays flat+
+lab: retry
+== Breaker | Solution | Stop asking for a while
+After many failures, a **circuit breaker** opens, and calls fail at once without being sent. After a pause it lets one through as a test.
+Give the user something else: yesterday's price marked as such, or the page without prices.
+Before you retry a **write**, make it idempotent. A timeout does not tell you if the first one worked.
+* Good to know: try the fallback regularly. One that is never used is usually broken.
++ Circuit breaker and fallback
++ Idempotency keys on writes
+see: pay-3=Idempotent payments
+add: br
+chips: br=open
+flows: req:u>web>br alt:br>web>u@1.8
+set: 2=fails fast+ 3=once+
+== Recap | Recap | Limit, wait, once, stop
+A timeout frees you, backoff is polite, a single retrying layer is safe, and a breaker gives the other side time to recover.
+* One line: a retry spends the other server's capacity to improve your odds.
+see: gateway-8=Failover between LLM providers
+flows: req:u>web>bk>pr bad:pr>bk@2.7 job:bk>pr@4 res:pr>bk>web>u@5
+?? After an outage, the service comes back and dies again at once. Likely cause? | The disk filled up during the outage | *All clients retry at the same moment | The timeouts of the clients are too short | The waiting retries arrive as one wave. Jitter spreads them, and a budget limits how many there are.
+?? Five layers each try three times. The lowest service is down. What do you change? | Allow each layer five tries, not three | *Let one layer retry, and the others pass errors on | Make each of the layers wait a bit longer | Three tries at five layers multiply to 243 calls. One layer keeps it at three.
+@ratelimit | Rate limiting | gauge | yellow | Reliability
+Say no to a few, so that you can keep saying yes to everyone else.
+metrics: One noisy client / Bursts / Counts across servers / Client learns
+learn: Decide who and what to limit>2; Fix the window edge>3; Count together>4; Say no politely>5
+legend: req=request, bad=429, data=counter, res=reply
+nodes:
+g 0,0 phone - normal users | A few requests a minute.
+s 0,2 laptop - a script | A thousand requests a second, by mistake or on purpose.
+gw 1,1 orange gate API gateway~checks limits | The first place a request arrives.
+r 2,0 green clock Counters~Redis | Shared counts for all gateways.
+api 2,2 blue server API~protected | Does the expensive work.
+gw2 3,1 orange gate Gateway 2~same limits | A second gateway that must count together with the first.
+edges: g<>gw s<>gw gw<>r gw>api gw2>api gw2<>r
+== The brief | Problem | One customer's loop is everyone's outage
+A customer writes a script with a bug. It calls your API a thousand times a second. All other customers get errors.
+No attack, no bad intent. You had no limit.
+* Key idea: capacity is shared. Without limits, the loudest client gets it all.
+assume: The API is illustrative.
+add: g s gw
+flows: req:g>gw req:s>gw@0.1 req:s>gw@0.25 req:s>gw@0.4 req:s>gw@0.55
+set: 0=hurts everyone! 1=- 2=- 3=-
+== Who, what | Solution | Limit the right thing
+Count per **API key or user**. An IP address can be a whole university. Use IP only for people who are not logged in.
+Requests are not equal either. A search may cost a hundred times more than a lookup, so give each call a **weight**.
+* Good to know: set stricter limits for login and password reset. There, the limit is a security feature.
++ Limit per key, weighted by cost
+add: r
+chips: gw=100 / min per key
+flows: req:s>gw data:gw>r@0.9 bad:gw>s@1.9 req:g>gw@0.4
+set: 0=only slows itself+
+== Windows | Trade-off | 200 requests in two seconds, all legal
+"100 per minute" counted per calendar minute has a hole: 100 requests at 11:59:59 and 100 more at 12:00:00.
+A **sliding window** looks at the last 60 seconds instead. A **token bucket** refills steadily and allows a small burst, which suits people who click quickly and then read.
+* Try it: move the second burst and compare both counters.
+~ Sliding window or token bucket
+chips: r=last 60 s
+flows: req:s>gw data:gw>r@0.9 bad:gw>s@1.9
+set: 1=small ones are fine+
+lab: window
+== Together | Failure | Ten gateways, ten times the limit
+If each gateway counts alone, a client gets the limit once **per gateway**. Keep the counters in a **shared store**, and add to them in one atomic step.
+What if the store is down? For a public API, let requests through. For login attempts, do not.
+* Good to know: to save time, each gateway can take small batches of tokens and count locally.
++ Shared atomic counters
+add: gw2 api
+chips: r=INCR key
+flows: data:gw>r data:gw2>r@0.3 req:gw2>api@1.2
+set: 2=yes+
+== Say no | Technique | 429, and when to come back
+Answer **429 Too Many Requests** with a **Retry-After** header. Show the remaining quota on every reply, so that good clients slow down before they hit the wall.
+Under real overload, drop the least important work first: background syncs before checkouts.
+* Good to know: rejecting must be much cheaper than serving. Check the limit before you do anything else.
++ 429 with Retry-After
++ Priorities under overload
+chips: gw=retry in 12 s
+flows: req:s>gw bad:gw>s@0.9 req:g>gw@0.5 res:gw>g@1.6
+set: 3=from the reply+
+== Recap | Recap | Per key, by cost, counted together
+Limit by key and weight, avoid the window edge, share the counters, and tell clients when to return.
+* One line: a rate limit is a promise to everyone else.
+see: gateway-3=Token buckets for LLMs
+flows: req:g>gw req:s>gw@0.3 data:gw>r@1.2 bad:gw>s@2.1 req:gw2>api@1
+?? You limit by IP address, and a whole office is blocked. What is better? | A higher limit for all of the addresses | *A limit for each API key or user | No limit during the working day | Many people share one address. The key or the login tells you who is really making the calls.
+?? You add 10 gateways with a local limit of 100 each. What can a client reach? | 100 requests, because the limit is the same | *Up to 1,000 requests, 100 at each one | 10 requests, because the limit is divided | Each gateway counts alone. A shared count, or a divided limit, gives you the number you meant.
+@failover | Surviving failure | heart | green | Reliability
+Everything breaks sometimes. Decide in advance what users notice.
+metrics: One server dies / One zone dies / One region dies / Tested
+learn: Multiply the nines>2; Remove single points>3; Choose a region strategy>4; Practise failing>5
+legend: req=traffic, data=copy, bad=failed, ctl=switch, res=reply
+nodes:
+u 0,0 phone - patients | Book appointments, also at night.
+dns 1,1 orange split Traffic switch~by health | Sends users to a healthy place.
+z1 2,0 blue server Zone A~full stack | One data centre.
+z2 2,2 blue server Zone B~full stack | Another one nearby, with separate power.
+d1 3,1 cyl - data A | The main copy.
+r2 4,0 lilac cloud Region 2~standby | Hundreds of kilometres away.
+d2 5,1 cyl - data copy | A copy in the second region.
+edges: u<>dns dns<>z1 dns<>z2 z1<>d1 z2<>d1 z1>r2/B r2<>d2 d1>d2/A
+== The brief | Problem | "We have a backup." "Have you tried it?"
+A clinic's booking system runs in one building. The power fails, then the generator. The backup exists, and restoring it takes nine hours, because nobody had ever done it.
+* Key idea: failures are normal. What you choose is how many of them the users notice.
+assume: The clinic is illustrative.
+add: u dns z1
+flows: req:u>dns>z1 bad:dns>z1@2.4
+set: 0=down! 1=down! 2=down! 3=never!
+== Nines | Numbers | Three nines is nine hours a year
+**99.9%** allows 8.8 hours of downtime a year. **99.99%** allows 53 minutes.
+Parts in a row multiply: five services at 99.9% give 99.5%, or 44 hours. **Copies side by side** work the other way: two independent ones at 99% give 99.99%.
+* Try it: add dependencies, then add copies.
+assume: The maths assumes that failures are independent. They often are not.
+flows: req:u>dns>z1 res:z1>dns>u@2
+lab: nines
+== Zones | Solution | Two of everything, in two buildings
+Run in at least **two zones**, each able to carry the load alone. Copy the data to both.
+Then hunt for the hidden single points: one DNS account, one certificate that expires, one person who knows the password.
+* Good to know: two copies of the same bug fail together. Roll out changes to one zone first.
++ Second zone
++ Data shared by both
+add: z2 d1
+chips: z1=power cut
+flows: bad:dns>z1 ctl:dns>z2@1.2 req:u>dns>z2@2.2 data:z2>d1@4
+set: 0=nobody notices+ 1=nobody notices+
+== Regions | Trade-off | How much can you lose, and for how long?
+Two questions decide the cost. How much **data** may you lose (RPO)? How much **time** may it take (RTO)?
+**Backups**: hours, cheap. **Standby region**: minutes. **Two active regions**: seconds, but writes in two places need a plan for conflicts.
+* Good to know: most products need zones, not regions. Choose by what an hour of downtime costs you.
++ Standby in a second region
+add: r2 d2
+chips: r2=ready in 10 min
+flows: data:d1>d2 data:d1>d2@0.4 data:z1>r2@0.6
+set: 2=minutes+
+== Practise | Failure | The plan worked on paper
+A failover that was never tried fails in new ways: old passwords, a missing server type, a script that asks the dead region for permission.
+**Break things on purpose**, in working hours, with everybody watching. Restore a backup every month and time it.
+* Good to know: write down who decides to switch. In a real outage, that discussion costs more time than the switch.
++ Regular failover drills
+chips: dns=drill today
+flows: ctl:dns>z2 req:u>dns>z2@1 bad:dns>z1@0.3
+set: 3=every month+
+== Recap | Recap | Count, double, copy, practise
+Know your weakest chain, remove single points, choose how much you may lose, and rehearse it.
+* One line: a backup you never restored is a hope, not a plan.
+see: voice-1=When a second is too long
+flows: req:u>dns>z1 data:z1>d1@1.9 data:d1>d2@2.9 req:u>dns>z2@0.6
+?? Your page needs six services, each at 99.9%. What can you promise at most? | About 99.9%, like each of them | *About 99.4%, less than each of them | About 99.99%, since there are six | 0.999 to the power of six is 0.994. To promise more, make some of them optional or give them copies.
+?? The backup job has been green for a year. How do you know that you can recover? | *Restore it to a test system on a schedule | Check that the file is larger each week | Keep a second copy in another region | A backup that was never restored is a hope. The drill also tells you how long it takes.
+@observe | Monitoring | chart | blue | Reliability
+Know that it hurts before the customers call, and find out where.
+metrics: You learn from / Alerts at night / Find the cause / Ship or fix?
+learn: Watch four signals>2; Alert on user pain>3; Follow one request>4; Spend an error budget>5
+legend: req=request, data=telemetry, bad=error, ctl=alert, res=answer
+nodes:
+u 0,0 phone - users | The real judges.
+web 1,1 blue server Web~service | Starts the trace.
+ord 2,0 blue server Orders~service | Calls the database.
+db 3,1 cyl - database | Often the real reason.
+col 2,2 green filter Collector~metrics, traces | Gathers the numbers from every service.
+al 3,3 pink bell Alerts~on SLOs | Wakes someone, rarely and for good reason.
+dash 4,2 laptop - on call | Looks at one screen first.
+edges: u<>web web<>ord ord<>db web>col db>col col>al al>dash
+== The brief | Problem | The customers are your monitoring
+Checkout has been failing for 40 minutes. You learn it from a tweet. There are 200 graphs, all of them green, and none shows checkouts.
+* Key idea: collect what users feel first, and what machines feel second.
+assume: The story is illustrative.
+add: u web ord db
+flows: req:u>web>ord>db bad:ord>web>u@2.8
+set: 0=customers! 1=- 2=hours! 3=arguments
+== Four signals | Solution | If you measure only four things
+**Latency**: how long it takes. **Traffic**: how much is asked. **Errors**: how much fails. **Saturation**: how full it is.
+Start with these for every service, on one screen.
+* Good to know: measure the latency of failed requests separately. A fast error makes your average look wonderful.
++ Four signals for each service
+add: col dash al
+flows: req:u>web>ord data:web>col@1.2 data:db>col@1.6
+set: 0=your own graphs+
+== Alert | Trade-off | Wake me for pain, not for CPU
+CPU at 95% may be fine. Failed checkouts are never fine. **Page people for symptoms** that users notice, and look at the causes afterwards.
+Every page needs an action. If the answer is always "ignore it", delete the alert.
+* Good to know: everything else can be a ticket for the morning.
+~ Alerts on symptoms only
+chips: al=checkout fails
+flows: data:web>col bad:col>al@0.9 ctl:al>dash@1.8
+set: 1=few, all real+
+== Trace | Technique | One request, eleven services
+Give each request an **ID at the front door** and pass it to every call. A **trace** then shows the whole journey as bars: 40 ms here, 1,900 ms there.
+Metrics say that something is wrong, traces say where, logs say why.
+* Good to know: keep a sample of normal traces, but all of the slow and failed ones.
++ Trace ID on every call
+assume: The last tip is a common practice, called tail sampling.
+chips: ord=trace 7f3a
+flows: req:u>web>ord>db data:db>col@2.8 data:web>col@1
+set: 2=minutes+
+== Budget | Numbers | How much failure can you afford?
+Choose a target, for example **99.9% of checkouts succeed in 30 days**. The rest is your **error budget**: 0.1%, or about 43 minutes of total failure.
+Budget left? Ship faster. Budget gone? Fix reliability first. The argument ends.
+Alert on the **burn rate**: how fast the budget disappears.
+* Try it: raise the error rate and see how soon the month is over.
++ Target and error budget
+flows: data:web>col data:db>col@0.4 ctl:col>al@1.4
+set: 3=the budget decides+
+lab: slo
+== Recap | Recap | Feel it, page it, trace it, budget it
+Measure what users feel, wake people only for that, follow requests with an ID, and let a budget settle the arguments.
+* One line: a good alert says who is hurt, how badly, and since when.
+see: anomaly-1=Anomaly detection
+flows: req:u>web>ord>db data:web>col@1 data:db>col@2.9 bad:col>al@3.9 ctl:al>dash@4.8
+?? The alert "CPU above 90%" fires every night and nobody acts. What do you do? | Raise the limit to 95% and wait | *Remove it, and alert on user impact | Send it to more people on the team | An alert without an action teaches people to ignore alerts. Page on failed or slow requests instead.
+?? A request passes 11 services, and one is slow. How do you find it? | Compare the average CPU of all the services | *Follow its ID through a trace | Read the logs of each service by time | One ID joins the pieces of the same request, with a time for each. Averages mix it with all the others.
+*/});
