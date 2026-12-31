@@ -1,9 +1,9 @@
 // Each rule in check.js is shown one page that breaks it and one that passes.
 // Run: node --test check.test.js
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const { RULES, load, watch } = require('./check.js');
+const { RULES, load, watch, readFiles, readPage, readCatalog } = require('./check.js');
 
-const PAGE = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const FILES = readFiles(), PAGE = readPage(FILES), CATALOG = readCatalog();
 const SAVED = JSON.parse(fs.readFileSync(path.join(__dirname, 'addresses.json'), 'utf8'));
 
 const swap = (from, to) => html => {
@@ -12,7 +12,7 @@ const swap = (from, to) => html => {
   return next;
 };
 const inLessons = change => html => { const i = html.indexOf('id="more">'); return html.slice(0, i) + change(html.slice(i)); };
-const problems = (rule, change = x => x, extra = {}) => RULES[rule]({ ...load(change(PAGE)), saved: SAVED, main: SAVED, ...extra });
+const problems = (rule, change = x => x, extra = {}) => RULES[rule]({ ...load(change(PAGE)), saved: SAVED, main: SAVED, files: FILES, catalog: CATALOG, ...extra });
 
 const inContent = code => swap('<script id="content">\n', `<script id="content">\n${code}\n`);
 const note = text => inLessons(swap(/^\* ([^:\n]+): .*$/m, (_, label) => `* ${label}: ${text}`));
@@ -88,7 +88,14 @@ breaks('exercises', 'a line type nobody reads', inExercises(swap(/^time: /m, 'hi
 breaks('exercises', 'a link', inExercises(swap(/^own: /m, 'own: Read https://example.com first. ')), /has a link/);
 breaks('exercises', 'prompts without a blank', inExercises(html => { const [head, ...rest] = html.split('\n@'); return [head, rest[0].replace(/[[\]]/g, ''), ...rest.slice(1)].join('\n@'); }), /has no \[BLANK\]/);
 breaks('exercises', 'a general prompt that does not say when to use it', swap(/^(@Design sheet) \| .*$/m, '$1'), /does not say when to use it/);
-breaks('size', 'a page over the limit', html => html + require('crypto').randomBytes(300 * 1024).toString('base64'), /KB gzipped/);
+const noise = require('crypto').randomBytes(300 * 1024).toString('base64');
+breaks('size', 'a page over the limit', html => html + noise, /index\.html and course\/catalog\.js are \d+ KB gzipped/);
+breaks('size', 'a text file over the limit', x => x, /course\/ai\/big\.js is \d+ KB gzipped/, { files: [...FILES, { name: 'ai/big', text: '', source: noise }] });
+allows('size', 'more text in a file under the limit', swap('id="more">\n', `id="more">\n${noise}\n`));
+
+breaks('files', 'a lesson in the file of another group', inLessons(swap(/^(@rag \|.*\| )[^|\n]+$/m, '$1Agents')), /rag: is in course\/ai\/serving-and-knowledge\.js.*course\/ai\/agents\.js/);
+breaks('catalog', 'a lesson that was renamed after the last --save', inLessons(swap(/^@rag \| [^|]+ \|/m, '@rag | Another name |')), /Run "node check\.js --save"/);
+breaks('catalog', 'a missing file', x => x, /Run "node check\.js --save"/, { catalog: '' });
 
 test('the browser check reports page and console errors, and ignores blocked web requests', async () => {
   const browser = await require('playwright').chromium.launch(), page = await browser.newPage(), found = [];

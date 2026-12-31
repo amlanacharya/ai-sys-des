@@ -1,5 +1,5 @@
 # AI systems course
-One static page that teaches system design. No build step.
+One static page that teaches system design: `index.html` and the text in `course/`. No build step.
 
 ## Commands
 - Check every change: `node check.js`
@@ -7,6 +7,7 @@ One static page that teaches system design. No build step.
 - Reports: `.artifacts/verification/verification_summary.md`
 
 ## Hard rules
+- After a change to a lesson or exercise run `node check.js --save`. It writes `course/catalog.js`, which nobody edits by hand. Checked by `check.js`.
 - Lessons contain no sources. References go in the reference list. Partly checked by `check.js`: it finds links and listed titles of four words or more.
 - Never rename a lesson or exercise id, or remove a step or a `done:` line: readers have links and progress. Checked by `check.js` against `addresses.json`, which may not lose anything that is on `origin/main`.
 - The `content` script never touches the page. Checked by `check.js`, also inside functions.

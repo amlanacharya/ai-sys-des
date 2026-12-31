@@ -1,13 +1,13 @@
 # ai-sys-des
 
-An interactive course on system design, with an AI track, a Basics track and practice exercises with prompts for AI agents. One static page, `index.html`, with no build step. Open the file to use it.
+An interactive course on system design, with an AI track, a Basics track and practice exercises with prompts for AI agents. One static page with no build step: `index.html`, and the text in `course/`, one file for each topic. Open `index.html` to use it. To publish it, copy both.
 
 ## Check a change
 
 ```
 node check.js                  content rules, needs Node and Git
 node check.js --browser        also tests the rules and opens every step at two widths, needs Playwright
-node check.js --save           records the addresses of new lessons and exercises
+node check.js --save           records new addresses and writes course/catalog.js
 node --test check.test.js      only the rule tests
 ```
 
@@ -15,21 +15,24 @@ Each run writes `verification_report.json` and `verification_summary.md` to `.ar
 The check compares `addresses.json` with `origin/main`. If it cannot find that, run `git fetch origin main`.
 A new rule needs a case in `check.test.js` that breaks it and one that passes.
 
-## What is in index.html
+## What is where
 
 | Part | Holds |
 | :--- | :--- |
-| `<script id="more">` | Lessons of the AI track, as text |
-| `<script id="basics">` | Lessons of the Basics track, as text |
-| `<script id="references">` | All references |
-| `<script id="prompts">` | Prompts for any task, shown on the Practice page |
-| `<script id="exercises">` | The exercises, each with its own prompts |
-| `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |
-| `<script id="app">` | Drawing, addresses, progress |
+| `course/ai/<topic>.js` | Lessons of the AI track, as text, one file for each group |
+| `course/basics/<topic>.js` | Lessons of the Basics track |
+| `course/references.js` | All references |
+| `course/prompts.js` | Prompts for any task, shown on the Practice page |
+| `course/exercises.js` | The exercises, each with its own prompts |
+| `course/catalog.js` | One line for each lesson and exercise, for the lists and the search. Written by `--save`, never by hand |
+| `index.html`, `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |
+| `index.html`, `<script id="app">` | Drawing, addresses, progress, loading of topic files |
+
+A topic file loads when a reader opens its first lesson. Its text stands in a comment, so it needs no escaping. The first line, the last line and "no `*/` in the text" are checked.
 
 ## Add a lesson
 
-Add the text to `more` or `basics`, add a reference that names it, then run `node check.js --save`.
+Add the text to the file of its group, for example `course/ai/agents.js`, add a reference that names it, then run `node check.js --save`. Run it again after each change of a name, a subtitle, a learning point or a word in bold. A new group needs a new file: its name is the group in lowercase with hyphens, and `check.js` tells you the path. Add the group to `GROUP_ORDER`.
 
 ```
 @id | Name | icon | color | Group
@@ -119,7 +122,7 @@ Start it with `  name: { title:` as above, so that the check can find repeated n
 
 ## Add an exercise
 
-Add the text to `exercises`, then run `node check.js --save`. Its address is `#exercise-id`.
+Add the text to `course/exercises.js`, then run `node check.js --save`. Its address is `#exercise-id`.
 
 ```
 @id | Name | icon | color | Group
@@ -143,11 +146,11 @@ Another prompt.
 - `done` names something that can be seen: a count, an output, a restart that lost nothing. Ticks are stored by position, so do not remove or reorder these lines.
 - A prompt that attacks or reviews tells the agent what not to do, and asks for exact inputs or evidence.
 
-The first text in `prompts` is the empty design sheet, which every exercise shows. Each prompt there starts with `@Name | When to use it`.
+The first text in `course/prompts.js` is the empty design sheet, which every exercise shows. Each prompt there starts with `@Name | When to use it`.
 
 ## Add a reference
 
-The list opens from a small link in the footer of the home page. Lessons contain no sources. A sentence may report a finding when the finding is the lesson, but its title and link go here. Each reference is one line under a `# Topic` in the `references` block, with the ids of the lessons it supports:
+The list opens from a small link in the footer of the home page. Lessons contain no sources. A sentence may report a finding when the finding is the lesson, but its title and link go here. Each reference is one line under a `# Topic` in `course/references.js`, with the ids of the lessons it supports:
 
 ```
 Title (year) | https://link | lesson otherlesson
@@ -155,7 +158,7 @@ Title (year) | https://link | lesson otherlesson
 
 ## Change the order
 
-`GROUP_ORDER` puts a group first; the rest follow the order of the lessons. `PATHS` holds the reading paths on the home page: a name, a sentence and lesson ids in order. Never refer to a lesson by number in the text.
+`GROUP_ORDER` holds the order of the groups. Lessons follow the order in their file. `PATHS` holds the reading paths on the home page: a name, a sentence and lesson ids in order. Never refer to a lesson by number in the text.
 
 ## Progress
 

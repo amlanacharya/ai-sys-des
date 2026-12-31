@@ -1,6 +1,6 @@
 # Course page: architecture
 
-Status: accepted, 2026-12-29. Path: redesign of the existing page.
+Status: accepted, 2026-12-29. The single file was replaced by `course/` on 2026-12-31, see ADR 0010. Path: redesign of the existing page.
 
 ## Problem
 

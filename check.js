@@ -1,22 +1,55 @@
 #!/usr/bin/env node
 // node check.js            check the content
 // node check.js --browser  also test the rules and open every step in Chromium (needs Playwright)
-// node check.js --save     record the addresses of new lessons
+// node check.js --save     record the addresses of new lessons, and write course/catalog.js
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { spawnSync, execFile } = require('child_process');
 
 const at = name => path.join(__dirname, name);
-const MAX_GZIP = 450 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
+const MAX_FIRST = 150 * 1024, MAX_TEXT = 60 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
+
+// The page and its text files as one string, with each kind of text in its own block. The rules and their tests read that.
+const TEXT_FILE = /^courseText\('([^']+)', \(\) => \{\/\*\n([\s\S]*)\n\*\/\}\);\n$/;
+const readText = p => fs.readFileSync(at(p), 'utf8').replace(/\r\n/g, '\n');
+const readFiles = () => ['ai', 'basics', '.'].flatMap(dir => fs.readdirSync(at(`course/${dir}`)).filter(f => f.endsWith('.js') && f !== 'catalog.js').sort().map(f => {
+  const name = path.posix.join(dir, f.slice(0, -3)), source = readText(`course/${name}.js`), m = source.match(TEXT_FILE);
+  if (!m || m[1] !== name || m[2].includes('*/')) throw Error(`course/${name}.js must start with "courseText('${name}', () => {/*", end with "*/});" and hold no other "*/"`);
+  return { name, text: m[2], source };
+}));
+const BLOCKS = { more: n => n.startsWith('ai/'), basics: n => n.startsWith('basics/'), references: n => n === 'references', prompts: n => n === 'prompts', exercises: n => n === 'exercises' };
+const TEXT_BLOCK = /<script type="text\/plain" id="\w+">[\s\S]*?<\/script>\n/g;
+const readPage = files => readText('index.html') + Object.entries(BLOCKS).map(([id, mine]) => `<script type="text/plain" id="${id}">\n${files.filter(f => mine(f.name)).map(f => f.text).join('\n')}\n</script>\n`).join('');
+const readCatalog = () => { try { return readText('course/catalog.js'); } catch { return ''; } };
+
+// What the home page and the lists show before a text file is loaded.
+const catalogOf = ({ LESSONS, EXERCISES, REFS }) => {
+  const list = xs => `[\n${xs.map(x => '    ' + JSON.stringify(x)).join(',\n')}\n  ]`;
+  return `// Written by "node check.js --save". Do not edit.
+const CATALOG = {
+  references: ${REFS.flatMap(g => g.items).length},
+  lessons: ${list(LESSONS.map(l => ({ id: l.id, name: l.name, icon: l.icon, color: l.color, group: l.group, track: l.track, steps: l.steps.length, words: wordsOf(l) })))},
+  exercises: ${list(EXERCISES.map(({ id, name, icon, color, group, time, lessons, done }) => ({ id, name, icon, color, group, time, lessons, done: done.length })))}
+};
+`;
+};
+
+// Words for the search: many lessons have a playful name, so "speculative" must find "Guess ahead, check once".
+const SMALL_WORDS = new Set('the and for that with one not are you what how when why its from than can has does but two into who each this they them your which only more all out was too same'.split(' '));
+const wordsOf = ({ name, group, sub, learn, steps }) => {
+  const bold = steps.flatMap(s => [...s.p, s.note?.[1] || '']).flatMap(p => [...p.matchAll(/\*\*(.+?)\*\*/g)].map(m => m[1]));
+  const split = t => t.toLowerCase().match(/[a-z][a-z0-9]+/g) || [], known = split(`${name} ${group}`);
+  return [...new Set(split([sub, ...learn.map(x => x[0]), ...bold].join(' ')))].filter(w => w.length > 2 && !SMALL_WORDS.has(w) && !known.includes(w)).join(' ');
+};
 
 const load = html => {
   const readBlock = id => {
     const m = html.match(new RegExp(`<script type="text/plain" id="${id}">([\\s\\S]*?)</script>`));
-    if (!m) throw Error(`index.html has no text block "${id}"`);
+    if (!m) throw Error(`the page has no text block "${id}"`);
     return m[1];
   };
   const script = html.match(/<script id="content">\n([\s\S]*?)<\/script>/)?.[1];
   if (!script) throw Error('index.html has no script "content"');
-  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS, BREAK_SYSTEMS, breakRun, breakState, breakCheck }';
-  return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock }), html, script, readBlock };
+  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS, BREAK_SYSTEMS, breakRun, breakState, breakCheck, fileOf }';
+  return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock, CATALOG: null }), html, script, readBlock };
 };
 const addressesOnDisk = () => JSON.parse(fs.readFileSync(at('addresses.json'), 'utf8'));
 const addressesOnMain = () => {
@@ -191,7 +224,19 @@ const RULES = {
       ...(share > MAX_LONGEST ? [`the right option is the longest in ${Math.round(share * 100)}% of questions, limit ${MAX_LONGEST * 100}%`] : [])
     ];
   },
-  size: ({ html }) => { const n = zlib.gzipSync(html).length; return n > MAX_GZIP ? [`index.html is ${Math.round(n / 1024)} KB gzipped, limit ${MAX_GZIP / 1024}. See docs/adr/0009`] : []; }
+  files: ({ LESSONS, files, fileOf }) => {
+    const home = Object.fromEntries(files.flatMap(f => [...f.text.matchAll(/^@(\w+) \| /gm)].map(m => [m[1], f.name])));
+    return LESSONS.filter(l => home[l.id] !== fileOf(l)).map(l => `${l.id}: is in course/${home[l.id]}.js, but the page looks for its group "${l.group}" in course/${fileOf(l)}.js. Move it`);
+  },
+  catalog: content => content.catalog === catalogOf(content) ? [] : ['course/catalog.js does not match the lessons and exercises. Run "node check.js --save"'],
+  // What every reader waits for, and what one more click costs.
+  size: ({ html, files, catalog }) => {
+    const kb = x => zlib.gzipSync(x).length, first = kb(html.replace(TEXT_BLOCK, '')) + kb(catalog);
+    return [
+      ...(first > MAX_FIRST ? [`index.html and course/catalog.js are ${Math.round(first / 1024)} KB gzipped, limit ${MAX_FIRST / 1024}. See docs/adr/0010`] : []),
+      ...files.filter(f => kb(f.source) > MAX_TEXT).map(f => `course/${f.name}.js is ${Math.round(kb(f.source) / 1024)} KB gzipped, limit ${MAX_TEXT / 1024}. Split its group. See docs/adr/0010`)
+    ];
+  }
 };
 
 const watch = (page, problems, where) => {
@@ -201,9 +246,11 @@ const watch = (page, problems, where) => {
 };
 
 const PAGE_URL = `file://${at('index.html')}`;
+// The page marks what it shows, because a text file may still be on its way when the address has changed.
+const shows = (page, hash) => page.waitForFunction(h => document.body.dataset.shown === h, hash, { timeout: 5000 }).then(() => true, () => false);
 const blockWeb = page => page.route(/^https?:/, r => r.abort());
 // Leaves the page first, because a new hash alone does not reload it.
-const opener = page => async hash => { await page.goto('about:blank'); await page.goto(`${PAGE_URL}#${hash}`); };
+const opener = page => async hash => { await page.goto('about:blank'); await page.goto(`${PAGE_URL}#${hash}`); await shows(page, hash); };
 
 const walk = async (browser, [width, height]) => {
   const page = await browser.newPage({ viewport: { width, height } }), problems = [];
@@ -215,6 +262,7 @@ const walk = async (browser, [width, height]) => {
   for (where of hashes) {
     const bad = await page.evaluate(async h => {
       location.hash = h; await new Promise(r => addEventListener('hashchange', r, { once: true }));
+      for (const end = Date.now() + 5000; document.body.dataset.shown !== h;) { if (Date.now() > end) return ['did not load']; await new Promise(r => setTimeout(r, 5)); }
       const code = [...document.querySelectorAll('#text pre')].some(x => x.scrollWidth - x.clientWidth > 1);
       const empty = /-\d+$/.test(h) ? !document.querySelector('#text h2')?.textContent : !document.querySelector('#home h1');
       return [document.documentElement.scrollWidth - innerWidth > 1 && 'is wider than the screen', code && innerWidth > 1000 && 'has code that does not fit', empty && 'is empty', /undefined|NaN/.test(document.querySelector('main').innerText) && 'shows undefined or NaN'].filter(Boolean);
@@ -231,7 +279,7 @@ const progress = async browser => {
   watch(page, problems, () => 'progress');
   const expect = (ok, text) => ok || problems.push(`progress: ${text}`);
   const open = opener(page);
-  const card = id => page.locator(`.cards a[href="#${id}-1"]`).innerText();
+  const card = id => page.locator(`.cards a[href="#${id}-1"]`).textContent(); // Its topic may be closed.
   await blockWeb(page);
   await open('home');
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('aisys-done', JSON.stringify({ rag: LESSONS.find(l => l.id === 'rag').steps.map((_, i) => i) })); });
@@ -254,7 +302,7 @@ const progress = async browser => {
   expect(await page.locator('.qz button[disabled]').count() === 0, '"Try again" should clear the answers');
   await open('home');
   expect((await card('memory')).includes('Done'), 'a finished lesson lost its mark after "Try again"');
-  const other = await context.newPage(), answer = async (p, id) => { await p.goto(`${PAGE_URL}#${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`); await p.locator('.qz button').first().click(); };
+  const other = await context.newPage(), answer = async (p, id) => { const hash = `${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`; await p.goto(`${PAGE_URL}#${hash}`); await shows(p, hash); await p.locator('.qz button').first().click(); };
   await other.goto(PAGE_URL); await answer(page, 'plan'); await answer(other, 'execute');
   expect(await other.evaluate(() => { const a = JSON.parse(localStorage.getItem('aisys-quiz')).answers; return a.plan && a.execute; }), 'a second open tab overwrote answers');
   await open('home'); await page.locator('.foot a[href="#references"]').click();
@@ -356,7 +404,7 @@ const productionAgent = async browser => {
   await open('productionagent-1');
   expect(await page.locator('#text h2').innerText() === 'A fluent answer is not a payment receipt', 'the first step did not open');
   await page.locator('#next').click();
-  expect(await page.waitForURL(url => url.hash === '#productionagent-2', { timeout: 5000 }).then(() => true, () => false), 'Next did not open the routing step');
+  expect(await page.waitForURL(url => url.hash === '#productionagent-2', { timeout: 5000 }).then(() => true, () => false) && await shows(page, 'productionagent-2'), 'Next did not open the routing step');
   await open('productionagent-7');
   const press = async (...names) => { for (const name of names) await page.getByRole('button', { name, exact: true }).click(); };
   const result = () => page.locator('#out').innerText();
@@ -372,7 +420,7 @@ const productionAgent = async browser => {
   await press('Budget exhausted', 'Advance', 'Advance', 'Approve');
   expect(await has('Budget stopped', 'Provider returns\n0'), 'budget stop was not enforced');
   await page.locator('#next').click();
-  expect(await page.waitForURL(url => url.hash === '#productionagent-8', { timeout: 5000 }).then(() => true, () => false), 'recap did not open');
+  expect(await page.waitForURL(url => url.hash === '#productionagent-8', { timeout: 5000 }).then(() => true, () => false) && await shows(page, 'productionagent-8'), 'recap did not open');
   expect(await page.locator('#lab').innerText().then(t => t.includes('Quick check')), 'recap did not offer the quiz');
   await page.close();
   return problems;
@@ -446,7 +494,7 @@ const breakLab = async (browser, [width,height]) => {
       expect((await status()).includes('All required capacity available'),'reset did not restore baseline');
     }
     where='lesson link';
-    await page.goto(PAGE_URL+'#productionagent-1');
+    await page.goto(PAGE_URL+'#productionagent-1'); await shows(page, 'productionagent-1');
     const progressBefore = await page.evaluate(()=>localStorage.getItem('aisys-done'));
     await page.getByRole('link',{name:'Open Break Lab',exact:true}).click();
     await page.waitForURL(url=>url.hash==='#break-agent');
@@ -458,10 +506,46 @@ const breakLab = async (browser, [width,height]) => {
   return problems;
 };
 
+// Finding a lesson, reading a diagram on a phone, and a text file that does not arrive.
+const reading = async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), problems = [];
+  const expect = (ok, text) => ok || problems.push(`reading: ${text}`), open = opener(page);
+  watch(page, problems, () => 'reading');
+  await blockWeb(page);
+  await open('home');
+  expect(await page.evaluate(() => [...document.scripts].every(s => !/course\/(?!catalog)/.test(s.src))), 'the home page loaded lesson text that it does not show');
+  await page.locator('#hunt').fill('speculative decoding');
+  expect(await page.locator('#found a[href="#speculate-1"]').isVisible() && !await page.locator('.paths').isVisible(), 'the search on the home page did not find a lesson');
+  await page.locator('#hunt').fill('zzz');
+  expect((await page.locator('#hits').innerText()).startsWith('No lesson'), 'a search without a result should say so');
+  await page.locator('#hunt').fill('');
+  expect(await page.locator('.paths').isVisible(), 'an empty search should bring the home page back');
+  await page.locator('.topics summary', { hasText: 'Running models' }).click();
+  await page.locator('.topics a[href="#quantize-1"]').click();
+  expect(await shows(page, 'quantize-1'), 'a lesson in a topic did not open');
+  expect(/Running models, lesson \d of 9,/.test(await page.locator('#head .crumb').innerText()), 'the line above the title should count the lessons of the topic');
+  for (const [id, n] of await page.evaluate(() => LESSONS.map(l => [l.id, l.steps.length]))) {
+    await page.evaluate(h => { location.hash = h; }, `${id}-${n}`);
+    if (!await shows(page, `${id}-${n}`)) { problems.push(`reading: ${id} did not load`); continue; }
+    const least = await page.evaluate(() => 13.5 * document.querySelector('#cam').style.transform.match(/scale\(([\d.]+)/)[1]);
+    expect(least >= 11, `${id}: labels are ${least.toFixed(1)} pixels high on a phone, at least 11 is readable`);
+  }
+  await page.close();
+  const lost = await browser.newPage();
+  await blockWeb(lost);
+  await lost.route('**/course/ai/agents.js', r => r.abort());
+  await lost.goto(`${PAGE_URL}#research-1`);
+  expect(await lost.locator('#retry').waitFor({ timeout: 5000 }).then(() => true, () => false), 'a file that does not arrive should offer "Try again"');
+  await lost.unroute('**/course/ai/agents.js'); await lost.locator('#retry').click();
+  expect(await shows(lost, 'research-1') && await lost.locator('#head h1').isVisible(), '"Try again" did not load the lesson');
+  await lost.close();
+  return problems;
+};
+
 const inBrowser = async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch { return ['Playwright is not installed, so the browser check did not run']; }
   const browser = await chromium.launch();
-  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), ...WIDTHS.map(w => breakLab(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser)])).flat(); } finally { await browser.close(); }
+  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), ...WIDTHS.map(w => breakLab(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser), reading(browser)])).flat(); } finally { await browser.close(); }
 };
 
 const testRules = async () => {
@@ -493,9 +577,9 @@ const save = content => {
 const main = async () => {
   const flags = process.argv.slice(2), full = flags.includes('--browser');
   let content;
-  const checks = [await run('load', () => { content = load(fs.readFileSync(at('index.html'), 'utf8')); return []; })];
+  const checks = [await run('load', () => { const files = readFiles(); content = { ...load(readPage(files)), files, catalog: readCatalog() }; return []; })];
   if (content) {
-    if (flags.includes('--save')) save(content);
+    if (flags.includes('--save')) { save(content); fs.writeFileSync(at('course/catalog.js'), catalogOf(content)); content.catalog = readCatalog(); }
     checks.push(await run('addresses file', () => { Object.assign(content, { saved: addressesOnDisk(), main: addressesOnMain() }); return []; }));
     for (const [name, rule] of Object.entries(RULES)) checks.push(await run(name, () => rule(content)));
   }
@@ -506,5 +590,5 @@ const main = async () => {
   process.exitCode = status === 'PASS' ? 0 : 1;
 };
 
-module.exports = { RULES, load, watch };
+module.exports = { RULES, load, watch, readFiles, readPage, readCatalog };
 if (require.main === module) main();
