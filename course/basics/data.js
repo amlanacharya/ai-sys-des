@@ -408,6 +408,83 @@ A B-tree tidies at each write, so reads stay simple. An LSM tree writes first an
 flows: req:src>log req:src>mem data:mem>new@1.4 job:new>comp>old@2.4 res:ask>mem@1
 ?? Rows arrive in the order of time, and the key begins with the time. Each day somebody reads ranges. Does an LSM tree save many writes here? | Yes, because a B-tree writes a full page for each of the rows | *Hardly, because new rows already share the last page | Yes, because ranges are read from the memtable first | With growing keys, about 80 rows go to disk with one page. The large advantage of an LSM tree comes from random keys.
 ?? A store with an LSM tree is quick for single keys and slow for ranges. The Bloom filters are on. Why? | The filters are too small for so many keys | *A filter can only answer for one exact key | The memtable does not keep its rows in order | "Is key 4711 in this file?" is a question for a filter. "Is anything between 4000 and 5000 here?" is not, so every file with a matching range is read.
+@nearby | Search by place | globe | blue | Data
+Find the nearest ones on a map without measuring the distance to all of them.
+metrics: Rows for one search / Across the border / Crowded city / Things that move
+learn: Why one sorted column is not enough>2; Turn a place into one key>3; Look over the edge>4; Choose the size of a cell>5; Split where it is crowded>6; Keep moving things apart>7
+legend: req=search, data=rows, res=nearest three, bad=missed, job=new position
+nodes:
+u 0,0 phone - caller | Somebody has collapsed, and a defibrillator is needed.
+api 1,1 blue server Search~measures at the end | Gets candidates, then measures the real distance.
+tab 2,2 cylb - places | 400,000 defibrillators in the country.
+cell 2,0 orange key Cells~place to key | Says which square of the map a place is in.
+idx 3,1 green rank Index~sorted by cell | An ordinary index on the key of the cell.
+mem 4,0 lilac clock Live places~last one only | Helpers on the move, in memory.
+edges: u<>api api<>tab api<>cell:3- cell>idx:3- idx>tab:3- cell>mem/B
+== The brief | Problem | Three results, 400,000 distances
+An emergency app knows 400,000 defibrillators. Somebody calls: where are the nearest three? The database calculates the distance to **each one**, sorts them all and returns three. It takes two seconds, and a hundred people ask at the same time.
+* Key idea: almost all of them are far away. A good index throws them out without looking at them.
+assume: The app, the country and the numbers are illustrative.
+add: u api tab
+flows: req:u>api>tab data:tab>api@1.9 data:tab>api@2.1 data:tab>api@2.3 res:api>u@3.3
+set: 0=all 400,000! 1=- 2=- 3=-
+== One column | Failure | A band across the whole country
+An ordinary index is sorted by one value. With an index on **latitude** you get all places between two lines: a band two kilometres high and as wide as the country. About 1,000 rows, for three results.
+An index on latitude **and** longitude is hardly better. The first column is a range, so the second one is no longer sorted across it.
+* Good to know: for a small table that is good enough. The trouble starts with many places or many searches.
+chips: tab=a band, 1,000 rows
+flows: req:u>api>tab data:tab>api@1.9 data:tab>api@2.1
+set: 0=about 1,000
+see: index-3=The order of columns
+== Cells | Solution | Divide the map, and give each square a name
+Cut the map into four squares, each of those into four again, and so on. Each step adds a sign to the name. So a place on the map becomes **one key**, and neighbours mostly have names that **begin the same**. A **geohash** works like this.
+One key can be sorted. So an ordinary index finds all places of a cell in a few steps.
+* Good to know: most databases have this built in, or an index of nested boxes, an **R-tree**. Use that before you write your own.
++ A cell for each place, with an index
+add: cell idx
+chips: cell=u33d8
+flows: req:u>api>cell>idx>tab data:tab>api@4.1 res:api>u@5
+set: 0=one cell+ 1=missed!
+== The edge | Failure | The nearest one is ten metres away, in the next cell
+The caller stands at the edge of a cell. The nearest device hangs across the street, in **another cell**. It is not in the result. And two neighbours at a large border can have names that are completely different.
+So read the **cell and its eight neighbours**, then measure the real distance, and sort. If you find fewer than three, take a wider ring.
+* Good to know: you may stop only when the third result is nearer than the edge of what you have read. Outside there could be something closer.
+~ Nine cells in place of one
+~ Measure the real distance at the end
+chips: cell=1 + 8 neighbours
+flows: req:u>api>cell>idx>tab req:cell>idx@2.2 req:idx>tab@3 data:tab>api@4.4 res:api>u@5.3
+set: 0=nine cells 1=found+
+== Size | Trade-off | Large cells waste rows, small cells waste steps
+With **large** cells you read few cells, but most rows in them are too far away. With **small** cells the rows fit well, but to cover the same circle you must read many cells.
+Choose the cell about as large as the distance that people usually search. If searches are very different, save the key of a small cell. Its beginning is the name of the larger one.
+* Try it: search one kilometre around you, and change the size of the cells.
+chips: cell=how large?
+flows: req:u>api>cell>idx
+lab: cellsize
+== Crowded | Technique | The centre has 5,000, the forest has none
+Cells of one size do not fit a country. In the city one cell is full, in the forest you search ring after ring and find nothing.
+A **quadtree** splits a cell only when it is **full**, for example with more than 100 places. So cells are small in the city and large in the forest, and each search reads about the same amount.
+* Good to know: if you divide the map among several servers, divide it by load and not by area. Otherwise one server gets the whole city.
+~ Split only what is full
+chips: cell=split when full
+flows: req:u>api>cell>idx>tab data:tab>api@4.1
+set: 2=small cells+
+see: shard-4=When one shard is too hot
+== On the move | Trade-off | Where it was, or where it is?
+30,000 helpers also share their place, every five seconds. That is 6,000 writes a second, and each one is old after five. To write all of them into the index on disk would keep it busy with things that nobody reads.
+Keep only the **last place, in memory**, and let it disappear after a minute without news. Change the cell only when a helper **crosses an edge**. You lose the path. If somebody needs it, write it elsewhere, in groups.
+* Good to know: fewer reports save battery and load, and make the map older. Report often when somebody is moving and seldom when not.
++ Last place in memory, with an end
+add: mem
+chips: mem=6,000 a second
+flows: job:cell>mem job:cell>mem@0.3 job:cell>mem@0.6 req:u>api>cell@0.2
+set: 3=memory only+
+== Recap | Recap | One key, nine cells, then measure
+Turn a place into a key, read the cell and its neighbours, and measure at the end. Split where it is crowded, and keep what moves in memory.
+* One line: the index finds candidates, and the real distance decides. For somebody on foot, that is the way and not the straight line.
+flows: req:u>api>cell>idx>tab data:tab>api@4.1 res:api>u@5
+?? A search reads only the cell of the caller. What goes wrong? | It reads too many rows in a forest | *It misses a near place across the edge | It finds the same place several times | The nearest place can be a few metres away in the next cell. Read the neighbours too, then measure.
+?? An index on latitude and longitude still reads 1,000 rows for three results. Why? | The index is too large to fit in memory | *The first range leaves the second unsorted | Distances are rounded to whole kilometres | Inside a range of latitudes the longitudes are mixed. Cells solve it by making one sorted key out of both.
 @transact | Transactions | lock | orange | Data
 Several changes that happen together, even when a hundred people click at once.
 metrics: Half-done transfers / Two buyers, one seat / Waiting / Across services
@@ -535,4 +612,84 @@ see: rag-5=Stale permissions in RAG
 flows: req:u1>n1>n2 data:n2>n3@1.9 res:n3>u2@2.9
 ?? A like counter shows 998 in one city and 1,001 in another for a second. What do you do? | Lock the counter in each of the regions | *Nothing, because this delay harms nobody | Hide the counter until the regions agree | Nobody is harmed by a slightly old count. Save strong consistency for things where a wrong answer costs something.
 ?? Three copies, writes wait for two. How many must a read ask to see the newest value? | *Two, so that the sets overlap | One, because the writes already waited | None, if the clocks are in sync | 2 + 2 is more than 3, so at least one copy in the read has the latest write.
+@offline | Changes without a network | doc | green | Data
+Two people change the same notes, far from any signal. Join both, and lose nothing in silence.
+metrics: Older change / Which came first / Sent twice / Same field, both changed
+learn: How "the later one wins" loses work>1; Why clocks do not help>2; See if one knew of the other>3; Send changes, not copies>4; Join by meaning>5; Two people in one sentence>6; When to ask a person>7
+legend: req=change, data=joined notes, bad=lost, ctl=question, res=up to date
+nodes:
+p 0,0 phone - Ana | Looks after the hives on the hill.
+q 0,2 phone - Ben | Looks after the same hives, on other days.
+sv 1,1 blue server Server~collects | Receives changes when there is a signal.
+log 2,0 yellow list Changes~each with an ID | All changes of both, kept one by one.
+mg 2,2 green loop Merge~by meaning | Joins changes by the kind of field.
+as 3,1 pink users Ask~a person decides | Shows both versions when no rule fits.
+edges: p<>sv q<>sv sv>log sv<>mg mg>as
+== The brief | Problem | The later one wins, and the queen is gone
+Two beekeepers share notes about 60 hives. On the hill there is no signal. Ana writes "no queen in hive 12". Ben corrects a telephone number in the same note. In the valley both phones send the **whole note**, and the server keeps the later one. Ben's copy never had Ana's line.
+This rule is **last write wins**. It is simple, and it deletes work without telling anybody.
+* Key idea: the problem is not that two people wrote. It is that one copy replaced the other.
+assume: The beekeepers are illustrative.
+add: p q sv
+flows: req:p>sv req:q>sv@1.2 bad:sv>p@2.4
+set: 0=replaced! 1=the clock says! 2=- 3=one is lost!
+== Clocks | Failure | 10:07 was before 10:02
+Ben's phone is six minutes fast. He wrote first, and his note says 10:07. Ana wrote later, and hers says 10:02. By the clock, Ben is the later one.
+Clocks on two devices **never agree exactly**, and people change them by hand. And even with perfect clocks, "later" would not mean "better". Neither of them had seen what the other wrote.
+* Good to know: a time is fine to show to a person. Do not let it decide whose work survives.
+chips: p=10:02; q=10:07
+flows: req:q>sv req:p>sv@1.2
+set: 1=clocks lie!
+== Who knew what? | Technique | Ask what each one had seen
+Count the changes of each device. A note carries both counters, for example Ana 3, Ben 2. This is a **version vector**. Compare two notes:
+If one has **every counter at least as high**, its writer knew the other note, and it is simply newer. If each is ahead in one counter, nobody knew of the other. Then they are **concurrent**, and must be joined.
+* Try it: move the counters until neither side is newer.
++ A counter for each device
+chips: p=Ana 3, Ben 1; q=Ana 2, Ben 2
+flows: req:p>sv req:q>sv@0.4
+set: 1=newer, or neither+
+lab: versionpair
+== Changes | Solution | Send what you did, not what you have
+In place of the whole note, each phone keeps a list of **changes**: "hive 12: queen = missing". When there is a signal, it sends those that the server does not have yet.
+Two changes to different fields no longer touch each other. Each has an **ID**, so one that arrives twice counts once. And it must be fine if they arrive in another order.
+* Good to know: the phone shows the own change at once, and sends it later. The app works as if the network were always there.
++ A list of changes, each with an ID
+add: log
+chips: log=4 changes, none lost
+flows: req:p>sv req:p>sv@0.3 req:q>sv@0.8 data:sv>log@1.8 data:sv>log@2.1 res:sv>q@2.8
+set: 0=kept+ 2=counts once+
+see: stream-2=A log that keeps everything
+== By meaning | Technique | A number is not a list, and a list is not a text
+Choose a rule for each **kind of field**. A count: add both changes, +3 and -2. A list: keep what either one added. A single value, such as a telephone number: one must win, but keep the other where a person can find it.
+Deleting needs care. If Ana removes an item and Ben's old phone still has it, it comes back. So keep a mark that says "removed", a **tombstone**, until all devices have seen it.
+* Try it: join the same two changes with both rules.
++ A rule for each kind of field
++ Marks for what was removed
+add: mg
+chips: mg=10 + 3 - 2
+flows: req:p>sv req:q>sv@0.3 data:sv>mg@1.3 res:mg>sv@2.4 res:sv>p@3.3 res:sv>q@3.3
+set: 3=a rule for each kind+
+lab: mergekind
+== One sentence | Concept | Two people in the same line
+"After the third word" means another place once somebody else has added a word. There are two known ways. With **operational transformation** a server puts the changes in order, and moves each position to fit. With a **CRDT** each letter has its own ID, and a change says "after letter 81", so no server is needed to agree.
+**Trade-off:** the first keeps the text small but needs the server. The second works between devices that are long apart, but carries more data with each letter. Take the second if being without a network is normal, and a finished library in both cases.
+* Good to know: both make sure that all devices show the **same** text. Neither makes sure that it still makes sense.
+chips: p=adds a word; q=adds a word
+flows: req:p>sv req:q>sv@0.2 res:sv>q@1.2 res:sv>p@1.4
+== Ask | Trade-off | Join it quietly, or ask?
+Ana writes "queen is there", Ben writes "no queen". A program can pick one, but only a person knows what was in the hive. So show **both**, with name and day.
+But each question costs attention. Who gets twenty of them presses the first button. So join in silence where a mistake is small and easy to see. Ask where a wrong value leads to a wrong action.
+* Good to know: show what was joined in silence as well, in a list that can be undone. Trust comes from being able to look.
++ Both versions for a person, if it matters
+add: as
+chips: as=which one is true?
+flows: data:sv>mg ctl:mg>as@1
+set: 3=a person, if it matters+
+== Recap | Recap | Keep changes, compare what was known, join by meaning
+Send changes with IDs. Let counters and not clocks say if one is newer. Join each kind of field by its own rule, and ask a person only when it matters.
+* One line: nothing may disappear without somebody being able to see it.
+see: chat-4=One chat on several devices
+flows: req:p>sv req:q>sv@0.3 data:sv>log@1.2 data:sv>mg@1.4 res:mg>sv@2.6 res:sv>p@3.5
+?? One note carries Ana 4, Ben 1. The other carries Ana 3, Ben 2. What does that mean? | The first is newer, since 4 is the highest | *Neither is newer, so both must be joined | The second is newer, since Ben wrote last | Each side has a change that the other had not seen. No rule about time can make one of them the successor.
+?? Ana removed a hive from the list. A week later Ben's phone sends its old list, and the hive is back. What was missing? | A clock that is the same on both phones | *A mark that says the hive was removed | A faster network between both of them | Without a mark, "never heard of it" and "removed" look the same. The mark must stay until each device has seen it.
 */});

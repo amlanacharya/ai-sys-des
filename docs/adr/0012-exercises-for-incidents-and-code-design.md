@@ -15,7 +15,7 @@ A comparison with the topics that design interviews ask about found gaps: incide
 - Two exercise files now. The page would need to know which file holds which exercise, for a gain that nobody notices yet.
 
 ## Cost
-- Some subjects, such as an outbox or a fencing token, still have no lesson. The exercise names the nearest ones, and the reader has to find the technique.
+- Some subjects, such as tokens that can be locked or a failed migration, have no lesson of their own. The exercise names the nearest ones, and the reader has to find the technique. The outbox, leases with fencing, changes without a network and search by place have had a lesson since 2027-01-01.
 
 ## Enforced By
 `node check.js`: at most 75 KB gzipped for a text file, and the parts of each exercise.

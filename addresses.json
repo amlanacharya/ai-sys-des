@@ -216,5 +216,9 @@
   "exercise-twothreads": 4,
   "exercise-slowpage": 4,
   "exercise-twonumbers": 4,
-  "exercise-stories": 4
+  "exercise-stories": 4,
+  "nearby": 8,
+  "offline": 8,
+  "outbox": 7,
+  "lease": 8
 }

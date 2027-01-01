@@ -338,8 +338,8 @@ PostgreSQL docs: Using EXPLAIN | https://www.postgresql.org/docs/current/using-e
 PostgreSQL docs: High availability and replication | https://www.postgresql.org/docs/current/high-availability.html | replicate
 PostgreSQL docs: Transaction isolation | https://www.postgresql.org/docs/current/transaction-iso.html | transact
 Session Guarantees for Weakly Consistent Replicated Data (1994) | https://www.cs.cornell.edu/courses/cs734/2000FA/cached%20papers/SessionGuaranteesPDIS_1.html | replicate
-In Search of an Understandable Consensus Algorithm, Raft (2014) | https://raft.github.io/raft.pdf | replicate
-Dynamo: Amazon's Highly Available Key-value Store (2007) | https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf | shard sqlnosql consist
+In Search of an Understandable Consensus Algorithm, Raft (2014) | https://raft.github.io/raft.pdf | replicate lease
+Dynamo: Amazon's Highly Available Key-value Store (2007) | https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf | shard sqlnosql consist offline
 Spanner: Google's Globally Distributed Database (2012) | https://research.google/pubs/spanner-googles-globally-distributed-database/ | shard
 Bigtable: A Distributed Storage System for Structured Data (2006) | https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/ | sqlnosql
 Consistent Hashing and Random Trees (1997) | https://doi.org/10.1145/258533.258660 | shard
@@ -349,7 +349,7 @@ A Critique of ANSI SQL Isolation Levels (1995) | https://www.microsoft.com/en-us
 Sagas (1987) | https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf | transact pay workflow
 Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services (2002) | https://doi.org/10.1145/564585.564601 | consist
 Consistency Tradeoffs in Modern Distributed Database System Design, PACELC (2012) | https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf | consist
-Conflict-free Replicated Data Types (2011) | https://inria.hal.science/inria-00609399 | consist
+Conflict-free Replicated Data Types (2011) | https://inria.hal.science/inria-00609399 | consist offline
 AWS docs: Amazon SQS visibility timeout | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html | queue image
 AWS docs: Amazon SQS dead-letter queues | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html | queue
 Kafka: A Distributed Messaging System for Log Processing (2011) | https://www.microsoft.com/en-us/research/wp-content/uploads/2017/09/Kafka.pdf | stream sqlnosql shortener
@@ -357,9 +357,18 @@ Apache Kafka docs: Design | https://kafka.apache.org/42/design/design/ | stream
 Confluent docs: Consumer design | https://docs.confluent.io/kafka/design/consumer-design.html | stream
 Redis docs: Pub/sub | https://redis.io/docs/latest/develop/pubsub/ | realtime chat
 Timelines at Scale (2012) | https://www.infoq.com/presentations/Twitter-Timeline-Scalability/ | feed
-Time, Clocks, and the Ordering of Events in a Distributed System (1978) | https://lamport.azurewebsites.net/pubs/time-clocks.pdf | chat
+Time, Clocks, and the Ordering of Events in a Distributed System (1978) | https://lamport.azurewebsites.net/pubs/time-clocks.pdf | chat offline
 Stripe docs: Idempotent requests | https://docs.stripe.com/api/idempotent_requests | pay graphs
 Modern Treasury: Accounting for developers | https://www.moderntreasury.com/journal/accounting-for-developers-part-i | pay
+Microservices.io: Transactional outbox | https://microservices.io/patterns/data/transactional-outbox.html | outbox
+Debezium docs: Outbox event router | https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html | outbox
+Leases: An Efficient Fault-Tolerant Mechanism for Distributed File Cache Consistency (1989) | https://doi.org/10.1145/74850.74870 | lease
+How to do distributed locking (2016) | https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html | lease
+Local-first software (2019) | https://www.inkandswitch.com/essay/local-first/ | offline
+R-trees: A Dynamic Index Structure for Spatial Searching (1984) | https://doi.org/10.1145/602259.602266 | nearby
+H3 docs: Hexagonal map cells | https://h3geo.org/docs/ | nearby
+Redis docs: Geospatial | https://redis.io/docs/latest/develop/data-types/geospatial/ | nearby
+PostGIS workshop: Spatial indexing | https://postgis.net/workshops/postgis-intro/indexing.html | nearby
 
 # Knowledge architecture lab
 Open Knowledge Format specification v0.3 (2026) | https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md | knowledgearchitecture portable

@@ -124,6 +124,77 @@ see: recs-5=Live signals for recommendations
 flows: req:sh>p1 req:sh>p2@0.3 data:p1>em@1 data:p2>st@2 data:p2>an@2.2
 ?? A topic has 4 partitions, and a group has 6 consumers. What happens? | All six of them share the work | *Two of the consumers sit idle | Two of the partitions are read twice | Each partition goes to one consumer in the group. Add partitions if you need all six.
 ?? A bug gave last week's totals wrong. What can a stream do that a queue cannot? | Send each event faster the second time | *Read last week's events again, with the fix | Fix the totals without any new code | Reading does not remove events. Move the offset back and run the corrected code.
+@outbox | The outbox | mail | orange | Messaging
+Change your data and tell others about it, without losing one of the two.
+metrics: Crash in between / Same message twice / Sender stands still / Who else can listen
+learn: Why two writes drift apart>2; Save the message with the data>3; Send it at least once>4; Choose how to read the outbox>5; Keep it small and in order>6
+legend: req=request, data=saved row, job=message, bad=lost, ctl=mark as sent, res=reply
+nodes:
+m 0,0 phone - new member | Joins a gym and walks to the door.
+api 1,1 blue server Sign-up~one transaction | Saves the member and the message together.
+db 2,2 cyl - members | The database of the gym.
+ob 2,0 yellow list Outbox~same database | A table with messages that still have to go out.
+rel 3,1 green loop Relay~sends, then marks | Reads the outbox and passes each message on.
+br 4,0 cylb - broker | Keeps messages until they are read.
+door 5,1 pink key Door system~remembers IDs | Opens for members. It belongs to another company.
+edges: m<>api api>db api>br:1-2 api>ob:3- ob<>rel:3- db>rel:5-5 rel>br:3- br>door
+== The brief | Problem | She paid, and the door stays shut
+A gym saves each new member in its database. Then it sends a message to the door system. Most days both happen. A few times a month a member stands outside, and nothing in the logs looks wrong.
+* Key idea: one change, two systems. Between the two there is always a moment in which the program can stop.
+assume: The gym and its numbers are illustrative.
+add: m api db br door
+flows: req:m>api data:api>db@0.9 job:api>br@1.8 job:br>door@2.8
+set: 0=member locked out! 1=- 2=- 3=one receiver
+== Two writes | Failure | Both orders are wrong
+**Save first, then send:** a crash in between, and the member exists but nobody is told. **Send first, then save:** the save fails, and the door opens for somebody who is not a member.
+A transaction does not help. It covers **one** database, and the broker is not part of it. This mistake is called a **dual write**.
+* Good to know: two-phase commit can join two systems, but both must support it, and both wait when one is down. Many brokers do not offer it.
+chips: api=stops here
+flows: req:m>api data:api>db@0.9 bad:api>br@1.8
+see: transact-1=What a transaction covers
+== Outbox | Solution | Write the message down next to the data
+Put the message into a table of the **same database**, in the **same transaction** as the member. This table is the **outbox**. Now both are saved, or neither is.
+A second program, the **relay**, reads the table and sends. If it stops, the message is still there.
+* Try it: stop the program at different moments, in all three designs.
++ Outbox table, saved with the member
++ Relay that sends
+add: ob rel
+chips: ob=saved together
+flows: req:m>api data:api>db@0.9 data:api>ob@0.9 job:ob>rel@2 job:rel>br@2.9
+set: 0=message waits+
+lab: sendorder
+== At least once | Technique | Send, then mark, and expect a repeat
+The relay sends a message, waits until the broker confirms, and only then marks it as sent. If it stops in between, it sends again. So nothing is lost, and now and then something comes **twice**.
+Each message carries an **ID**. The receiver saves the IDs that it has handled, in the same transaction as its own change, and skips repeats. That list is called an **inbox**.
+* Good to know: marking first and sending later would turn a repeat into a loss. A repeat can be noticed, a loss cannot.
++ A fixed ID for each message
++ Receiver skips known IDs
+chips: door=ID 71 again, skip
+flows: job:ob>rel job:rel>br@0.9 job:br>door@1.8 job:rel>br@2.6 job:br>door@3.5 ctl:rel>ob@4.3
+set: 1=skipped+ 3=any number+
+see: queue-4=Why queues deliver twice
+== Ask or listen | Trade-off | Ask the table, or read the log
+The relay can **ask the table** every second: simple, works with any database, but it adds queries and up to a second of delay. Or it can read the **log of the database**, where each change is written anyway. This is **change data capture**: quick, and no extra queries, but one more system to run.
+Start by asking. Move to the log when the delay or the load of asking really hurts.
+* Good to know: a log reader that stands still forces the database to keep its log. The disk can fill up, and then the sign-up stops too.
+chips: rel=ask or listen
+flows: job:ob>rel data:db>rel@0.6 job:rel>br@1.6 job:br>door@2.5
+== Standstill | Failure | The relay was off all weekend
+On Monday 40,000 messages wait. Nobody noticed, because signing up still worked. So watch the **age of the oldest message** that is not sent, and call somebody when it passes a few minutes.
+Delete sent rows in small portions, or the table grows for ever. And if several relays share the work, give all messages about **one member** to the same one. Otherwise "left" can arrive before "joined".
+* Good to know: give each message a version number of the member. Then the receiver can ignore one that is older than what it knows.
++ Alarm on the age of the oldest message
++ Order for each member, not for all
+chips: ob=40,000 wait
+flows: data:api>ob job:ob>rel@0.8 job:ob>rel@1 job:ob>rel@1.2 job:rel>br@1.8 job:rel>br@2
+set: 2=alarm in minutes+
+see: stream-3=Order inside a partition
+== Recap | Recap | Save together, send later, skip repeats
+One transaction holds the change and the message. A relay sends at least once. The receiver makes a repeat harmless.
+* One line: do not write to two systems. Write to one, and let it tell the other.
+flows: req:m>api data:api>db@0.9 data:api>ob@0.9 job:ob>rel@2 job:rel>br@2.9 job:br>door@3.8 ctl:rel>ob@4
+?? A relay sends a message and stops before it marks it as sent. What happens next? | The message is lost, because it was read | *It is sent again, and the receiver skips it | The broker removes the mark by itself | The row still looks unsent, so it goes out again. The ID lets the receiver notice the repeat.
+?? Why does a transaction around "save" and "send" not solve the problem? | It would make each sign-up much too slow | *The broker is not part of that transaction | Messages are too large for a transaction | A database can only undo its own changes. It cannot call a message back from another system.
 @realtime | Real-time connections | bell | orange | Messaging
 How the server gets a word in, when only the browser may start a conversation.
 metrics: Delay / Requests wasted / Server can push / After a drop

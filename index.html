@@ -1500,6 +1500,28 @@ const fileOf = l => `${l.track}/${l.group.toLowerCase().replace(/[^a-z0-9]+/g, '
 const GROUP_ORDER = ['AI engineering fundamentals', 'How models work', 'Serving and knowledge', 'Running models', 'In production', 'Clouds and cost', 'Agents', 'Agent internals', 'Harness engineering', 'Putting it together', 'Quality and trust', 'From idea to live', 'Voice and device', 'Search and media', 'Documents and code', 'Everyday assistants', 'High-stakes systems', 'Foundations', 'Scaling', 'Data', 'Messaging', 'Reliability', 'Whole systems', ...LESSONS.map(l => l.group)];
 LESSONS.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
 const REFS = CATALOG ? [] : parseRefs(readBlock('references'));
+// Outbox, leases, changes without a network, search by place
+const SENT = {
+  save: { no: ['Saved', 'Knows her', 'g'], mid: ['Saved', 'Never hears of her', 'bad'], late: ['Saved', 'Knows her', 'g'] },
+  send: { no: ['Saved', 'Knows her', 'g'], mid: ['Not there', 'Opens for a stranger', 'bad'], late: ['Saved', 'Knows her', 'g'] },
+  box: { no: ['Saved', 'Knows her', 'g'], mid: ['Saved, message waits', 'Knows her after the restart', 'g'], late: ['Saved, sent twice', 'Knows her, skips the repeat', 'g'] }
+};
+const FIELDS = { count: ['Jars of honey: 10', 'Ana: 3 more', 'Ben: 2 fewer', '8', '11'], list: ['To buy: sugar', 'Ana adds frames', 'Ben adds gloves', 'sugar, gloves', 'sugar, frames, gloves'], value: ['Queen: not checked', 'Ana: there', 'Ben: missing', 'missing', 'both, and a person decides'] };
+Object.assign(LABS, {
+  sendorder: { title: 'Stop the program here', init: { o: 'save', c: 'mid' }, ui: [seg('o', 'Design', [['save', 'Save, then send'], ['send', 'Send, then save'], ['box', 'Outbox']]), seg('c', 'The program stops', [['no', 'never'], ['mid', 'between the two'], ['late', 'after both, before its last note']])],
+    out: s => { const [d, k, t] = SENT[s.o][s.c]; return rows([['Database', d], ['Door system', k, t === 'bad' ? 'bad' : 'good']]) + verdict(t === 'g', 'Both sides agree in the end.', 'The two disagree for ever, and no error appears.'); } },
+  leaselen: { title: 'How long should the lease be?', init: { l: 10, p: 12 }, ui: [range('l', 'Lease', 3, 90, 1, secs), range('p', 'Longest pause of a healthy server', 0, 40, 1, v => num(v) + ' s')],
+    out: s => { const safe = s.l * 2 / 3; return bar('Longest wait after a crash', s.l / .9, secs(s.l), s.l < 30 ? 'g' : 'o') + bar('Pause that it survives', safe / .9, secs(safe), s.p < safe ? 'g' : 'bad') + (s.p >= safe ? say('A healthy server loses its lease during a pause.', 'bad') : verdict(s.l < 30, 'It survives the pause, and the change is quick.', 'Safe, but after a crash nobody writes for a long time.')) + '<p class="lbl">Renewed after a third of the time.</p>'; } },
+  fencewrite: { title: 'A freezes, then writes', init: { p: 30, f: false }, ui: [range('p', 'A is frozen for', 0, 60, 5, v => num(v) + ' s'), toggle('f', 'The storage checks the number')],
+    out: s => { const late = s.p >= 20; return rows([['0 s', 'A gets number 33, for 20 s'], ...(late ? [['20 s', 'B gets number 34 and writes']] : []), [`${s.p} s`, !late ? 'A writes with 33, and still holds the lease' : s.f ? 'A writes with 33, refused: 34 was here' : 'A writes over the plan of B', late && !s.f ? 'bad' : 'good']]) + verdict(!late || s.f, 'The newest plan stays.', 'Stations show the old plan.'); } },
+  versionpair: { title: 'Is one of them newer?', init: { a: 3, b: 1, c: 2, d: 1 }, ui: [range('a', 'Note 1: changes by Ana', 0, 4, 1), range('b', 'Note 1: changes by Ben', 0, 4, 1), range('c', 'Note 2: changes by Ana', 0, 4, 1), range('d', 'Note 2: changes by Ben', 0, 4, 1)],
+    out: s => { const one = s.a >= s.c && s.b >= s.d, two = s.c >= s.a && s.d >= s.b; return figs([['Note 1', `Ana ${s.a}, Ben ${s.b}`, 'o'], ['Note 2', `Ana ${s.c}, Ben ${s.d}`, 'l']]) + (one && two ? say('The same version. Nothing to do.', 'good') : one || two ? say(`Note ${one ? 1 : 2} is newer. It knew everything in the other one.`, 'good') : say('Neither is newer. Each has a change that the other never saw, so join them.', 'warn')); } },
+  mergekind: { title: 'Two changes, one result', init: { k: 'count', m: false }, ui: [pick('k', 'Field', { count: ['A count'], list: ['A list'], value: ['One value'] }), toggle('m', 'Join by meaning')],
+    out: s => { const [was, a, b, last, both] = FIELDS[s.k]; return rows([['Before', was], ['On the hill', a], ['In the garden, sent later', b], ['Result', s.m ? both : last, s.m ? 'good' : 'bad']]) + verdict(s.m, 'The work of both is still there.', 'The later one wins, and the change of Ana is gone.'); } },
+  cellsize: { title: 'One kilometre around you', init: { s: 4, d: 20 }, ui: [range('s', 'Side of a cell', .25, 8, .25, v => num(v, 2) + ' km'), range('d', 'Places in each square kilometre', 1, 200, 1)],
+    out: s => { const n = (2 * Math.ceil(1 / s.s) + 1) ** 2, read = n * s.s ** 2 * s.d, near = Math.PI * s.d; return figs([['Cells to read', num(n), n > 25 ? 'bad' : 'g'], ['Places to measure', num(read), read > 10 * near ? 'bad' : 'g'], ['Really within 1 km', num(near)]]) + (n > 25 ? say('Many small reads for one search.', 'bad') : verdict(read <= 10 * near, 'Few cells, and not much is thrown away.', 'Most of what you read is too far away.')); } }
+});
+
 const PATHS = [
   ['New to this', 'How systems work, then how AI fits in', 'request latency cache problem parts workspace method rag chatgpt complexity practice evals'],
   ['Agent builder', 'From one loop to a harness you can trust', 'problem parts control plan tooling execute reflect remember context hooks walls injection longrun measure tracing shipagent productionagent'],
@@ -1507,7 +1529,7 @@ const PATHS = [
   ['Inference engineer', 'From one token to a cluster', 'latency attention sampling gpu kernels feedgpu inference loadtest whyslow engines settings quantize speculate caches kvtiers newserve manygpu capacity device tuning reasoning budgets'],
   ['Run it in production', 'See it, repair it, pay for it, sleep well', 'latency loadtest whyslow settings watch tracing observe quietdrop guards guardtune evalsuite spend caches capacity clouds twoclouds oncall plays'],
   ['Solution architect', 'From a customer with a problem to a design you can defend', 'problem complexity tradeoffs sizing readwrite latency method compose rag knowledgearchitecture gateway caches lookalike spend capacity clouds twoclouds injection guards failover oncall pilot rollout plays'],
-  ['Interview prep', 'Choosing and sizing first, then full designs', 'tradeoffs sizing latency cache index lsm readwrite sqlnosql shard queue shortener feed chat chatgpt inference gateway caches rag ragtest recs fraud evals']
+  ['Interview prep', 'Choosing and sizing first, then full designs', 'tradeoffs sizing latency cache index lsm readwrite sqlnosql shard nearby offline queue outbox lease shortener feed chat chatgpt inference gateway caches rag ragtest recs fraud evals']
 ].map(([name, about, ids]) => ({ name, about, ids: ids.split(' ') }));
 const lessonOf = id => LESSONS.find(l => l.id === id);
 

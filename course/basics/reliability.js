@@ -192,6 +192,79 @@ see: voice-1=When a second is too long
 flows: req:u>dns>z1 data:z1>d1@1.9 data:d1>d2@2.9 req:u>dns>z2@0.6
 ?? Your page needs six services, each at 99.9%. What can you promise at most? | About 99.9%, like each of them | *About 99.4%, less than each of them | About 99.99%, since there are six | 0.999 to the power of six is 0.994. To promise more, make some of them optional or give them copies.
 ?? The backup job has been green for a year. How do you know that you can recover? | *Restore it to a test system on a schedule | Check that the file is larger each week | Keep a second copy in another region | A backup that was never restored is a hope. The drill also tells you how long it takes.
+@lease | Leases and fencing | lock | lilac | Reliability
+Only one may do it, even if the one before wakes up and is sure it is still in charge.
+metrics: Holder crashes / Holder freezes / Lock service is cut / Two writers
+learn: A lock that ends by itself>2; How long it should last>3; Why the holder cannot be sure>4; Let the storage refuse>5; Who may give out the lease>6; What to do without a check>7
+legend: req=ask or renew, res=granted, data=write, bad=refused or too late
+nodes:
+a 0,0 blue server Server A~began first | Writes the timetable.
+b 2,2 green server Server B~stands by | Takes over when A is gone.
+ls 1,1 orange lock Lock service~three copies | Gives the lease to one server at a time.
+st 3,1 cyl - timetable | The file that all stations show.
+edges: a<>ls b<>ls a>st/B b>st
+== The brief | Problem | Two servers wrote one timetable
+A railway writes its timetable every minute. Two servers can do it, so that one may fail. If both write at once, stations show a mixture of two plans.
+A **lock** lets only one in. But if the server with the lock crashes, it never gives it back. Then nobody writes, and the boards stand still.
+* Key idea: a lock between machines must survive the death of the one who holds it.
+assume: The railway and the times are illustrative.
+add: a b ls st
+flows: req:a>ls res:ls>a@0.9 data:a>st@1.8 bad:b>ls@0.5
+set: 0=locked for ever! 1=- 2=- 3=possible!
+== Lease | Technique | A lock with an end
+A **lease** is a lock that ends by itself, for example after 20 seconds. While A is well, it **renews** the lease early, say after a third of the time. If A crashes, the lease ends, and B can take it.
+Nobody has to find out if A is dead. Time decides.
+* Good to know: to choose a **leader** is the same thing. The leader is the one who holds the lease.
++ Lease of 20 seconds, renewed early
+chips: a=17 s left
+flows: req:a>ls res:ls>a@0.9 req:a>ls@2 res:ls>a@2.9 bad:b>ls@1.4
+set: 0=B after 20 s+
+== How long? | Trade-off | Short is quick and nervous, long is calm and slow
+After a crash, everybody waits until the lease ends. So a **short** lease brings the next server sooner. But a short pause of a healthy server, or a slow network, is then enough to lose it.
+Take it short when each second without a writer costs money. Take it long when a change is expensive and a wait is not. Measure your longest normal pause first.
+* Try it: find a lease that survives the pause and still changes over in under half a minute.
+chips: ls=how many seconds?
+flows: req:a>ls res:ls>a@0.9
+lab: leaselen
+== Pause | Failure | A sleeps, and wakes up sure of itself
+A checks: "I have the lease." Then it freezes for 30 seconds. Programs do that: the memory is cleaned up, or a virtual machine is moved. The lease ends, and B takes over and writes.
+Now A goes on **at the next line**. For A no time has passed, and it writes an old plan over the new one.
+* Good to know: one more check before the write does not help. The freeze can come between the check and the write.
+chips: a=frozen 30 s; b=new holder
+flows: req:b>ls res:ls>b@0.9 data:b>st@1.8 bad:a>st@3.2
+set: 1=old plan wins! 3=it happened!
+== Fencing | Solution | A number that only goes up
+With each lease the service gives a number: 33 for A, then 34 for B. This is a **fencing token**. Each write carries it. The storage remembers the **highest number it has seen**, and refuses a lower one.
+A wakes up and writes with 33. The storage has seen 34, and says no. It does not matter what A believes.
+* Key idea: the one who is asked to write makes the last decision, not the one who wants to write.
++ A number with each lease
++ The storage refuses old numbers
+chips: a=33; b=34; st=seen 34
+flows: req:b>ls res:ls>b@0.9 data:b>st@1.8 bad:a>st@3.2
+set: 1=refused+ 3=old one is refused+
+lab: fencewrite
+== Majority | Concept | Who watches the lock service?
+If the lock service is one machine, it is the next thing that fails. If it is two, a cut between them leaves two halves, and each could give out a lease. That is a **split brain**.
+So use three or five copies, and give out a lease only when **more than half** agree. Two halves can never both have a majority. The smaller side refuses.
+* Good to know: four copies survive one failure, just like three. That is why the number is almost always odd.
++ Three copies, two must agree
+chips: ls=2 of 3 agree
+flows: req:a>ls res:ls>a@0.9 bad:b>ls@0.4
+set: 2=majority goes on+
+see: consist-3=Majorities that overlap
+== No check | Trade-off | What if the other side cannot refuse?
+A mail server or a printer knows no fencing token. Then a lease makes two writers **rare**, and not impossible. You can make a repeat harmless, with an ID for each action. Or you put a small database in front that checks the number and then passes the work on. Something can still slip through behind it.
+If a rare repeat only costs a little work twice, the plain lease is enough. If it costs money or trust, pay for the check.
+* Good to know: ask of each lock: is it there to save work, or to keep the data right? Only the second kind needs fencing.
+chips: st=what if it cannot check?
+flows: data:b>st bad:a>st@1.2
+see: pay-2=The same request twice
+== Recap | Recap | End by itself, count up, refuse the old
+A lease ends without help. A number that only goes up shows who is late. A majority makes sure that only one lease is given out.
+* One line: never trust a server that says it is the leader. Let the storage check.
+flows: req:a>ls res:ls>a@0.9 data:a>st@1.8
+?? A server checks its lease, freezes for a minute and then writes. What stops the damage? | A second check directly before the write | *A storage that refuses its old number | A lease that is twice as long as before | The freeze can come after any check, and can be longer than any lease. Only the receiver of the write can see that the number is old.
+?? Your lock service has four copies. How many may fail while it still gives out leases? | *One, because three of four are a majority | Two, because half of them are still there | Three, as long as one copy still answers | More than half of four is three. So four copies survive no more failures than three do.
 @observe | Monitoring | chart | blue | Reliability
 Know that it hurts before the customers call, and find out where.
 metrics: You learn from / Alerts at night / Find the cause / Ship or fix?

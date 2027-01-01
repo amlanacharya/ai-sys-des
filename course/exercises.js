@@ -1550,7 +1550,7 @@ Stop when my design has shut you out. Give the minutes that passed. Do not repai
 @lostevent | The order that nobody packed | cart | green | What if it breaks?
 A shop takes 50,000 orders a day. Its code writes the order into the database and then sends a message to the warehouse. Last month 31 orders were paid and never packed. Twelve parcels were packed for orders that do not exist. A developer says: "Put both into one transaction, then it is solved." The database and the message broker are two systems.
 time: 2 hours
-lessons: transact queue stream pay retry
+lessons: outbox transact queue stream pay retry
 sheet: Decision page
 also: Change one fact; Score my decision
 you: Between which two lines of code do the 31 orders get lost? And how can the twelve parcels happen? Draw both as a sequence of steps.
@@ -1576,7 +1576,7 @@ Show the command, the real output, and what you did not test.
 @twoleaders | Two bosses in one building | server | lilac | What if it breaks?
 A wholesaler keeps its stock in a database with a leader in building A and a copy in building B. On Tuesday the cable between them was cut for 90 seconds. After ten seconds the copy made itself leader. Building A never knew. It took 4,100 changes in that time, and B took 2,600. Now the cable works again, and for 380 articles the two do not agree.
 time: 1 hour
-lessons: replicate failover consist
+lessons: lease replicate failover consist
 sheet: Decision page
 also: Change one fact; Score my decision
 you: It is now. What do you stop first, and what may go on?
@@ -1865,7 +1865,7 @@ If my page does not answer their question, let them write a mail to the festival
 @nearest | The nearest one is across the river | globe | green | Design it from nothing
 A bicycle courier service has 60,000 couriers on the road. Each telephone sends its place every four seconds. 500 times a second a customer asks: who is near me? Today a query goes through all couriers and calculates the distance. The list is right, but it takes six seconds. And twice a day two customers get the same courier. Sometimes the nearest one is on the other side of the river.
 time: 2 hours
-lessons: index shard realtime transact
+lessons: nearby index shard realtime transact
 sheet: Decision page
 also: Change one fact; Score my decision
 you: How many places arrive each second? How many of them will anybody ever read?
@@ -1893,7 +1893,7 @@ Do not change the slow way to make them agree.
 @twoeditors | Both of them typed | doc | lilac | Design it from nothing
 Two inspectors check a railway tunnel, and both write in the same report. In the tunnel there is no network for three hours. Outside both telephones send what they have, and the later one wins. Last month a crack disappeared from a report in this way. One of the two telephones had a clock that was twelve minutes fast. The head of the inspectors says: "Nothing may ever get lost, and nobody should have to think about it."
 time: 2 hours
-lessons: consist realtime chat replicate
+lessons: offline consist realtime chat replicate
 sheet: Decision page
 also: Change one fact; Score my decision
 you: What exactly happened with the crack? Write the events with both clocks.
@@ -1945,7 +1945,7 @@ If it cannot happen, quote the part of my rule that prevents it. No improvements
 @oncejob | Every night at two | clock | orange | Design it from nothing
 At 2:00 a program sends the bills of an electricity company. It needs five hours and ten minutes, and at 7:00 the offices open. For safety it is installed on three servers. Last month two of them believed that it was their turn, and 1,900 customers got two bills. In October the clocks go back, and there are two o'clocks. The company grows by 3% a month.
 time: 2 hours
-lessons: queue retry failover longrun transact
+lessons: lease queue retry failover longrun transact
 sheet: Decision page
 also: Change one fact; Score my decision
 you: Three servers, and one should do it. Who decides, and what if this one falls asleep in the middle?
