@@ -272,7 +272,8 @@ const walk = async (browser, [width, height]) => {
   let where = 'start';
   watch(page, problems, () => `${width}px ${where}`);
   await blockWeb(page);
-  await page.goto(PAGE_URL);
+  // Not #home: the walk starts there, and only a new hash gives a hashchange.
+  await page.goto(`${PAGE_URL}#references`);
   const hashes = await page.evaluate(() => ['home', 'references', 'exercises', 'break', ...Object.keys(BREAK_SYSTEMS).map(id => 'break-'+id), ...EXERCISES.map(e => `exercise-${e.id}`), ...LESSONS.flatMap(l => l.steps.map((_, i) => `${l.id}-${i + 1}`))]);
   for (where of hashes) {
     const bad = await page.evaluate(async h => {
@@ -318,7 +319,7 @@ const progress = async browser => {
   await open('home');
   expect((await card('memory')).includes('Done'), 'a finished lesson lost its mark after "Try again"');
   const other = await context.newPage(), answer = async (p, id) => { const hash = `${id}-${await p.evaluate(x => LESSONS.find(l => l.id === x).steps.length, id)}`; await p.goto(`${PAGE_URL}#${hash}`); await shows(p, hash); await p.locator('.qz button').first().click(); };
-  await other.goto(PAGE_URL); await answer(page, 'plan'); await answer(other, 'execute');
+  await other.goto(`${PAGE_URL}#home`); await answer(page, 'plan'); await answer(other, 'execute');
   expect(await other.evaluate(() => { const a = JSON.parse(localStorage.getItem('aisys-quiz')).answers; return a.plan && a.execute; }), 'a second open tab overwrote answers');
   await open('home'); await page.locator('.foot a[href="#references"]').click();
   expect(await page.waitForFunction(() => document.querySelector('#home h1')?.textContent === 'References', null, { timeout: 5000 }).catch(() => false), 'the References link in the footer did not open the list');
@@ -563,7 +564,8 @@ const welcome = async (browser, [width, height], reducedMotion) => {
   const expect = (ok, text) => ok || problems.push(`${where}: ${text}`);
   watch(page, problems, () => where);
   await blockWeb(page);
-  await page.goto(`file://${at(WELCOME)}`);
+  await page.goto(PAGE_URL);
+  expect(await page.waitForURL(`**/${WELCOME}`, { timeout: 5000 }).then(() => true, () => false), 'the plain address should open the welcome page');
   const go = async place => {
     await page.evaluate(p => { const f = document.querySelector('#film'), s = document.querySelector('#stage'); scrollTo(0, p / 5.25 * (f.offsetHeight - s.offsetHeight)); }, place);
     return page.waitForFunction(p => Math.abs(document.body.dataset.place - p) < .02, place, { timeout: 5000 }).then(() => true, () => false);
@@ -585,6 +587,8 @@ const welcome = async (browser, [width, height], reducedMotion) => {
     await page.mouse.click(dot[0], dot[1]);
     expect(await page.waitForURL(/\/index\.html#\w+-1$/, { timeout: 5000 }).then(() => !page.url().includes('welcome'), () => false), 'a dot of the ring did not open a lesson');
   }
+  await opener(page)('gateway-3');
+  expect(await page.locator('#head h1').innerText() === 'LLM gateway', 'an address with a # should go straight to its lesson');
   await page.close();
   return problems;
 };

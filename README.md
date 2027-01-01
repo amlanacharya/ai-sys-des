@@ -1,6 +1,6 @@
 # ai-sys-des
 
-An interactive course on system design, with an AI track, a Basics track and practice exercises with prompts for AI agents. One static page with no build step: `index.html`, and the text in `course/`, one file for each topic. Open `index.html` to use it. To publish it, copy both.
+An interactive course on system design, with an AI track, a Basics track and practice exercises with prompts for AI agents. One static page with no build step: `index.html`, and the text in `course/`, one file for each topic. Open `index.html` to use it. To publish it, copy `index.html`, `course/` and `welcome/`.
 
 ## Check a change
 
@@ -24,7 +24,7 @@ A new rule needs a case in `check.test.js` that breaks it and one that passes.
 | `course/references.js` | All references |
 | `course/prompts.js` | Prompts for any task, shown on the Practice page |
 | `course/exercises.js` | The exercises, each with its own prompts |
-| `welcome/index.html` | The welcome page, at `/welcome`. Scrolling follows one question through a system. It draws one line for each lesson in the catalog |
+| `welcome/index.html` | The welcome page. `index.html` opens it when the address has no `#`; `#home` is the lesson list. Scrolling follows one question through a system. It draws one line for each lesson in the catalog |
 | `welcome/lesson-*.webp`, `welcome/phone-*.webp` | Pictures of step 3 of the gateway lesson on a desktop and a phone, light and dark. Take them again when a lesson page looks different |
 | `course/catalog.js` | One line for each lesson and exercise, for the lists and the search. Written by `--save`, never by hand |
 | `index.html`, `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |

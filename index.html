@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// The plain address opens the welcome page. An address with a # goes straight to its lesson, so old links keep working.
+if (!location.hash) location.replace('welcome/index.html' + location.search);
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI systems, step by step</title>
 <meta name="claude:search" content="An interactive course on AI system design. Lessons in two tracks, with quizzes, reading paths and practice exercises with prompts for AI agents. The AI track covers how models work, GPUs, load tests, serving engines, fine-tuning, prompting, LLM serving, RAG, memory, agents, voice, search, media, evaluation, moderation, document AI, code systems, engineering fundamentals, agent internals, harness engineering and domain systems. The basics track covers load balancing, caching, databases, queues, reliability and classic designs. The reader steps through animated isometric diagrams, moves sliders in small labs and answers quick checks. Warm paper look with pastel blocks and monospace type. Also: system design interview prep, architecture explainer.">
