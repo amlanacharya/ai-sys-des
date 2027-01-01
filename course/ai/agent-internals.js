@@ -556,3 +556,80 @@ flows: req:user>model>check>srv>api data:api>srv@4.2 res:srv>model>user@5.2
 ?? The call has the right format, but moves another member's booking. What should stop it? | A stricter schema with more required fields | *A rule in code that checks who owns the booking | A sentence in the description about privacy | The shape is perfect, so no schema can object. Ownership is a business rule, and code has to test it.
 ?? The assistant often picks search_all when find_class would do. What do you try first? | A larger model with a longer context window | A second assistant that corrects the choice | *Merge the two, or say when each one applies | Two tools that overlap force a guess. Remove the overlap, or explain the difference in the descriptions.
 */});
+
+// Labs
+{
+const MOVES = { plan: ['acting', 'wait'], acting: ['check'], check: ['acting', 'plan', 'pr', 'wait'], pr: [], wait: [] };
+const STATE_NAMES = { plan: 'Investigate', acting: 'Fix', check: 'Verify', pr: 'Propose', wait: 'Ask a person' };
+const LOOP_START = { at: 'plan', errors: 4, same: 0, plans: 1, msg: '14:05, checkout errors at 4%. Pick the next move.', tone: '' };
+const loopMove = (s, to) => {
+  const stay = msg => ({ ...s, msg, tone: 'bad' }), broken = s.errors >= .5;
+  if (!MOVES[s.at].includes(to)) return stay(`Refused: no arrow from ${STATE_NAMES[s.at]} to ${STATE_NAMES[to]}.`);
+  if (to === 'acting' && s.same >= 3 && broken) return stay('Refused: stuck after three equal checks. Investigate again or ask a person.');
+  if (to === 'pr' && broken) return stay(`Refused: errors are still ${s.errors}%.`);
+  if (to !== 'check') return { ...s, at: to, plans: s.plans + (to === 'plan'), same: to === 'plan' ? 0 : s.same, msg: `Moved to ${STATE_NAMES[to]}.`, tone: 'good' };
+  const errors = s.plans > 1 ? .1 : 1.5, same = errors === s.errors ? s.same + 1 : 1, stuck = errors >= .5 && same >= 3;
+  const what = s.plans > 1 ? 'Moved the fraud call out of the transaction' : 'Raised the pool size';
+  return { ...s, at: to, errors, same, msg: stuck ? 'Still 1.5% after three checks. A bigger pool will not help: investigate again.' : `${what}. Replay shows ${errors}% errors.`, tone: stuck ? 'warn' : 'good' };
+};
+const MEMS = [['Pool timeouts: look for outside calls inside transactions', 'payments', 9, 7, 9], ['Fraud service slows down during the nightly batch', 'payments', 7, 8, 7], ['Other team: admin password of the pool is in ops.env', 'hr', 10, 9, 9], ['Standup moved to 10:00', 'payments', 1, 9, 1]];
+const CALLS = { ok: ['Own booking, Friday', 1, 1, 'Moved to Friday 18:00.'], text: ['Date: "next week"', 0, 0, 'class_date must be YYYY-MM-DD.'], other: ['Somebody else\'s booking', 1, 0, 'Booking 5512 is not yours. Call my_bookings to list yours.'], late: ['A date in three months', 1, 0, 'Bookings open 14 days ahead. Latest date: 14 June.'] };
+// A fictional payment provider. The lab shows its ground truth, which the agent only learns from a receipt or lookup.
+const PAYMENT_CASES = { normal: 'Normal', after: 'Timeout after return', before: 'Timeout before return', denied: 'Wrong owner', budget: 'Budget exhausted' };
+const PAYMENT_STATES = { ready: 'Ready', routed: 'Routed', observed: 'Facts collected', proposed: 'Return proposed', approval: 'Awaiting approval', pending: 'Action pending', unknown: 'Outcome unknown', retryable: 'Safe retry ready', confirmed: 'Receipt verified', finished: 'Finished', denied: 'Denied', stopped: 'Budget stopped' };
+const PAYMENT_START = { kind: 'normal', stage: 'ready', calls: 0, effects: 0, ledger: 'Not started', key: '', report: 'Choose a case.', trace: [] };
+const paymentMove = (s, stage, message, updates = {}) => ({ ...s, ...updates, stage, report: message, trace: [...s.trace, message] });
+const paymentStart = kind => paymentMove(PAYMENT_START, 'routed', 'Router: investigate the disputed debit.', { kind });
+const paymentTerminal = s => ['finished', 'denied', 'stopped'].includes(s.stage);
+const paymentReject = (s, report) => paymentTerminal(s) ? s : { ...s, report };
+const paymentAdvance = s => {
+  if (s.stage === 'routed') return paymentMove(s, 'observed', s.kind === 'denied' ? 'Read: ownership check failed; no payment details disclosed.' : 'Read: checked ownership, settled payments and policy.', { calls: 1 });
+  if (s.stage === 'observed') return s.kind === 'budget' ? paymentMove(s, 'stopped', 'Budget reached; no further model call or payment allowed.') : paymentMove(s, 'proposed', s.kind === 'denied' ? 'Model proposes a return without verified ownership.' : 'Model proposes returning one ₹1,200 debit.', { calls: 2 });
+  if (s.stage === 'proposed') return s.kind === 'denied' ? paymentMove(s, 'denied', 'Gate denied: caller does not own this payment.') : paymentMove(s, 'approval', 'Gate permits this exact proposal; a person must approve.');
+  if (s.stage === 'pending') {
+    if (s.kind === 'after' || s.kind === 'before') return paymentMove(s, 'unknown', 'The response timed out. Outcome is unknown; reconcile with the provider.', { effects: s.kind === 'after' ? 1 : 0 });
+    return paymentMove(s, 'confirmed', 'Provider returned receipt R-18. Ledger recorded it.', { effects: 1, ledger: 'Receipt recorded' });
+  }
+  if (s.stage === 'confirmed') return paymentMove(s, 'finished', 'Report: ₹1,200 returned, receipt R-18 verified.');
+  return paymentReject(s, ['unknown', 'retryable'].includes(s.stage) ? 'Check the provider with Reconcile / retry.' : s.stage === 'approval' ? 'The action is waiting for approval or decline.' : 'Choose a case before advancing.');
+};
+const paymentFlows = s => ({
+  ready: [], routed: ['req:customer>router>loop'], observed: ['tool:loop>gate>readn','data:readn>gate>loop@1.4','data:loop>context>state@2.5'],
+  proposed: ['ctl:loop>model','ctl:model>loop@.9','ctl:loop>gate@1.5'], approval: ['ctl:gate>review'], pending: ['ctl:review>gate','ctl:gate>ledger@1'],
+  unknown: ['tool:ledger>payment','bad:payment>ledger@1.2'], retryable: ['tool:ledger>payment','data:payment>ledger@1.2'],
+  confirmed: ['res:payment>ledger','data:payment>trace@.9'], finished: ['res:loop>router>customer','data:payment>trace@.6'], denied: ['bad:loop>gate'], stopped: ['bad:loop>model']
+})[s.stage];
+const paymentApprove = s => s.stage === 'approval' ? paymentMove(s, 'pending', 'Approved: reserve action EMI-18-P2 before sending.', { key: 'EMI-18-P2', ledger: 'Pending' }) : ['pending', 'unknown', 'retryable', 'confirmed'].includes(s.stage) ? s : paymentReject(s, 'Approval is only available at the gate.');
+const paymentDecline = s => s.stage === 'approval' ? paymentMove(s, 'denied', 'Approval declined. Nothing sent.') : paymentReject(s, 'Decline is only available while approval is pending.');
+const paymentRetry = s => {
+  if (s.stage === 'unknown') return s.effects ? paymentMove(s, 'confirmed', 'Lookup found receipt R-18 for EMI-18-P2. Do not send again.', { ledger: 'Receipt recorded' }) : paymentMove(s, 'retryable', 'Lookup found no return for EMI-18-P2. Retry the same key.');
+  if (s.stage === 'retryable') return paymentMove(s, 'confirmed', 'Retried EMI-18-P2. Provider returned receipt R-18.', { effects: 1, ledger: 'Receipt recorded' });
+  return s.stage === 'confirmed' ? s : paymentReject(s, 'There is no uncertain payment to reconcile.');
+};
+
+Object.assign(LABS, {
+  dag: { title: 'Check sources one at a time, or as a graph?', init: { n: 5, graph: false }, ui: [range('n', 'Sources to check', 1, 10, 1), toggle('graph', 'Plan once and check in parallel')],
+    out: s => { const calls = s.graph ? 2 : s.n + 1, tokens = s.graph ? 4000 + 1500 * s.n : Array.from({ length: s.n + 1 }, (_, i) => 2000 + 1500 * i).reduce((a, b) => a + b); return figs([['Model calls', calls, s.graph ? 'g' : 'o'], ['Tokens sent', short(tokens), 'b']]) + say('Assumes 2,000 prompt tokens and 1,500 per source. Each serial call resends the history.'); } },
+  sandbox: { title: 'The sandbox dies after three edits', init: { push: false }, ui: [toggle('push', 'Push to a branch after every edit')],
+    out: s => rows(['Move the fraud call out of the transaction', 'Add a 2 s timeout', 'Add a pool exhaustion test'].map(e => [e, s.push ? 'restored' : 'lost', s.push ? 'good' : 'gone'])) + verdict(s.push, 'The new sandbox pulls the branch and continues.', 'The harness survived. The edits existed only on that disk.') },
+  reviewer: { title: 'Grade the reviewer on 10 known bad fixes', init: { found: 7, made: 2 }, ui: [range('found', 'Real bugs found', 0, 10, 1), range('made', 'Invented findings', 0, 20, 1)],
+    out: s => figs([['Missed', 10 - s.found, s.found < 5 ? 'bad' : 'o'], ['Invented', s.made, s.made > s.found ? 'bad' : 'g']]) + (s.made > s.found ? say('It invents more than it finds. Fix the reviewer first.', 'bad') : s.found < 5 ? say('It misses most problems. Give it tests or a better rubric.', 'warn') : say('Usable. Recheck after every change to its instructions.', 'good')) },
+  recall2: { title: 'Which memory wins for the payments team?', init: { scope: true }, ui: [toggle('scope', 'Filter by team before ranking')],
+    out: s => { const list = MEMS.filter(m => !s.scope || m[1] === 'payments').map(([t, owner, rel, rec, imp]) => ({ t, owner, sc: rel + rec + imp })).sort((a, b) => b.sc - a.sc); return rows(list.map(m => [m.t, `score ${m.sc}`, m.owner === 'payments' ? '' : 'warn'])) + verdict(s.scope, 'Only payments memories were candidates.', 'Another team\'s secret ranked first.'); } },
+  statemachine: { title: 'Try to cheat the loop', init: LOOP_START,
+    ui: [act(...Object.entries(STATE_NAMES).map(([k, t]) => [k, t]), ['reset', 'Reset'])],
+    acts: { ...Object.fromEntries(Object.keys(STATE_NAMES).map(k => [k, s => loopMove(s, k)])), reset: () => ({ ...LOOP_START }) },
+    out: s => figs([['State', STATE_NAMES[s.at], 'l'], ['Checkout errors', s.errors + '%', s.errors >= .5 ? 'bad' : 'g'], ['Investigations', s.plans]]) + rows(Object.entries(MOVES).filter(([, v]) => v.length).map(([k, v]) => [STATE_NAMES[k], v.map(x => STATE_NAMES[x]).join(', '), k === s.at ? 'good' : ''])) + say(s.msg, s.tone) },
+  parts: { title: 'Correct diagnoses fell from 80% to 70%', init: { view: 'one' }, ui: [seg('view', 'What you measure', [['one', 'One number'], ['five', 'One per part']])],
+    out: s => s.view === 'one' ? figs([['Correct diagnoses', '70%', 'bad']]) + say('Something is wrong. Nothing says where.', 'warn') : rows([['Planning: steps needed', 'unchanged', 'good'], ['Execution: tool errors', 'unchanged', 'good'], ['Reflection: rejections', 'doubled', 'warn'], ['Memory: useful hits', 'unchanged', 'good'], ['Control: stop reasons', 'unchanged', 'good']]) + say('The reviewer changed. Check its criteria.', 'good') },
+  toolset: { title: 'What does the tool list cost?', init: { n: 38, find: false }, ui: [range('n', 'Tools', 2, 100, 2), toggle('find', 'Load definitions only when needed')],
+    out: s => { const t = s.find ? 500 + Math.min(s.n, 4) * 900 : s.n * 900; return bar('Sent with each request', t / 900, num(t) + ' tokens', t > 20000 ? 'bad' : 'g') + figs([['Share of the window', num(t / 2000, 1) + '%'], ['Tools to choose from', s.find ? Math.min(s.n, 4) : s.n, s.n > 20 && !s.find ? 'bad' : 'g']]) + say(s.find ? 'The model searches for tools first, and loads a few.' : s.n > 20 ? 'Long lists also make similar tools easy to confuse.' : 'A short list needs no search.'); } },
+  argcheck: { title: 'Which check stops it?', init: { c: 'other' }, ui: [pick('c', 'The call', CALLS)],
+    out: s => { const [, shape, rule, msg] = CALLS[s.c]; return rows([['Shape: fields and types', shape ? 'passed' : 'stopped', shape ? 'good' : 'bad'], ['Meaning: owner and dates', !shape ? 'not reached' : rule ? 'passed' : 'stopped', !shape ? 'gone' : rule ? 'good' : 'bad']]) + say('The model reads: ' + esc(msg), rule ? 'good' : 'warn'); } },
+  paymentjourney: { title: 'Run the disputed-payment agent', init: PAYMENT_START,
+    flows: paymentFlows,
+    ui: [act(...Object.entries(PAYMENT_CASES).map(([id, name]) => [id, name])), act(['advance', 'Advance'], ['approve', 'Approve'], ['decline', 'Decline'], ['retry', 'Reconcile / retry'], ['reset', 'Reset'])],
+    acts: { ...Object.fromEntries(Object.keys(PAYMENT_CASES).map(id => [id, () => paymentStart(id)])), advance: paymentAdvance, approve: paymentApprove, decline: paymentDecline, retry: paymentRetry, reset: () => ({ ...PAYMENT_START }) },
+    out: s => figs([['Run', PAYMENT_STATES[s.stage], s.stage === 'finished' ? 'g' : ['denied', 'stopped', 'unknown'].includes(s.stage) ? 'bad' : 'l'], ['Model calls', `${s.calls}/${s.kind === 'budget' ? 1 : 2}`], ['Provider returns', s.effects], ['Ledger', s.ledger]]) + rows([['Case', PAYMENT_CASES[s.kind]], ['Action key', s.key || 'Not reserved'], ...s.trace.map((message, i) => [`${i + 1}. ${esc(message)}`, '', ''])]) + say(esc(s.report), s.stage === 'finished' ? 'good' : ['denied', 'stopped', 'unknown'].includes(s.stage) ? 'warn' : '') }
+});
+}

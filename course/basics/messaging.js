@@ -258,3 +258,24 @@ flows: req:u2>g2 data:g2>ps@1.8 data:ps>g1@3.6 res:g1>u1@4.5 res:g1>u1@5
 ?? A page shows live share prices, and users only watch. What fits best? | A WebSocket with messages both ways | *Server-sent events over plain HTTP | A new request every 100 ms | Updates flow one way, from server to browser. Server-sent events do exactly this over plain HTTP and reconnect by themselves.
 ?? A phone reconnects after a tunnel. How does it get what it missed? | *It sends the ID of the last event it saw | It loads the whole history from the start | It waits for the next message to arrive | The server can then send only what came later. Without that ID it cannot know.
 */});
+
+// Labs
+{
+// What both sides know after the program stops
+const SENT = {
+  save: { no: ['Saved', 'Knows her', 'g'], mid: ['Saved', 'Never hears of her', 'bad'], late: ['Saved', 'Knows her', 'g'] },
+  send: { no: ['Saved', 'Knows her', 'g'], mid: ['Not there', 'Opens for a stranger', 'bad'], late: ['Saved', 'Knows her', 'g'] },
+  box: { no: ['Saved', 'Knows her', 'g'], mid: ['Saved, message waits', 'Knows her after the restart', 'g'], late: ['Saved, sent twice', 'Knows her, skips the repeat', 'g'] }
+};
+
+Object.assign(LABS, {
+  queue: { title: 'A sale begins', init: { inn: 500, w: 4, m: 10 }, ui: [range('inn', 'Jobs per minute in the rush', 50, 2000, 50), range('w', 'Workers (50 jobs a minute each)', 1, 40, 1), range('m', 'Rush lasts', 5, 60, 5, v => v + ' min')],
+    out: s => { const cap = s.w * 50, back = Math.max(0, (s.inn - cap) * s.m), rest = 50, drain = cap > rest ? back / (cap - rest) : Infinity; return bar('Longest line', Math.min(100, back / 200), num(back) + ' jobs', back > 5000 ? 'bad' : back ? 'o' : 'g') + figs([['Longest wait', num(back / cap, 1) + ' min', back / cap > 15 ? 'bad' : ''], ['Empty again after', !back ? 'never full' : drain === Infinity ? 'never' : num(drain) + ' min', drain === Infinity && back ? 'bad' : 'g']]) + say('After the rush, 50 jobs a minute still arrive.'); } },
+  partitions: { title: 'One consumer group', init: { p: 4, c: 3 }, ui: [range('p', 'Partitions', 1, 12, 1), range('c', 'Consumers in the group', 1, 12, 1)],
+    out: s => rows(Array.from({ length: s.c }, (_, i) => { const own = Array.from({ length: s.p }, (_, k) => k).filter(k => k % s.c === i).map(k => 'P' + (k + 1)); return [`Consumer ${i + 1}`, own.length ? own.join(', ') : 'idle', own.length ? 'good' : 'gone']; })) + verdict(s.c <= s.p, s.p % s.c ? 'Everyone works, but some have more to do.' : 'Evenly shared.', `${s.c - s.p} idle. Only more partitions would help.`) },
+  push: { title: 'Four ways to stay up to date', init: { k: 'poll', u: 50, sec: 5 }, ui: [seg('k', 'Method', [['poll', 'Polling'], ['long', 'Long polling'], ['sse', 'Server-sent events'], ['ws', 'WebSocket']]), range('u', 'Users online', 5, 500, 5, v => v + 'K'), range('sec', 'Poll every', 1, 60, 1, v => v + ' s')],
+    out: s => { const u = s.u * 1000, r = { poll: u / s.sec, long: u / 20, sse: 0, ws: 0 }[s.k]; return figs([['Requests per second', num(r), r > 2e4 ? 'bad' : 'g'], ['Average delay', s.k === 'poll' ? num(s.sec / 2, 1) + ' s' : 'about 0', s.k === 'poll' && s.sec > 6 ? 'bad' : 'g'], ['Empty answers', s.k === 'poll' ? Math.round(Math.max(0, 1 - s.sec / 20) * 100) + '%' : '0%', s.k === 'poll' ? 'o' : 'g'], ['Open connections', s.k === 'poll' ? 'short' : num(u)]]) + say({ poll: 'Simple, and works everywhere.', long: 'A new request after each update.', sse: 'One way, server to browser. Reconnects by itself.', ws: 'Both directions. You handle reconnecting yourself.' }[s.k]); } },
+  sendorder: { title: 'Stop the program here', init: { o: 'save', c: 'mid' }, ui: [seg('o', 'Design', [['save', 'Save, then send'], ['send', 'Send, then save'], ['box', 'Outbox']]), seg('c', 'The program stops', [['no', 'never'], ['mid', 'between the two'], ['late', 'after both, before its last note']])],
+    out: s => { const [d, k, t] = SENT[s.o][s.c]; return rows([['Database', d], ['Door system', k, t === 'bad' ? 'bad' : 'good']]) + verdict(t === 'g', 'Both sides agree in the end.', 'The two disagree for ever, and no error appears.'); } }
+});
+}

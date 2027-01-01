@@ -369,3 +369,93 @@ flows: job:fixed>bot>model>judge>days req:pupil>bot@1 data:person>judge@2
 ?? The fixed essays score as before. The real ones have fallen by six points. What is likely? | *Other pupils send other kinds of essays now | The supplier has changed the model | A wrong route sends some essays to a slow server | The system does the same work on the same essays as before. So what comes in must be different.
 ?? Last month's version, run today, scores seven points below its own old score. What have you learned? | *Something outside your version has changed | Your new prompt is worse than the old one | The judge should be replaced by a larger one first | You changed nothing in that version, and it still got worse. It can be the model, the servers or the judge, so check the judge on old answers too.
 */});
+
+// Labs
+{
+const PATIENTS = {
+  a: ['Patient 1', [['First word, typical', '6.2 s', 'bad'], ['Gap', '21 ms'], ['Chats running', '32 of 32'], ['Waiting', '84', 'bad'], ['Memory for chats', '45%'], ['Prompt already known', '70%']], 'seats', 'All 32 places are taken, and more than half of the memory is empty. Allow more chats at once. If the memory fills up, add a copy.'],
+  b: ['Patient 2', [['First word, typical', '3.8 s', 'bad'], ['Gap', '19 ms'], ['Chats running', '11 of 64'], ['Waiting', '0'], ['Memory for chats', '30%'], ['Prompt already known', '3% (last week 78%)', 'bad']], 'known', 'Nobody waits and there is room. But the server reads everything again. Somebody put the date or a name at the top of the prompt. Move it to the end.'],
+  c: ['Patient 3', [['First word, typical', '0.5 s'], ['Gap, average', '24 ms'], ['Gap, worst 1%', '2.4 s', 'bad'], ['Waiting', '1'], ['Memory for chats', '61%'], ['Longest prompt', '90,000 tokens', 'bad']], 'long', 'The average looks healthy, but the text freezes. Each time, a giant prompt is being read. Cut long prompts into smaller pieces, or give them their own copy.'],
+  d: ['Patient 4', [['First word, slowest 5%', '5.1 s', 'bad'], ['Gap', '48 ms', 'bad'], ['Chats running', '96 of 128'], ['Waiting', '22'], ['Memory for chats', '99%', 'bad'], ['Chats paused', '40 a minute', 'bad']], 'memory', 'The memory is full. Chats are thrown out and calculated again, which costs time for all. Fewer places here, shorter chats, or one more copy.'],
+  e: ['Patient 5', [['First word, at the customer', '3.4 s', 'bad'], ['First word, at the engine', '0.3 s'], ['Gap', '20 ms'], ['Waiting', '0'], ['Memory for chats', '38%'], ['Prompt already known', '74%']], 'own', 'The engine answers after 0.3 seconds. The other 3.1 are yours: a slow search, a check that runs first, or a long way through the network.']
+};
+const ILL = { seats: 'Too few places', known: 'Known part is lost', long: 'Long prompts of others', memory: 'Memory is full', own: 'Own work before the call' };
+const GAPS = {
+  even: ['Even', () => 20, 'Even and quick. This is how it should look.'],
+  freeze: ['One break', i => i === 24 ? 2000 : 20, 'The average rose to 70 ms, which still sounds good. The reader saw the text freeze for two seconds. Somebody else sent a very long prompt.'],
+  lumps: ['Lumps', i => i % 8 ? 0 : 160, 'Same average as "Even", and it looks broken. The engine is fine. Something on the way, often a proxy, collects words before it passes them on.'],
+  busy: ['All slow', () => 110, 'Every gap is long. Too many chats share the card, or the card is slow for this model.']
+};
+const FLAGS = {
+  mem: ['Memory it may take', ['--gpu-memory-utilization', '--mem-fraction-static', 'free_gpu_memory_fraction'], 'Too high: it crashes when a large prompt arrives. Too low: less room for chats. Current vLLM measures this itself on NVIDIA cards.'],
+  seats: ['Chats at once', ['--max-num-seqs', '--max-running-requests', 'max_batch_size'], 'Too high: the memory fills up, chats are paused. Too low: people wait while the card has room.'],
+  len: ['Longest chat', ['--max-model-len', '--context-length', 'max_seq_len'], 'Too high: one giant chat can push out many small ones. Too low: long questions are refused.'],
+  piece: ['Piece per round', ['--max-num-batched-tokens', '--chunked-prefill-size', 'max_num_tokens'], 'Large: first words come sooner, the text of others stutters. Small: the text flows, first words come later.'],
+  reuse: ['Prefix cache', ['on by default: --enable-prefix-caching', 'on by default, off with --disable-radix-cache', 'enable_block_reuse'], 'It helps only when requests begin with the same text. Put what never changes first.']
+};
+const ENGINES = { v: ['vLLM', 0], s: ['SGLang', 1], t: ['TensorRT-LLM', 2] };
+const seatRun = ({ n, len }) => { const room = Math.floor(58 * 1048576 / 128 / (len * 1000)), run = Math.min(100, n), paused = Math.max(0, run - room); return { room, run, paused, use: Math.min(100, share(run, room)), out: Math.max(0, 100 - run), good: run - paused * 1.5 }; };
+const NAMES = {
+  first: ['First wait', { v: 'vllm:time_to_first_token_seconds', s: 'sglang:time_to_first_token_seconds', b: 'TimeToFirstToken', a: 'Time to Response, for streamed answers' }, 'It is the clock of the server. Record it in your app as well.'],
+  gap: ['Gap', { v: 'vllm:inter_token_latency_seconds', s: 'sglang:inter_token_latency_seconds', b: '', a: 'Time Between Tokens' }, 'If it is missing: (whole time - first wait) / (tokens - 1).'],
+  line: ['Waiting', { v: 'vllm:num_requests_waiting', s: 'sglang:num_queue_reqs', b: '', a: '' }, 'A rented model hides its queue. Watch refused calls (429 or throttled) and a growing first wait.'],
+  room: ['Memory for chats', { v: 'vllm:kv_cache_usage_perc', s: 'sglang:token_usage', b: '', a: '' }, 'Only on your own cards. With reserved capacity, watch how much of the reservation is used.'],
+  known: ['Prefix cache hits', { v: 'vllm:prefix_cache_hits / _queries', s: 'sglang:cache_hit_rate', b: 'CacheReadInputTokenCount', a: 'Prompt Token Cache Match Rate' }, 'A sudden fall means that the beginning of your prompt has changed.']
+};
+const PLATFORMS = { v: ['vLLM'], s: ['SGLang'], b: ['Amazon Bedrock'], a: ['Azure, Foundry'] };
+const TROUBLE = { spike: ['3 bad minutes', 100, 3 / 60], leak: ['3% bad, for 3 days', 3, 72], down: ['90% bad, for 2 hours', 90, 2] };
+const alarmRun = ({ t, r }) => {
+  const [, bad, h] = TROUBLE[t], used = bad / 100 * h / 7.2 * 100, day = 24 / bad, hour = 14.4 / bad, slow = 72 / bad;
+  if (r === 'now') return { used, wake: 'after 1 minute', ring: true, why: t === 'spike' ? 'You wake up, and it is over. After five nights like this, you turn the alarm off.' : t === 'leak' ? 'You wake up for something that could have waited until morning.' : 'Quick, and right this time. But it also rings for every small thing.' };
+  if (r === 'day') return h > day ? { used, wake: 'after ' + (day < 1 ? num(day * 60) + ' minutes' : num(day) + ' hours'), ring: true, why: t === 'down' ? 'It rings. But it goes on ringing for almost a day after the repair, because the bad hours stay in the average.' : 'It notices, but at any hour of the night, for something slow.' } : { used, wake: 'never', ring: false, why: 'Quiet, and that is right.' };
+  return bad > 14.4 && h > hour ? { used, wake: 'after ' + num(hour * 60) + ' minutes', ring: true, why: 'Serious and still going on, so it rings. Five minutes after the repair it is quiet.' } : t === 'leak' ? { used, wake: 'no: a task after ' + num(slow) + ' hours', ring: false, why: 'Nobody is woken. A second, slow rule writes a task for the next working day.' } : { used, wake: 'never', ring: false, why: 'It used less than 1% of the budget. You sleep.' };
+};
+const NIGHTS = {
+  a: ['Night 1', 'Useful answers -22%', 'back', { changes: 'Prompt version 31 went live at 02:45', answers: 'Wrong sailing times since 02:47, all routes', calls: 'Normal: 0.6 s, no errors', machines: 'Normal', callers: 'Normal: guests only' }, 'The drop began two minutes after the release. Going back ends it.'],
+  b: ['Night 2', 'First word after 7 s', 'limit', { changes: 'Nothing since Monday', answers: 'Correct, but late', calls: 'Slow start, normal gap, no errors', machines: '210 requests waiting, for both models', callers: '81% of all tokens come from "night-report"' }, 'A report for the office takes all the places. Limit it, and the guests move up. The second model was no way out, because the report fills both queues.'],
+  c: ['Night 3', '31% of answers fail', 'second', { changes: 'Nothing since Monday', answers: 'Missing for a third of guests, fine for the others', calls: 'Error 503 from the main model since 03:05', machines: 'Not yours: a rented model', callers: 'Normal: guests only' }, 'The supplier has a problem, and nothing of yours will repair it. Switch, and check every few minutes if the main model is back.'],
+  d: ['Night 4', 'Cost six times normal', 'tooloff', { changes: 'Nothing since Monday', answers: 'Fine, some take two minutes', calls: '48 rounds per question, normally 7. The harbour tool answers "timeout"', machines: 'Normal', callers: 'Normal: guests only' }, 'The assistant asks a dead tool again and again. Turn the tool off and tell guests to call the harbour. In the morning, add a limit on rounds.']
+};
+const LOOKS = { changes: 'What changed', answers: 'Answers', calls: 'Calls', machines: 'Machines', callers: 'Who is calling' };
+const DEEDS = { back: 'Go back one version', second: 'Switch to the second model', limit: 'Limit one caller', tooloff: 'Turn off one tool' };
+const nightAct = (kind, k) => s => { const id = `${s.c}:${k}`; return s[kind].includes(id) || s.did.includes(`${s.c}:${NIGHTS[s.c][2]}`) ? s : { ...s, [kind]: [...s[kind], id] }; };
+const SHIFTS = {
+  you: ['Your prompt', ['falls', 'falls', 'Both fall at the hour of your release. The easiest case.']],
+  sup: ['A default at the supplier', ['falls', 'falls', 'Both fall, and you released nothing. Run last month\'s version to prove it.']],
+  srv: ['One bad server of eight', ['falls a little', 'falls a little', 'One essay in eight is hit. Only the label "server" makes it clear.']],
+  use: ['A new school joins', ['same', 'falls', 'The system is as good as before, for the essays it was built for. Add essays of beginners to your fixed set.']]
+};
+const daysToSee = ({ d, n }) => { const p = .9, q = p - d / 100; return Math.ceil(7.84 * (p * (1 - p) + q * (1 - q)) / (n * (d / 100) ** 2)); };
+const SLICES = {
+  lang: ['Language', [['English', 420, 88], ['Spanish', 330, 86], ['Polish', 250, 87]], 'All about equal. The language is not the reason.'],
+  len: ['Length', [['short', 380, 89], ['medium', 410, 86], ['long', 210, 86]], 'Long essays are a little harder. That is normal, and it was so before.'],
+  srv: ['Server', [['A', 250, 93], ['B', 250, 92], ['C', 250, 70], ['D', 250, 93]], 'Here it is. Server C corrects 70% well, and the others 92 to 93%. Take C out, then find out how it differs.'],
+  ver: ['Prompt version', [['v14', 520, 87], ['v15', 480, 87]], 'No difference. Your last release is innocent.']
+};
+
+Object.assign(LABS, {
+  firstwait: { title: 'Build the first wait', init: { own: 300, q: 4, len: 6, hit: 70 }, ui: [range('own', 'Own work before the call', 0, 3000, 100, v => num(v) + ' ms'), range('q', 'People before you in the queue', 0, 60, 1), range('len', 'Length of the prompt', 1, 60, 1, v => v + 'K tokens'), range('hit', 'Known part of it', 0, 95, 5, v => v + '%')],
+    out: s => { const own = s.own / 1000, line = s.q * .15, read = s.len * (1 - s.hit / 100) / 10, all = own + line + read, top = Math.max(own, line, read); return [['Own work', own], ['Queue', line], ['Reading', read]].map(([l, v]) => bar(l, share(v, all || 1), secs(v), all <= 1 ? 'g' : v === top ? 'bad' : 'o')).join('') + figs([['First word after', secs(all), all <= 1 ? 'g' : 'bad']]) + say(all <= 1 ? 'Under a second. The largest part is still the first to look at.' : top === line ? 'Most of it is the queue. A faster card helps little. More places or another copy does.' : top === read ? (s.hit < 40 ? 'Most of it is reading text that the server could know. Put the fixed part first.' : 'Most of it is reading. Send less: fewer documents, a shorter history.') : 'Most of it is your own code. No engine and no card can repair that.', all <= 1 ? 'good' : 'warn'); } },
+  gapview: { title: '40 words, one after the other', init: { g: 'even' }, ui: [pick('g', 'What the reader sees', GAPS)],
+    out: s => { const [, f, why] = GAPS[s.g], xs = Array.from({ length: 40 }, (_, i) => f(i)), all = xs.reduce((a, b) => a + b), mean = all / 40, worst = Math.max(...xs), H = v => Math.max(1.5, Math.min(100, v * .5)); return plot(xs.map((v, i) => `<rect class="bandf" x="${10 + i * 7.5}" y="${110 - H(v)}" width="6" height="${H(v)}"/>`).join('') + '<text x="160" y="128">each bar: the wait before one word</text>', 136) + figs([['Average gap (TPOT)', num(mean) + ' ms', mean > 90 ? 'bad' : 'g'], ['Worst gap (ITL)', secs(worst / 1000), worst > 100 ? 'bad' : 'g']]) + say(why, s.g === 'even' ? 'good' : 'warn'); } },
+  patients: { title: 'What is wrong with this one?', init: { p: 'a', g: '' }, ui: [pick('p', 'Patient', PATIENTS), seg('g', 'Your diagnosis', Object.entries(ILL))],
+    out: s => { const [, xs, right, why] = PATIENTS[s.p]; return rows(xs.map(([l, v, t]) => [l, v, s.g && t ? 'bad' : ''])) + (s.g ? verdict(s.g === right, 'Right. ' + why, `Not "${ILL[s.g].toLowerCase()}". The numbers that do not fit are marked now. Look again.`) : say('Which number is out of line? Decide, then choose.')); } },
+  whichflag: { title: 'One idea, three names', init: { k: 'seats', e: 'v' }, ui: [pick('k', 'Knob', FLAGS), pick('e', 'Engine', ENGINES)],
+    out: s => { const [what, names, why] = FLAGS[s.k]; return rows(Object.entries(ENGINES).map(([k, [n, i]]) => [n, k === s.e ? `<b>${esc(names[i])}</b>` : esc(names[i]), k === s.e ? 'good' : ''])) + say(`<b>${what}.</b> ${why}`); } },
+  knobs: { title: '100 people, one card', init: { n: 256, len: 6 }, ui: [range('n', 'Places', 8, 256, 1), range('len', 'Length of each chat', 1, 16, 1, v => v + 'K tokens')],
+    out: s => { const r = seatRun(s); return bar('Memory for chats', r.use, num(r.use) + '%', r.paused ? 'bad' : 'g') + figs([['Room for', num(r.room) + ' chats'], ['Waiting outside', num(r.out), r.out && !r.paused ? 'o' : ''], ['Stopped in the middle', num(r.paused), r.paused ? 'bad' : 'g']]) + verdict(!r.paused && (r.use > 85 || !r.out), r.out ? 'The memory is well used and nobody is stopped. To serve the others, you need a second copy.' : 'Everyone has a place and nobody is stopped.', r.paused ? `More places than memory. ${num(r.paused)} chats lose their place in the middle and are calculated again.` : `${num(r.out)} people wait, although there is room for ${num(r.room - r.run)} more.`); } },
+  samename: { title: 'What is it called there?', init: { n: 'first', p: 'v' }, ui: [pick('n', 'Number', NAMES), pick('p', 'Platform', PLATFORMS)],
+    out: s => { const [, m, tip] = NAMES[s.n], v = m[s.p]; return rows(Object.entries(PLATFORMS).map(([k, [n]]) => [n, esc(m[k] || 'not offered').replace(/[_:]/g, '$&<wbr>'), k === s.p ? (v ? 'good' : 'bad') : ''])) + say((v ? '' : 'Measure it yourself. ') + tip + (s.p === 'a' && (s.n === 'first' || s.n === 'gap') ? ' For normal deployments this one is not available, so your own clock is the only one.' : ''), v ? '' : 'warn'); } },
+  twowindows: { title: 'Which alarm wakes you, and when?', init: { t: 'spike', r: 'now' }, ui: [pick('t', 'Trouble', TROUBLE), seg('r', 'Alarm', [['now', 'Any bad minute'], ['day', 'Average of 24 hours'], ['two', 'Last hour and last 5 minutes']])],
+    out: s => { const r = alarmRun(s), good = s.r === 'two'; return bar('Budget of the month used', r.used, num(r.used, 1) + '%', r.used > 20 ? 'bad' : 'o') + figs([['Wakes you', r.wake, r.ring ? 'o' : 'g']]) + say(r.why, good || !r.ring ? 'good' : 'warn'); } },
+  nightshift: { title: 'It is 03:12. What do you do?', init: { c: 'a', seen: [], did: [] }, ui: [pick('c', 'Night', NIGHTS), act(...Object.entries(LOOKS)), act(...Object.entries(DEEDS))],
+    acts: { ...Object.fromEntries(Object.keys(LOOKS).map(k => [k, nightAct('seen', k)])), ...Object.fromEntries(Object.keys(DEEDS).map(k => [k, nightAct('did', k)])) },
+    out: s => { const [, alarm, right, facts, why] = NIGHTS[s.c], mine = xs => xs.filter(x => x.startsWith(s.c + ':')).map(x => x.slice(2)), seen = mine(s.seen), did = mine(s.did), solved = did.includes(right), wrong = did.filter(d => d !== right), t = 2 * seen.length + 10 * wrong.length + (solved ? 1 : 0); return rows([['Alarm', alarm, 'bad'], ...seen.map(k => [LOOKS[k], facts[k]]), ...wrong.map(d => [DEEDS[d], 'no change, 10 minutes lost', 'bad'])]) + figs([['Minutes', num(t), solved ? (t <= 7 ? 'g' : 'o') : ''], ['Guests hurt', num(t * 100), solved ? '' : 'bad']]) + (solved ? say(`<b>${DEEDS[right]}.</b> ${why}`, 'good') : say(seen.length ? 'Enough to act, or one more chart?' : 'Open a chart with the first row of buttons, or act with the second.')); } },
+  whatmoved: { title: 'Which clock notices?', init: { m: 'you' }, ui: [pick('m', 'What changed', SHIFTS)],
+    out: s => { const [a, b, why] = SHIFTS[s.m][1], tone = x => x === 'same' ? '' : x === 'falls' ? 'bad' : 'warn'; return rows([['Fixed essays', a, tone(a)], ['Real essays', b, tone(b)], ['Error messages', 'none'], ['Reply time', 'normal']]) + say(why); } },
+  dropseen: { title: 'How long until you can see it?', init: { d: 5, n: 20 }, ui: [range('d', 'Drop from 90%', 2, 30, 1, v => v + ' points'), range('n', 'Fixed questions a day', 10, 500, 10)],
+    out: s => { const d = daysToSee(s), hit = d * 5000 * s.d / 100; return bar('Days until it is clear', share(d, 60), num(d), d <= 3 ? 'g' : 'bad') + figs([['Essays harmed by then', num(hit), hit > 2000 ? 'bad' : ''], ['Judged a month', num(s.n * 30)]]) + verdict(d <= 3, 'You will know within three days.', d > 30 ? 'More than a month. A teacher will tell you sooner.' : 'Too slow for a daily check. Send more questions, or accept that small drops stay unseen.'); } },
+  slicefind: { title: 'Split the average', init: { b: 'lang' }, ui: [pick('b', 'Split by', SLICES)],
+    out: s => { const [, xs, why] = SLICES[s.b]; return xs.map(([n, k, p]) => bar(`${n}, ${k}`, p, p + '%', p < 80 ? 'bad' : 'g')).join('') + figs([['All together', '87%']]) + say(why, s.b === 'srv' ? 'good' : ''); } }
+});
+}

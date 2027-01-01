@@ -252,3 +252,27 @@ flows: req:u>lb>a data:a>ses@1.7 req:u>lb>b@0.6 data:b>ses@2.3 ctl:sc>b@1
 ?? A nightly report arrives three times since you scaled to three servers. Why? | The mail server tries again after an error | *Each server runs its own timer | The load balancer copies each request | A timer inside the app is hidden state. Move the schedule out, or take a shared lock before running the job.
 ?? Sticky sessions keep each user on one server. What do they not solve? | *That server stops, and its sessions are gone | The balancer sends new users to a free server | The user sees the cart that was just filled | The state is still in one place. Sticky sessions hide that until a deploy or a crash.
 */});
+
+// Labs
+{
+const lbRun = ({ pol, slow }) => {
+  const speed = [2, slow ? .5 : 2, 2], q = [0, 0, 0], got = [0, 0, 0]; let wait = 0;
+  for (let i = 0; i < 40; i++) {
+    const k = pol === 'rr' ? i % 3 : q.map((x, j) => [x, j]).sort((a, b) => a[0] - b[0] || got[a[1]] - got[b[1]])[0][1];
+    wait += q[k] / speed[k]; q[k]++; got[k]++;
+    if (i % 4 === 3) speed.forEach((s, j) => { q[j] = Math.max(0, q[j] - s); });
+  }
+  return { q, got, wait: wait / 40 };
+};
+
+Object.assign(LABS, {
+  lbsim: { title: '40 requests, three servers', init: { pol: 'rr', slow: true }, ui: [seg('pol', 'Policy', [['rr', 'Round robin'], ['lc', 'Least connections']]), toggle('slow', 'Server B is four times slower')],
+    out: s => { const r = lbRun(s), m = Math.max(10, ...r.q); return ['A', 'B', 'C'].map((n, i) => bar(`Server ${n}: got ${r.got[i]}`, r.q[i] / m * 100, `${num(r.q[i], 1)} waiting`, r.q[i] > 4 ? 'bad' : 'g')).join('') + verdict(Math.max(...r.q) <= 4, 'No line grows out of control.', 'Server B gets the same share and falls further and further behind.'); } },
+  hitrate: { title: 'What the database feels', init: { h: 90 }, ui: [range('h', 'Hit rate', 0, 99.5, .5, v => num(v, 1) + '%')],
+    out: s => { const m = 1 - s.h / 100; return bar('Reads that reach the database', m * 100, num(m * 1e4) + ' / s', m > .2 ? 'bad' : m > .05 ? 'o' : 'g') + figs([['Average read', num(1 + m * 40, 1) + ' ms', 'g'], ['If the hit rate drops 1 point', '+' + num(.01 / m * 100) + '% load', .01 / m >= .5 ? 'bad' : '']]) + say(s.h >= 98 ? 'The better the cache, the more it hurts when it slips.' : 'Each point matters more as you get closer to 100%.'); } },
+  cdnttl: { title: 'How old may the file be?', init: { t: 3, v: false }, ui: [range('t', 'Keep for', 0, 5, 1, v => ['1 minute', '10 minutes', '1 hour', '1 day', '1 week', '1 year'][v]), toggle('v', 'Version in the file name')],
+    out: s => { const m = [1, 10, 60, 1440, 10080, 525600][s.t], n = s.v ? 200 : Math.max(200, Math.round(200 * 1440 / m)); return figs([['Origin requests a day', num(s.v ? 200 : 200 * 1440 / m), n > 5000 ? 'bad' : 'g'], ['Old version visible for', s.v ? 'no time' : 'up to ' + ['1 minute', '10 minutes', '1 hour', '1 day', '1 week', '1 year'][s.t], s.v || m <= 10 ? 'g' : 'bad']]) + say(s.v ? 'Each new version is a new name, so it is fetched once per edge and never stale.' : 'Short means many requests, long means old files. The version in the name ends the trade-off.'); } },
+  sticky: { title: 'Kill server A', init: { sh: false, dead: false }, ui: [toggle('sh', 'Shared session store'), toggle('dead', 'Server A is dead')],
+    out: s => rows([['Server A', s.dead ? 'gone' : '300 users', s.dead ? 'bad' : 'good'], ['Server B', s.dead ? s.sh ? '450 users' : '450, half as strangers' : '300 users', 'good'], ['Server C', s.dead ? s.sh ? '450 users' : '450, half as strangers' : '300 users', 'good']].map(r => s.dead && !s.sh && r[0] !== 'Server A' ? [r[0], '450 users, 150 logged out', 'warn'] : r)) + verdict(!s.dead || s.sh, s.dead ? 'Nobody was logged out. The other two took over.' : 'All is well, for now.', '300 people lost their login and their cart.') }
+});
+}
