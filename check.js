@@ -101,7 +101,16 @@ const labFault = l => {
   return fails(() => labStates(l).forEach(s => { last = s; if (/undefined|NaN|Infinity/.test(l.out({ ...s }))) throw Error('shows undefined, NaN or Infinity'); }))?.concat(` with ${JSON.stringify(last).slice(0, 120)}`);
 };
 
+// The welcome page stands outside the course page, so a link to a lesson that is gone would stay unseen.
+const WELCOME = 'welcome/index.html', PLACES = ['home', 'exercises', 'break'];
+const welcomeFaults = (text, { LESSONS }) => {
+  const steps = new Map(LESSONS.map(l => [l.id, l.steps.length])), links = [...new Set([...text.matchAll(/index\.html#([\w-]+)/g)].map(m => m[1]))];
+  const good = h => { const [, id, n] = h.match(/^(\w+)-(\d+)$/) || []; return PLACES.includes(h) || (+n >= 1 && +n <= steps.get(id)); };
+  return links.length ? links.filter(h => !good(h)).map(h => `${WELCOME}: the link #${h} leads to nothing`) : [`${WELCOME} has no link to the course`];
+};
+
 const RULES = {
+  welcome: c => welcomeFaults(c.welcome ?? readText(WELCOME), c),
   page: ({ script, html }) => {
     const start = html.indexOf(script);
     return [...script.matchAll(PAGE)].map(m => `index.html:${html.slice(0, start + m.index).split('\n').length} the content script uses "${m[0]}". Move it to the app script`);
@@ -542,10 +551,42 @@ const reading = async browser => {
   return problems;
 };
 
+// The welcome page: every scene shows its text, nothing scrolls sideways, and the last ring opens a lesson.
+const welcome = async (browser, [width, height], reducedMotion) => {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion }), problems = [], where = `welcome at ${width} pixels`;
+  const expect = (ok, text) => ok || problems.push(`${where}: ${text}`);
+  watch(page, problems, () => where);
+  await blockWeb(page);
+  await page.goto(`file://${at(WELCOME)}`);
+  const go = async place => {
+    await page.evaluate(p => { const f = document.querySelector('#film'), s = document.querySelector('#stage'); scrollTo(0, p / 5.25 * (f.offsetHeight - s.offsetHeight)); }, place);
+    return page.waitForFunction(p => Math.abs(document.body.dataset.place - p) < .02, place, { timeout: 5000 }).then(() => true, () => false);
+  };
+  for (const [k, id] of (await page.locator('.scene').evaluateAll(all => all.map(s => s.id))).entries()) {
+    expect(await go(k + .1), `the story did not reach scene "${id}"`);
+    const seen = await page.evaluate(() => [...document.querySelectorAll('.scene')].filter(s => s.style.visibility === 'visible').map(s => { const r = s.getBoundingClientRect(); return [s.id, r.top >= 50 && r.bottom <= innerHeight]; }));
+    expect(seen.length === 1 && seen[0][0] === id, `scene "${id}" should be the only text on the screen`);
+    expect(seen[0]?.[1], `the text of scene "${id}" does not fit on the screen`);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+  const [lessons, listed] = await page.evaluate(() => [CATALOG.lessons.length, [...document.querySelectorAll('#index em')].reduce((n, e) => n + +e.textContent, 0)]);
+  expect(lessons === listed, `the topic list counts ${listed} lessons, the course has ${lessons}`);
+  if (width > 820) {
+    await go(5.25);
+    const dot = await page.evaluate(() => { const l = LINES[40]; return [l.xy[0], l.xy[1], l.lesson.id]; });
+    await page.mouse.move(dot[0], dot[1]);
+    expect(await page.locator('#tip').isVisible(), 'a dot of the ring should show the name of its lesson');
+    await page.mouse.click(dot[0], dot[1]);
+    expect(await page.waitForURL(/\/index\.html#\w+-1$/, { timeout: 5000 }).then(() => !page.url().includes('welcome'), () => false), 'a dot of the ring did not open a lesson');
+  }
+  await page.close();
+  return problems;
+};
+
 const inBrowser = async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch { return ['Playwright is not installed, so the browser check did not run']; }
   const browser = await chromium.launch();
-  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), ...WIDTHS.map(w => breakLab(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser), reading(browser)])).flat(); } finally { await browser.close(); }
+  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), ...WIDTHS.map(w => breakLab(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser), reading(browser), welcome(browser, [1280, 720]), welcome(browser, [375, 667], 'reduce')])).flat(); } finally { await browser.close(); }
 };
 
 const testRules = async () => {
