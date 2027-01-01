@@ -614,7 +614,23 @@ const profile = async browser => {
   await visit(other, full); await other.locator('#takelink').click(); await greets(other, 'Asha');
   expect(await ready(other) === String(all), 'a link with everything done lost lessons');
   await page.goto('about:blank'); await page.goto(PAGE_URL); await page.waitForURL(`**/${WELCOME}`);
-  expect((await page.locator('#goon').innerText()).includes('Asha'), 'the welcome page should let a known person go on');
+  expect((await page.locator('#hello').innerText()).includes(`Hi, Asha <b>x</b>`) && (await page.locator('#known a').getAttribute('href')).endsWith('#gateway-3') && !await page.locator('#join').isVisible(), 'the welcome page should greet a known person and go on at the last step');
+  // Reset: only this person, only after a second press, and a second tab does not bring the progress back.
+  const twin = await tab(home); await opener(twin)('home'); await open('home');
+  await page.locator('#who summary').click(); await page.locator('#resetme').click();
+  expect(Object.keys(await doneOf(page)).length === all, 'one press should not reset the progress');
+  await page.locator('#resetme').click(); await page.locator('#who p', { hasText: /^Hi.*\n?0 of/ }).waitFor({ timeout: 5000 }).catch(() => problems.push('profile: a reset should keep the name and start from 0'));
+  await twin.locator('#who p', { hasText: /0 of/ }).first().waitFor({ timeout: 5000 }).catch(() => problems.push('profile: the second tab kept the old progress after a reset'));
+  await twin.evaluate(() => { location.hash = 'queue-1'; }); await shows(twin, 'queue-1');
+  const left = await page.evaluate(() => ({ mine: Object.keys(JSON.parse(localStorage.getItem('aisys-done')) || {}), ticks: localStorage.getItem('aisys-exercises'), lab: localStorage.getItem('aisys-break-v1'), others: Object.keys(localStorage).filter(k => k.startsWith('aisys-done.')).length }));
+  expect(left.mine.join() === 'queue' && !left.ticks && !left.lab && left.others === 1, `a reset should clear all of this person and nothing of another, got ${JSON.stringify(left)}`);
+  // A new reader gives the name on the welcome page, or leaves it empty.
+  const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } }), guest = await tab(fresh), start = async name => { await guest.goto(`file://${at(WELCOME)}`); await guest.locator('#name').fill(name); await guest.locator('#join button').click(); return guest.waitForURL(/index\.html\??#request-1$/, { timeout: 5000 }).then(() => true, () => false); };
+  expect(await start(' ') && await guest.evaluate(() => !localStorage.getItem('aisys-people')), 'an empty name should start the course without a profile');
+  expect(await start('Mina'), 'a name on the welcome page should lead to the first lesson');
+  await opener(guest)('home');
+  expect(await greets(guest, 'Mina') && (await doneOf(guest)).request?.length === 1, 'the name from the welcome page should keep the steps seen before it');
+  await fresh.close();
   await home.close(); await phone.close();
   return problems;
 };
