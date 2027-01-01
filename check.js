@@ -558,6 +558,67 @@ const reading = async browser => {
   return problems;
 };
 
+// Names, two people in one browser, and a link that carries progress to another browser.
+const profile = async browser => {
+  const home = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], viewport: { width: 390, height: 844 } }), phone = await browser.newContext({ viewport: { width: 390, height: 844 } }), problems = [];
+  const expect = (ok, text) => ok || problems.push(`profile: ${text}`);
+  const tab = async context => { const page = await context.newPage(); watch(page, problems, () => 'profile'); await blockWeb(page); return page; };
+  const page = await tab(home), open = opener(page);
+  const greets = (p, name) => p.locator('#who b', { hasText: `Hi, ${name}` }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const ready = async p => (await p.locator('#who p').first().innerText()).match(/(\d+) of/)?.[1];
+  const doneOf = p => p.evaluate(() => JSON.parse(localStorage.getItem(`aisys-done${(id => id ? '.' + id : '')(JSON.parse(localStorage.getItem('aisys-people')).now)}`)) || {});
+  const say = async (p, form, name) => { const f = p.locator(`[data-name=${form}]`); if (!await f.isVisible()) await p.locator('#who summary').click(); await f.locator('input').fill(name); await f.locator('button').click(); };
+  await open('home');
+  await page.evaluate(() => { localStorage.setItem('aisys-done', JSON.stringify({ rag: LESSONS.find(l => l.id === 'rag').steps.map((_, i) => i), gateway: [0, 2] })); localStorage.setItem('aisys-quiz', JSON.stringify({ kept: ['rag'], answers: {} })); localStorage.setItem('aisys-exercises', JSON.stringify({ [EXERCISES[0].id]: [1] })); localStorage.setItem('aisys-last', 'gateway-3'); localStorage.setItem('aisys-break-v1', JSON.stringify({ rag: { load: 2, complete: 2 } })); });
+  await open('home');
+  await say(page, 'first', '  Asha <b>x</b> ');
+  expect(await greets(page, 'Asha <b>x</b>') && await ready(page) === '1', 'a name should keep the progress from before, and show as plain text');
+  await say(page, 'next', 'Ravi');
+  expect(await greets(page, 'Ravi') && await ready(page) === '0', 'a new person should start without the progress of the first');
+  await open('cache-1'); await open('home');
+  expect(Object.keys(await doneOf(page)).join() === 'cache', 'the second person should have only their own steps');
+  await say(page, 'change', 'ASHA <b>x</b>');
+  expect((await page.locator('[data-name=change] [role=status]').innerText()).includes('already'), 'two people should not get one name');
+  const old = await tab(home); await opener(old)('home'); // Still Ravi while the other tab switches.
+  await page.locator('[data-person=""]').click();
+  expect(await greets(page, 'Asha') && await ready(page) === '1', 'a switch should bring the first person back');
+  await old.evaluate(() => { location.hash = 'queue-1'; }); await shows(old, 'queue-1');
+  expect(!(await doneOf(page)).queue, 'a tab of one person wrote into the progress of another');
+  await page.locator('#copylink').click(); await page.locator('#linksaid', { hasText: 'Copied' }).waitFor({ timeout: 5000 }).catch(() => problems.push('profile: the link was not copied'));
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const other = await tab(phone), visit = async (p, url) => { await p.goto('about:blank'); await p.goto(url); await p.locator('#home h1').waitFor(); };
+  await visit(other, link); await other.locator('#takelink').click();
+  expect(await greets(other, 'Asha <b>x</b>') && await ready(other) === '1', 'the link should bring the name and the finished lesson');
+  const moved = await other.evaluate(() => ({ done: JSON.parse(localStorage.getItem('aisys-done')), ticks: JSON.parse(localStorage.getItem('aisys-exercises')), lab: JSON.parse(localStorage.getItem('aisys-break-v1')).rag.complete, last: localStorage.getItem('aisys-last'), first: EXERCISES[0].id }));
+  expect(moved.done.gateway?.join() === '0,2' && moved.ticks[moved.first]?.join() === '1' && moved.lab === 2 && moved.last === 'gateway-3', 'the link lost steps, ticks, challenges or the last step');
+  await other.evaluate(() => { location.hash = 'gateway-2'; }); await shows(other, 'gateway-2');
+  await visit(other, link); await other.locator('#takelink').click(); await greets(other, 'Asha');
+  const again = await doneOf(other);
+  expect([...again.gateway].sort().join() === '0,1,2' && Object.keys(await other.evaluate(() => JSON.parse(localStorage.getItem('aisys-people')).names)).length === 1, 'an old link should add to the same person and take nothing away');
+  await visit(other, link.slice(0, -12));
+  expect((await other.locator('#home h1').innerText()).includes('not complete'), 'a link that was cut short should say so');
+  const base = link.split('#')[0];
+  await visit(other, `${base}#me=${encodeURIComponent('<img src=x onerror=alert(1)>')}&d=constructor.7-__proto__.7-nowhere.7-gateway.zzzzzz&x=toString.3&p=nope&l=gateway-99&end=1`);
+  expect(await other.locator('#home img').count() === 0, 'a name in a link became part of the page');
+  await other.locator('#takelink').click(); await greets(other, '<img');
+  const odd = await doneOf(other), steps = await other.evaluate(() => LESSONS.find(l => l.id === 'gateway').steps.length);
+  expect(Object.keys(odd).join() === 'gateway' && odd.gateway.every(i => i < steps), 'an edited link brought in lessons or steps that do not exist');
+  await other.locator('#who summary').click(); await other.locator('#removeme').click();
+  expect(Object.keys(await doneOf(other)).length === 1, 'one press should not remove a person');
+  await other.locator('#removeme').click();
+  expect(await greets(other, 'Asha') && await other.evaluate(() => Object.keys(localStorage).filter(k => k.includes('.')).length === 0), 'a removed person left something behind');
+  const all = await page.evaluate(() => { const o = Object.fromEntries(LESSONS.map(l => [l.id, l.steps.map((_, i) => i)])); localStorage.setItem('aisys-done', JSON.stringify(o)); localStorage.setItem('aisys-quiz', JSON.stringify({ kept: LESSONS.map(l => l.id), answers: {} })); localStorage.setItem('aisys-exercises', JSON.stringify(Object.fromEntries(EXERCISES.map(e => [e.id, e.done.map((_, i) => i)])))); return LESSONS.length; });
+  await open('home'); await page.locator('#copylink').click(); await page.locator('#linksaid', { hasText: 'Copied' }).waitFor({ timeout: 5000 }).catch(() => {});
+  const full = await page.evaluate(() => navigator.clipboard.readText());
+  expect(full.length < 4000, `a link with everything done has ${full.length} characters, more than some apps take`);
+  await visit(other, full); await other.locator('#takelink').click(); await greets(other, 'Asha');
+  expect(await ready(other) === String(all), 'a link with everything done lost lessons');
+  await page.goto('about:blank'); await page.goto(PAGE_URL); await page.waitForURL(`**/${WELCOME}`);
+  expect((await page.locator('#goon').innerText()).includes('Asha'), 'the welcome page should let a known person go on');
+  await home.close(); await phone.close();
+  return problems;
+};
+
 // The welcome page: every scene shows its text, nothing scrolls sideways, and the last ring opens a lesson.
 const welcome = async (browser, [width, height], reducedMotion) => {
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion }), problems = [], where = `welcome at ${width} pixels`;
@@ -596,7 +657,7 @@ const welcome = async (browser, [width, height], reducedMotion) => {
 const inBrowser = async () => {
   let chromium; try { ({ chromium } = require('playwright')); } catch { return ['Playwright is not installed, so the browser check did not run']; }
   const browser = await chromium.launch();
-  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), ...WIDTHS.map(w => breakLab(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser), reading(browser), welcome(browser, [1280, 720]), welcome(browser, [375, 667], 'reduce')])).flat(); } finally { await browser.close(); }
+  try { return (await Promise.all([...WIDTHS.map(w => walk(browser, w)), ...WIDTHS.map(w => breakLab(browser, w)), progress(browser), paths(browser), practice(browser), productionAgent(browser), reading(browser), profile(browser), welcome(browser, [1280, 720]), welcome(browser, [375, 667], 'reduce')])).flat(); } finally { await browser.close(); }
 };
 
 const testRules = async () => {

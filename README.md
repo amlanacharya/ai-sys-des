@@ -166,6 +166,10 @@ Title (year) | https://link | lesson otherlesson
 
 Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, `aisys-last` the last step opened, `aisys-path` the path chosen last, and `aisys-exercises` the ticks of each exercise. In a lesson of that path, the line above the title and the next lesson follow the path.
 
+A profile is a name in this browser: `aisys-people` holds the names and who is active. The first person uses the keys above, so older progress stays. Each other person has the same keys with their id behind a dot, such as `aisys-done.p1abc`. A new key of a person goes in `KEYS`, or "Remove" leaves it behind.
+
+"Copy my progress link" puts the name, steps, finished lessons, ticks and passed challenges behind `#me=`. It does not carry single quiz answers or Break Lab settings. Opening it adds to the person with that name and takes nothing away. See `docs/adr/0011-profiles-without-accounts.md`.
+
 ## Why it is built this way
 
 See [the design](docs/designs/course-page/architecture.md), [the decisions](docs/adr) and [the terms](GLOSSARY.md).

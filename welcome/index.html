@@ -79,7 +79,7 @@ h1{font-size:clamp(34px,5.3vw,84px)}h2{font-size:clamp(29px,4.4vw,68px)}
 <section class="scene" id="ask" data-stop="Question">
 <h1>Follow one question through an AI system</h1>
 <p>Between a question and its answer sit limits, caches and GPUs. Learn what each one does, then design your own.</p>
-<div class="acts"><a class="btn" href="../index.html#request-1">Start the first lesson</a><a class="more" href="../index.html#home">See all lessons</a></div>
+<div class="acts"><a class="btn" href="../index.html#request-1">Start the first lesson</a><a class="more" id="goon" href="../index.html#home">See all lessons</a></div>
 </section>
 <section class="scene" id="gate" data-stop="Gateway">
 <h2>Not every question gets in</h2>
@@ -137,6 +137,9 @@ const between = (table, x) => {
   const [a, v] = table[i - 1], [b, w] = table[i];
   return mix(v, w, ease((x - a) / (b - a)));
 };
+
+// Someone with a name goes on from here. The lesson page keeps the names.
+try { const p = JSON.parse(localStorage.getItem('aisys-people')), name = p?.names?.[p.now]; if (typeof name === 'string') $('goon').textContent = `Go on as ${name}`; } catch {}
 
 // Topics
 const LESSONS = CATALOG.lessons, TOPICS = [...new Set(LESSONS.map(l => l.group))], colorOf = topic => TOPICS.indexOf(topic) % 5;
