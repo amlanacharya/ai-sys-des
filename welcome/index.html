@@ -19,7 +19,7 @@ h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}a{color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
 h1,h2{font-weight:800;letter-spacing:-.045em;line-height:1.04;text-wrap:balance;overflow-wrap:break-word}
 h1{font-size:clamp(34px,5.3vw,84px)}h2{font-size:clamp(29px,4.4vw,68px)}
-.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;border:1.5px solid var(--ink);border-radius:12px;background:var(--leaf);font-weight:700;text-decoration:none;box-shadow:0 4px 0 var(--hard)}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:8px 20px;line-height:1.35;border:1.5px solid var(--ink);border-radius:12px;background:var(--leaf);font-weight:700;text-decoration:none;box-shadow:0 4px 0 var(--hard)}
 .btn:hover{translate:0 1px;box-shadow:0 3px 0 var(--hard)}.btn:active{translate:0 3px;box-shadow:0 1px 0 var(--hard)}
 .more{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:5px;text-decoration-thickness:1.5px}.more:hover{text-decoration-thickness:3px}
 .acts{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
@@ -30,6 +30,9 @@ h1{font-size:clamp(34px,5.3vw,84px)}h2{font-size:clamp(29px,4.4vw,68px)}
 
 .scene{padding:64px clamp(18px,4vw,64px);display:grid;gap:20px;justify-items:start;align-content:center}
 .scene p{max-width:46ch;font-size:clamp(16px,1.25vw,20px)}
+#join{width:min(100%,460px);display:grid;gap:6px}#join label{font-size:15px;font-weight:700}#join div{display:flex;gap:10px}#join .btn{flex:none;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+#join input{flex:1;width:100%;min-height:52px;padding:0 14px;font:inherit;color:inherit;background:var(--chip);border:1.5px solid var(--ink);border-radius:12px}
+#known{display:grid;gap:10px;justify-items:start}#join[hidden],#known[hidden]{display:none}
 .asked{color:var(--you);font-weight:700}
 
 /* Without the script the scenes are ordinary sections. */
@@ -79,7 +82,9 @@ h1{font-size:clamp(34px,5.3vw,84px)}h2{font-size:clamp(29px,4.4vw,68px)}
 <section class="scene" id="ask" data-stop="Question">
 <h1>Follow one question through an AI system</h1>
 <p>Between a question and its answer sit limits, caches and GPUs. Learn what each one does, then design your own.</p>
-<div class="acts"><a class="btn" href="../index.html#request-1">Start the first lesson</a><a class="more" id="goon" href="../index.html#home">See all lessons</a></div>
+<form id="join" action="../index.html#request-1"><label for="name">Your name, no email or password</label><div><input type="text" id="name" maxlength="24" autocomplete="given-name"><button class="btn">Start</button></div></form>
+<div id="known" hidden><p id="hello"></p><a class="btn" data-go href="../index.html#request-1">Continue</a></div>
+<a class="more" href="../index.html#home">See all lessons</a>
 </section>
 <section class="scene" id="gate" data-stop="Gateway">
 <h2>Not every question gets in</h2>
@@ -105,7 +110,7 @@ h1{font-size:clamp(34px,5.3vw,84px)}h2{font-size:clamp(29px,4.4vw,68px)}
 <section class="scene" id="map" data-stop="Lessons">
 <h2>Each line was a lesson</h2>
 <p><span data-count="lessons">134</span> lessons in <span data-count="topics">23</span> topics. A longer line has more steps. The one with the large dot is where you start.</p>
-<div class="acts"><a class="btn" href="../index.html#request-1">Start the first lesson</a></div>
+<div class="acts"><a class="btn" data-go href="../index.html#request-1">Start the first lesson</a></div>
 </section>
 <div id="you" aria-hidden="true">Why is the sky red at dusk?</div><div id="tip" aria-hidden="true"></div>
 </div></div>
@@ -138,8 +143,27 @@ const between = (table, x) => {
   return mix(v, w, ease((x - a) / (b - a)));
 };
 
-// Someone with a name goes on from here. The lesson page keeps the names.
-try { const p = JSON.parse(localStorage.getItem('aisys-people')), name = p?.names?.[p.now]; if (typeof name === 'string') $('goon').textContent = `Go on as ${name}`; } catch {}
+// The name is a profile in this browser, the same one as on the lesson page. Without a name the course starts all the same.
+const readKey = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const people = () => { const p = readKey('aisys-people'); return { now: typeof p?.now === 'string' ? p.now : '', names: p?.names && typeof p.names === 'object' ? p.names : {} }; };
+const greet = () => {
+  const { now, names } = people(), name = names[now], own = key => now ? `${key}.${now}` : key;
+  if (typeof name !== 'string') return;
+  let last = null; try { last = localStorage.getItem(own('aisys-last')); } catch {}
+  const [, id, step] = String(last).match(/^(\w+)-(\d+)$/) || [], lesson = CATALOG.lessons.find(l => l.id === id), ready = CATALOG.lessons.filter(l => readKey(own('aisys-quiz'))?.kept?.includes(l.id)).length;
+  $('join').hidden = true; $('known').hidden = false;
+  $('hello').innerHTML = '<b></b><br>'; $('hello').firstChild.textContent = `Hi, ${name}`; $('hello').append(`${ready} of ${CATALOG.lessons.length} lessons done`);
+  if (lesson) document.querySelectorAll('[data-go]').forEach(a => { a.href = `../index.html#${id}-${Math.min(Math.max(1, +step), lesson.steps)}`; a.textContent = `Continue: ${lesson.name}`; });
+};
+greet();
+$('join').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('name').value.replace(/\s+/g, ' ').trim(), { now, names } = people(), known = Object.keys(names).find(id => names[id].toLowerCase() === name.toLowerCase());
+  if (name) try { localStorage.setItem('aisys-people', JSON.stringify({ now: known ?? now, names: known === undefined ? { ...names, [now]: name } : names })); } catch {}
+  location.href = e.target.action;
+});
+// The Back button can bring the page back as it was, before the name.
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 // Topics
 const LESSONS = CATALOG.lessons, TOPICS = [...new Set(LESSONS.map(l => l.group))], colorOf = topic => TOPICS.indexOf(topic) % 5;
