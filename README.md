@@ -25,7 +25,7 @@ A new rule needs a case in `check.test.js` that breaks it and one that passes.
 | `course/prompts.js` | Prompts for any task, shown on the Practice page |
 | `course/exercises.js` | The exercises, each with its own prompts |
 | `welcome/index.html` | The welcome page, at `/welcome`. Scrolling follows one question through a system. It draws one line for each lesson in the catalog |
-| `welcome/lesson-*.webp` | Pictures of step 3 of the gateway lesson, light and dark. Take them again when a lesson page looks different |
+| `welcome/lesson-*.webp`, `welcome/phone-*.webp` | Pictures of step 3 of the gateway lesson on a desktop and a phone, light and dark. Take them again when a lesson page looks different |
 | `course/catalog.js` | One line for each lesson and exercise, for the lists and the search. Written by `--save`, never by hand |
 | `index.html`, `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |
 | `index.html`, `<script id="app">` | Drawing, addresses, progress, loading of topic files |

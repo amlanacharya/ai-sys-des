@@ -38,6 +38,8 @@ test('load rejects a content script that uses the page at once', () => assert.th
 breaks('welcome', 'a link to a lesson that does not exist', x => x, /#nowhere-1 leads to nothing/, { welcome: '<a href="../index.html#nowhere-1">' });
 breaks('welcome', 'a link past the last step', x => x, /#gateway-99 leads to nothing/, { welcome: '<a href="../index.html#gateway-99">' });
 breaks('welcome', 'a page without a way to the course', x => x, /no link to the course/, { welcome: '<h1>Hello</h1>' });
+breaks('welcome', 'a picture that is lost without the last slash', x => x, /start the path "a\.webp" with/, { welcome: '<a href="../index.html#home"><img src="a.webp">' });
+breaks('welcome', 'a picture that is not there', x => x, /"\.\.\/welcome\/a\.webp" does not exist/, { welcome: '<a href="../index.html#home"><img src="../welcome/a.webp">' });
 allows('welcome', 'links to a lesson and to practice', x => x, { welcome: '<a href="../index.html#gateway-2"><a href="../index.html#exercises">' });
 
 breaks('labs', 'two labs with one name', html => { const [a, b] = [...html.matchAll(/^  (\w+): \{ title:/gm)].map(m => m[1]); return swap(`  ${b}: { title:`, `  ${a}: { title:`)(html); }, /defined twice/);

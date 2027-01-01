@@ -106,7 +106,13 @@ const WELCOME = 'welcome/index.html', PLACES = ['home', 'exercises', 'break'];
 const welcomeFaults = (text, { LESSONS }) => {
   const steps = new Map(LESSONS.map(l => [l.id, l.steps.length])), links = [...new Set([...text.matchAll(/index\.html#([\w-]+)/g)].map(m => m[1]))];
   const good = h => { const [, id, n] = h.match(/^(\w+)-(\d+)$/) || []; return PLACES.includes(h) || (+n >= 1 && +n <= steps.get(id)); };
-  return links.length ? links.filter(h => !good(h)).map(h => `${WELCOME}: the link #${h} leads to nothing`) : [`${WELCOME} has no link to the course`];
+  // At /welcome, without a slash at the end, "picture.webp" means /picture.webp. A path from "../" works with and without the slash.
+  const files = [...text.matchAll(/\b(?:src|srcset|href)="(?!https?:|#|\$)([^"#]+)/g)].map(m => m[1]);
+  return [
+    ...(links.length ? links.filter(h => !good(h)).map(h => `${WELCOME}: the link #${h} leads to nothing`) : [`${WELCOME} has no link to the course`]),
+    ...files.filter(f => !f.startsWith('../')).map(f => `${WELCOME}: start the path "${f}" with "../", or it breaks at /welcome`),
+    ...files.filter(f => f.startsWith('../') && !fs.existsSync(at(`welcome/${f}`))).map(f => `${WELCOME}: the file "${f}" does not exist`),
+  ];
 };
 
 const RULES = {
