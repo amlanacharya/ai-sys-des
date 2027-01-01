@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { spawnSync, execFile } = require('child_process');
 
 const at = name => path.join(__dirname, name);
-const MAX_FIRST = 150 * 1024, MAX_TEXT = 60 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
+const MAX_FIRST = 150 * 1024, MAX_TEXT = 75 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
 
 // The page and its text files as one string, with each kind of text in its own block. The rules and their tests read that.
 const TEXT_FILE = /^courseText\('([^']+)', \(\) => \{\/\*\n([\s\S]*)\n\*\/\}\);\n$/;
@@ -249,7 +249,7 @@ const RULES = {
     const kb = x => zlib.gzipSync(x).length, first = kb(html.replace(TEXT_BLOCK, '')) + kb(catalog);
     return [
       ...(first > MAX_FIRST ? [`index.html and course/catalog.js are ${Math.round(first / 1024)} KB gzipped, limit ${MAX_FIRST / 1024}. See docs/adr/0010`] : []),
-      ...files.filter(f => kb(f.source) > MAX_TEXT).map(f => `course/${f.name}.js is ${Math.round(kb(f.source) / 1024)} KB gzipped, limit ${MAX_TEXT / 1024}. Split its group. See docs/adr/0010`)
+      ...files.filter(f => kb(f.source) > MAX_TEXT).map(f => `course/${f.name}.js is ${Math.round(kb(f.source) / 1024)} KB gzipped, limit ${MAX_TEXT / 1024}. Split its group. See docs/adr/0012`)
     ];
   }
 };

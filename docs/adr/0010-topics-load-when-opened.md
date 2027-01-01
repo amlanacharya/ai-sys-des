@@ -1,6 +1,6 @@
 # 0010 Each topic is its own file and loads when it is opened
 
-- Date: 2026-12-31 · Status: accepted, replaces "one file" in 0001 and the limit in 0009
+- Date: 2026-12-31 · Status: accepted, replaces "one file" in 0001 and the limit in 0009. The 60 KB for a text file is replaced by 0012
 
 ## Context
 The page reached 443 KB gzipped, past the 440 KB at which 0009 asks how it should load. Each reader downloaded and parsed 134 lessons to read one. The owner asked to divide the page into topics.
