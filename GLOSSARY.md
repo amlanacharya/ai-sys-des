@@ -65,6 +65,14 @@ _Avoid_: Own note
 Every **Step** seen and every **Quiz** question answered. A wrong answer counts. The page shows it as "Done".
 _Avoid_: Passed, complete
 
+**Profile**:
+A name in one browser with its own progress. It has no password and no copy on a server.
+_Avoid_: Account, login, sign-up
+
+**Progress link**:
+An address that holds the progress of one **Profile**. Opening it in another browser adds that progress there.
+_Avoid_: Sync, backup
+
 **Break Lab**:
 An end-to-end interactive capacity simulation linked to a Lesson but opened independently. It shows a modelled workload, component bottlenecks, configuration choices, a monthly estimate and ordered challenges. Its browser progress is separate from Lesson and Exercise progress.
 _Avoid_: Scenario (already a Practice Exercise), production load test.

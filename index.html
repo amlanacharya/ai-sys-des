@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// The plain address opens the welcome page. An address with a # goes straight to its lesson, so old links keep working.
+if (!location.hash) location.replace('welcome/index.html' + location.search);
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI systems, step by step</title>
 <meta name="claude:search" content="An interactive course on AI system design. Lessons in two tracks, with quizzes, reading paths and practice exercises with prompts for AI agents. The AI track covers how models work, GPUs, load tests, serving engines, fine-tuning, prompting, LLM serving, RAG, memory, agents, voice, search, media, evaluation, moderation, document AI, code systems, engineering fundamentals, agent internals, harness engineering and domain systems. The basics track covers load balancing, caching, databases, queues, reliability and classic designs. The reader steps through animated isometric diagrams, moves sliders in small labs and answers quick checks. Warm paper look with pastel blocks and monospace type. Also: system design interview prep, architecture explainer.">
@@ -117,6 +121,9 @@ code{background:var(--lilac);border-radius:5px;padding:1px 5px;overflow-wrap:any
 .tick{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.tick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--good)}
 #home .box .fine{margin:0 0 10px}.box ol+.fine{margin-top:12px!important}.box ol+.prompt{margin-top:12px}.prompt:last-child{padding-bottom:0}.prompt:last-child .btn{margin-bottom:0}
 #home .plain{background:var(--lilac)}
+.who{display:grid;gap:10px;max-width:560px;justify-items:start}.who p{margin:0}#home .who .fine{margin:0}.who details{width:100%}.who summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:700}.who summary::-webkit-details-marker{display:none}.who summary .ic{width:16px;height:16px;transition:transform .15s}.who [open] summary .ic{transform:rotate(90deg)}.who details>:not(summary){margin-top:16px}
+.name{width:100%;display:grid;gap:6px}.name label{font-weight:700}.name div{display:flex;gap:8px}.name .btn{background:var(--leaf);flex:none}.name input,#bylink{flex:1;width:100%;min-height:48px;margin:0;padding:0 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--chip)}
+.swap{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#copylink,#takelink{background:var(--leaf)}#removeme{color:var(--bad);text-align:left;padding-block:8px}
 .break-layout{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}.break-controls,.break-board,#break-results{min-width:0;display:grid;gap:10px}.break-controls label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;margin-top:7px}.break-controls select{width:100%;min-height:44px;color:var(--ink);font:inherit;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card)}.break-controls input[type=range]{width:100%;accent-color:var(--good);min-height:32px}.break-controls .fine,.break-board p{overflow-wrap:anywhere}.break-presets{display:flex;flex-wrap:wrap;gap:5px}.break-presets button{flex:1;min-width:40px;padding:4px 8px}.break-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.break-figs div,.break-part,.break-diagnosis{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.break-figs small,.break-figs strong{display:block}.break-figs small{color:var(--soft);font-size:12px}.break-figs strong{font-size:clamp(17px,1.7vw,23px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.break-diagnosis.g{background:var(--leafsoft)}.break-diagnosis.bad,.break-part.bad{border-color:var(--bad);background:var(--badbg)}.break-diagnosis p{font-size:14px;margin-top:5px}.break-pipeline{display:grid;gap:5px}.break-part-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.break-step{font-weight:700;border:1px solid var(--line);border-radius:99px;padding:3px 8px}.break-routes{display:grid;gap:5px;margin-top:7px}.break-routes div{padding:5px 7px;background:var(--chip);border-radius:6px;font-size:12px;overflow-wrap:anywhere}.break-routes div.bad{background:var(--badbg);color:var(--bad)}.break-routes small{display:block;font-size:11px;color:var(--soft)}.break-status{margin-left:auto;font-weight:700;font-size:13px;color:var(--good)}.break-part.bad .break-status{color:var(--bad)}.break-part.warn .break-status{color:var(--warn)}.break-meter{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:10px 0 6px}.break-meter i{height:100%;display:block;background:var(--good)}.break-part.bad .break-meter i{background:var(--bad)}.break-part.warn .break-meter i{background:var(--warn)}.break-part p,.break-part details{font-size:13px;line-height:1.55}.break-part details{margin-top:7px}.break-part summary,.break-bill summary{cursor:pointer;min-height:32px}.break-arrow{justify-self:center;color:var(--soft);font-weight:800;line-height:1.1}.break-challenges{padding:0!important;list-style:none!important;counter-reset:challenge}.break-challenges li{padding:8px;border:1px solid var(--line);border-radius:9px;color:var(--soft);counter-increment:challenge}.break-challenges li b:before{content:counter(challenge) ". "}.break-challenges li b,.break-challenges small{display:block;overflow-wrap:anywhere}.break-challenges li.active{border-color:var(--ink);color:var(--ink);background:var(--leafsoft)}.break-challenges li.done{color:var(--good)}.break-challenges li small{font-size:12px}.break-bill p{margin-top:8px}.break-controls #break-check{width:100%;margin-top:8px}.break-lesson-link{margin-top:8px;color:inherit;text-decoration:none}.break-layout .box h2{margin:0}.break-layout .box p{margin:0 0 4px}.break-layout #break-reset{margin-top:8px}.break-traffic,.break-settings,.break-tasks{min-width:0}.break-glance{background:var(--chip);border-radius:9px;padding:9px 10px;margin-top:10px;font-size:13px}.break-glance small{display:block;color:var(--soft)}#home>.crumb a{color:var(--ink)}.break-settings summary{min-height:44px;cursor:pointer}.break-settings:not([open]) summary{min-height:32px}.break-task{display:grid;gap:5px;padding-top:8px;margin-top:10px;border-top:1px solid var(--line)}.break-task small{color:var(--soft);font-size:12px}.break-task p{font-size:13px}.break-task #break-check{background:var(--leaf);margin-top:5px}.break-controls .break-message{min-height:1.2em}.break-settings p.fine{margin:4px 0 8px!important}
 @media(min-width:1150px){.break-pipeline{display:flex;align-items:stretch;gap:5px}.break-part{flex:1;min-width:0}.break-arrow{align-self:center;transform:rotate(-90deg)}.break-part-top{align-items:start;flex-wrap:wrap}.break-part-top b{flex:1;overflow-wrap:anywhere}.break-status{width:100%;margin-left:0}.break-part details{overflow-wrap:anywhere}}
 @media(max-width:760px){.break-layout{grid-template-columns:minmax(0,1fr)}.break-controls{display:contents}.break-traffic{grid-row:1}.break-settings{grid-row:2}.break-board{grid-row:3}.break-figs{grid-template-columns:repeat(2,minmax(0,1fr))}.break-part-top b{flex:1}}
@@ -1549,8 +1556,63 @@ const refsHtml = () => `<div class="refs">${REFS.map(g => `<details><summary><sv
 const onRefs = () => location.hash === '#references';
 const CONTACT = [['GitHub', 'https://github.com/amlanacharya'], ['LinkedIn', 'https://www.linkedin.com/in/amlan-acharya'], ['Email', 'mailto:dsamlan3103@gmail.com']];
 const footHtml = () => `<footer class="foot fine">${onRefs() ? '' : `<a href="#references">References (${CATALOG.references})</a>`}<span>© 2026 Amlan Acharya</span><span>Contact me: ${CONTACT.map(([name, url]) => `<a href="${url}"${url.startsWith('https') ? ' target="_blank" rel="noopener"' : ''}>${name}</a>`).join(', ')}</span></footer>`;
-const stored = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+const readKey = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const writeKey = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+// People who share this browser. The first one has the id '' and the plain keys, so progress from before profiles stays.
+// A tab keeps its person until it loads again, so a switch in another tab never mixes two people.
+const KEYS = ['aisys-done', 'aisys-quiz', 'aisys-last', 'aisys-path', 'aisys-exercises', 'aisys-break-v1'];
+const people = () => { const p = readKey('aisys-people'); return { now: typeof p?.now === 'string' ? p.now : '', names: p?.names && typeof p.names === 'object' ? p.names : {} }; };
+const me = people().now, keyOf = (key, id = me) => id ? `${key}.${id}` : key;
+const stored = (key, id) => readKey(keyOf(key, id));
+const save = (key, value, id) => writeKey(keyOf(key, id), value);
+const lastOf = () => { try { return localStorage.getItem(keyOf('aisys-last')); } catch { return null; } };
+const cleanName = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
+const become = (id, names) => { if (!writeKey('aisys-people', { now: id, names })) return false; if (location.hash !== '#home') history.replaceState(null, '', '#home'); location.reload(); return true; };
+const personNamed = (name, names) => Object.keys(names).find(id => names[id].toLowerCase() === name.toLowerCase());
+const addPerson = name => {
+  const { names } = people(), known = personNamed(name, names), id = known ?? (Object.keys(names).length || me ? `p${Date.now().toString(36)}` : '');
+  return become(id, { ...names, [id]: known === undefined ? name : names[known] });
+};
+const removeMe = () => {
+  const { names } = people(); delete names[me];
+  try { KEYS.forEach(k => localStorage.removeItem(keyOf(k))); } catch {}
+  become(Object.keys(names)[0] ?? '', names);
+};
+// A progress link holds the name, the steps seen, finished lessons, ticks and passed challenges. It stays after the #, which browsers do not send to a server.
+// Marks are "id.steps" with the steps as bits in base 36, and a D behind a finished lesson. Anyone can edit a link, so only known ids and steps come in.
+const packMarks = (marks, finished = []) => Object.entries(marks).filter(([, xs]) => xs.length).map(([id, xs]) => `${id}.${xs.reduce((a, i) => a + 2 ** i, 0).toString(36)}${finished.includes(id) ? 'D' : ''}`).join('-');
+const readMarks = (text, sizes) => {
+  const marks = {}, finished = [];
+  for (const [, id, bits, done] of String(text || '').matchAll(/(\w+)\.([0-9a-z]{1,8})(D?)/g)) {
+    if (!Object.hasOwn(sizes, id)) continue;
+    marks[id] = Array.from({ length: sizes[id] }, (_, i) => i).filter(i => Math.floor(parseInt(bits, 36) / 2 ** i) % 2);
+    if (done) finished.push(id);
+  }
+  return { marks, finished };
+};
+const stepsOf = () => Object.fromEntries(LESSONS.map(l => [l.id, l.steps.length])), ticksOf = () => Object.fromEntries(EXERCISES.map(e => [e.id, e.done.length]));
+const onLink = () => location.hash.startsWith('#me=');
+const readLink = () => {
+  const q = new URLSearchParams(location.hash.slice(1)), name = cleanName(q.get('me')), { marks, finished } = readMarks(q.get('d'), stepsOf());
+  const last = q.get('l') || '', [id, step] = last.split('-');
+  return name && q.get('end') === '1' ? { name, done: marks, finished, ticks: readMarks(q.get('x'), ticksOf()).marks, passed: readMarks(q.get('b'), Object.fromEntries(Object.entries(BREAK_SYSTEMS).map(([k, d]) => [k, d.challenges.length]))).marks,
+    path: PATHS.some(p => p.name === q.get('p')) ? q.get('p') : null, last: +step >= 1 && +step <= stepsOf()[id] ? `${id}-${+step}` : null } : null;
+};
+// Progress from a link is only added. It never takes a mark away.
+const takeLink = link => {
+  const { names } = people(), known = personNamed(link.name, names), blank = !Object.keys(names).length && !me && !Object.keys(stored('aisys-done') || {}).length;
+  const id = known ?? (blank ? '' : `p${Date.now().toString(36)}`), join = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, [...new Set([...(a[k] || []), ...(b[k] || [])])]]));
+  const quiz = stored('aisys-quiz', id) || { kept: [], answers: {} }, lab = stored('aisys-break-v1', id) || {};
+  save('aisys-done', join(stored('aisys-done', id) || {}, link.done), id);
+  save('aisys-quiz', { ...quiz, kept: [...new Set([...quiz.kept, ...link.finished])] }, id);
+  save('aisys-exercises', join(stored('aisys-exercises', id) || {}, link.ticks), id);
+  save('aisys-break-v1', { ...lab, ...Object.fromEntries(Object.entries(link.passed).map(([k, xs]) => { const s = breakState(k, lab[k]); return [k, { ...s, complete: Math.max(s.complete, xs.length) }]; })) }, id);
+  if (link.path && !stored('aisys-path', id)) save('aisys-path', link.path, id);
+  if (link.last) try { localStorage.setItem(keyOf('aisys-last', id), link.last); } catch {}
+  return become(id, { ...names, [id]: names[id] ?? link.name });
+};
+const nameForm = (id, label, button, value = '') => `<form class="name" data-name="${id}"><label for="name-${id}">${label}</label><div><input type="text" id="name-${id}" maxlength="24" required autocomplete="off" value="${esc(value)}"><button class="btn">${button}</button></div></form>`;
+const SAY_NO = 'This browser does not let the page save anything. A private window can cause that.';
 // Break Lab lives beside Practice, and never writes lesson progress.
 const breakNow = () => Object.keys(BREAK_SYSTEMS).find(id => location.hash === '#break-' + id);
 const onBreak = () => location.hash === '#break' || !!breakNow();
@@ -1856,7 +1918,7 @@ const draw = (fresh, move) => {
   if (move) { $('side').scrollTop = 0; if (innerWidth < 1100) scrollTo({ top: fresh ? 0 : $('stage').getBoundingClientRect().top + scrollY - 70 }); }
 };
 const read = () => { const m = location.hash.match(/^#([a-z]+)-(\d+)$/), i = m ? LESSONS.findIndex(l => l.id === m[1]) : -1; return i < 0 ? null : [i, Math.max(0, Math.min(LESSONS[i].steps.length - 1, m[2] - 1))]; };
-let last = null; try { last = localStorage.getItem('aisys-last'); } catch {}
+let last = lastOf();
 const TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 const pathHtml = p => {
   const ls = p.ids.map(lessonOf), ready = ls.filter(isDone).length, todo = ls.find(l => !isDone(l)), begun = ls.some(l => count(l.id));
@@ -1871,9 +1933,36 @@ const lessonsHtml = () => {
   const at = seeOf(last || ''), was = lessonOf(at.id);
   const cont = was && !isDone(was) ? `<a class="cont" href="#${last}"><span>Continue: ${was.name}</span><span>${seen(was) ? 'Quiz left' : `Step ${at.step}/${was.steps.length}`}</span></a>` : '';
   return {
-    top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Follow a path, or open a topic below.</p><div id="seek"><input type="text" id="hunt" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off"><p id="hits" class="fine" role="status"></p><div id="found" class="cards"></div></div>${cont}<a class="cont plain" href="#exercises"><span>Practice: ${EXERCISES.length} exercises with prompts for AI agents</span></a><a class="cont plain" href="#break"><span>Break Lab: test load and repair systems</span></a><div><h2>Paths: lessons in a good order</h2><div class="paths">${PATHS.map(pathHtml).join('')}</div></div><h2>All lessons</h2>`,
+    top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Follow a path, or open a topic below.</p>${whoHtml()}<div id="seek"><input type="text" id="hunt" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off"><p id="hits" class="fine" role="status"></p><div id="found" class="cards"></div></div>${cont}<a class="cont plain" href="#exercises"><span>Practice: ${EXERCISES.length} exercises with prompts for AI agents</span></a><a class="cont plain" href="#break"><span>Break Lab: test load and repair systems</span></a><div><h2>Paths: lessons in a good order</h2><div class="paths">${PATHS.map(pathHtml).join('')}</div></div><h2>All lessons</h2>`,
     list: `<div class="refs topics">${GROUPS(track).map(g => { const ls = LESSONS.filter(l => l.group === g), ready = ls.filter(isDone).length; return `<details ${was?.group === g ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${g}<em>${ready ? `${ready} of ${ls.length} done` : `${ls.length} lessons`}</em></summary><div class="cards">${ls.map(card).join('')}</div></details>`; }).join('')}</div>`
   };
+};
+const progressLink = () => {
+  const lab = Object.fromEntries(Object.keys(BREAK_SYSTEMS).map(id => [id, Array.from({ length: breakSaved(id).complete }, (_, i) => i)]));
+  const known = Object.fromEntries(LESSONS.filter(l => count(l.id) || isDone(l)).map(l => [l.id, count(l.id) ? done[l.id].filter(i => i < l.steps.length) : l.steps.map((_, i) => i)]));
+  const q = new URLSearchParams({ me: people().names[me] || '', d: packMarks(known, LESSONS.filter(isDone).map(l => l.id)), x: packMarks(ticks()), b: packMarks(lab), p: chosen || '', l: last || '' });
+  // The end mark shows that no app cut the link short.
+  return `${location.href.split('#')[0]}#${[...q].filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}&end=1`;
+};
+const whoHtml = () => {
+  const { names } = people(), name = names[me], others = Object.entries(names).filter(([id]) => id !== me), ready = LESSONS.filter(isDone).length;
+  const orphan = me && !('' in names) && Object.keys(stored('aisys-done', '') || {}).length;
+  const swap = others.map(([id, n]) => `<button class="btn" type="button" data-person="${esc(id)}">${esc(n)}</button>`).join('') + (orphan ? '<button class="btn" type="button" data-person="">No name yet</button>' : '');
+  if (name === undefined) return `<section class="box who" id="who">${nameForm('first', 'What should we call you?', 'Save my name')}<p class="fine" role="status">No email and no password. Your progress stays in this browser.</p>${swap ? `<div class="swap"><span>Or go on as</span>${swap}</div>` : ''}</section>`;
+  return `<section class="box who" id="who"><p><b>Hi, ${esc(name)}</b><br>${ready} of ${LESSONS.length} lessons done</p><button class="btn" type="button" id="copylink">Copy my progress link</button><p class="fine" role="status" id="linksaid">Open the link on another device to add your progress there. Copy it again when you have done more.</p>
+<details><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Switch person or change the name</summary>${swap ? `<div class="swap"><span>Go on as</span>${swap}</div>` : ''}${nameForm('next', 'Add a person', 'Add')}${nameForm('change', 'Change your name', 'Change', name)}<button class="btn" type="button" id="removeme">Remove ${esc(name)} from this browser</button></details></section>`;
+};
+const linkHtml = () => {
+  const link = readLink();
+  if (!link) return { top: '<h1 tabindex="-1">This link is not complete</h1><p>An app may have cut it short. Copy it again on the other device, and paste all of it.</p><p><a class="see" href="#home">All lessons</a></p>', list: '', alone: true };
+  const known = personNamed(link.name, people().names) !== undefined, begun = Object.keys(link.done).length - link.finished.length;
+  return { top: `<h1 tabindex="-1">Add the progress of ${esc(link.name)}?</h1><p>${link.finished.length} ${link.finished.length === 1 ? 'lesson' : 'lessons'} done${begun > 0 ? `, ${begun} begun` : ''}. ${known ? `This browser already knows ${esc(link.name)}. The link adds to that progress and removes nothing.` : 'This makes a profile in this browser.'}</p><div class="swap"><button class="btn" type="button" id="takelink">Add it</button><a class="see" href="#home">No, show the lessons</a></div><p class="fine" role="status" id="linksaid"></p>`, list: '', alone: true };
+};
+const copyLink = async () => {
+  const text = progressLink(), said = $('linksaid');
+  const ok = await (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, () => false) : false);
+  if (ok) { said.textContent = 'Copied. Send it to yourself, then open it on the other device. Anyone with the link can see this progress.'; return; }
+  said.innerHTML = `<label for="bylink">Copy this link by hand</label><input type="text" id="bylink" readonly value="${esc(text)}">`; $('bylink').select();
 };
 // Searches both tracks, names first. The rest of the home page steps aside while there is a question.
 const hunt = () => {
@@ -1883,7 +1972,7 @@ const hunt = () => {
   $('hits').textContent = !q ? '' : hits.length ? `${hits.length} ${hits.length === 1 ? 'lesson' : 'lessons'} found` : 'No lesson matches. Try one shorter word.';
   $('found').innerHTML = hits.map(card).join('');
 };
-const pageHtml = () => breakNow() ? breakPage(breakNow()) : onBreak() ? breakCatalog() : onRefs() ? { top: '<h1 tabindex="-1">References</h1><p>The papers, standards and docs behind the lessons. Under each one are the lessons it supports.</p>', list: refsHtml() } : exerciseNow() ? { top: '', list: exerciseHtml(exerciseNow()), alone: true } : onExercises() ? exercisesHtml() : lessonsHtml();
+const pageHtml = () => onLink() ? linkHtml() : breakNow() ? breakPage(breakNow()) : onBreak() ? breakCatalog() : onRefs() ? { top: '<h1 tabindex="-1">References</h1><p>The papers, standards and docs behind the lessons. Under each one are the lessons it supports.</p>', list: refsHtml() } : exerciseNow() ? { top: '', list: exerciseHtml(exerciseNow()), alone: true } : onExercises() ? exercisesHtml() : lessonsHtml();
 const drawHome = () => {
   clearInterval(tick); flows = []; document.body.classList.add('athome'); $('nav').classList.remove('open');
   $('prog').textContent = `${LESSONS.filter(isDone).length} of ${LESSONS.length} done`;
@@ -1918,7 +2007,7 @@ const render = move => {
   const p = read(); if (!p) { drawHome(); if (move) { scrollTo(0, 0); ($('home').querySelector('h1[tabindex]') || $('home').querySelector('[aria-pressed=true]')).focus({ preventScroll: true }); } return; }
   const from = document.body.classList.contains('athome'), fresh = from || p[0] !== li || !nodes.size;
   document.body.classList.remove('athome'); portrait = pan.clientWidth < 560; [li, si] = p;
-  last = `${L().id}-${si + 1}`; try { localStorage.setItem('aisys-last', last); } catch {}
+  last = `${L().id}-${si + 1}`; try { localStorage.setItem(keyOf('aisys-last'), last); } catch {}
   draw(fresh, move);
 };
 const setPause = v => { paused = v; $('pause').innerHTML = `<svg viewBox="0 0 24 24"><path d="${v ? 'M7 4l12 8-12 8z' : 'M8 5v14M16 5v14'}"/></svg>`; $('pause').setAttribute('aria-label', v ? 'Play the animation' : 'Pause the animation'); };
@@ -1953,6 +2042,10 @@ document.addEventListener('click', e => {
   else if (b?.dataset.step) go([li, +b.dataset.step]);
   else if (b?.dataset.q) { const l = L(), q = l.quiz[b.dataset.q]; changeAnswers(a => { (a[l.id] ||= {})[q.q] = q.o[b.dataset.j]; }); drawQuiz(); }
   else if (b?.id === 'retry') show(true);
+  else if (b?.id === 'copylink') copyLink();
+  else if (b?.id === 'takelink') { if (!takeLink(readLink())) $('linksaid').textContent = SAY_NO; }
+  else if (b?.id === 'removeme') { if (b.dataset.sure) removeMe(); else { b.dataset.sure = 1; b.textContent = 'Press again to remove this progress for good'; } }
+  else if (b?.dataset.person !== undefined) become(b.dataset.person, people().names);
   else if (b?.id === 'again') { changeAnswers(a => { delete a[L().id]; }); drawQuiz(); }
   else if (b?.dataset.seg) setLab({ ...state(S().lab), [b.dataset.seg]: b.dataset.v, ...(S().lab === 'batch' ? { t: 0 } : {}) });
   else if (b?.dataset.tg) setLab({ ...state(S().lab), [b.dataset.tg]: !state(S().lab)[b.dataset.tg] });
@@ -1966,6 +2059,14 @@ $('home').addEventListener('input', e => {
   if (!id || !key) return;
   const s = breakSaved(id), k = BREAK_SYSTEMS[id].knobs.find(x => x.key === key);
   refreshBreak(id, { ...s, [key]: key === 'load' ? +e.target.value : k.values[+e.target.value][0] });
+});
+$('home').addEventListener('submit', e => {
+  const form = e.target.closest('[data-name]'); if (!form) return;
+  e.preventDefault();
+  const field = form.querySelector('input'), name = cleanName(field.value), { names } = people(), taken = name && personNamed(name, names);
+  if (!name) return field.focus();
+  const ok = form.dataset.name === 'next' ? addPerson(name) : taken !== undefined && taken !== me ? 'taken' : become(me, { ...names, [me]: name });
+  if (ok !== true) { let said = form.querySelector('[role=status]'); if (!said) { said = form.appendChild(document.createElement('p')); said.className = 'fine'; said.setAttribute('role', 'status'); } said.textContent = ok ? `${name} is already a person in this browser. Choose another name, or switch.` : SAY_NO; }
 });
 $('home').addEventListener('change', e => { const i = e.target.dataset.tick, x = exerciseNow(); if (!i || !x) return; const all = ticks(), have = (all[x.id] || []).filter(n => n !== +i); save('aisys-exercises', { ...all, [x.id]: e.target.checked ? [...have, +i] : have }); });
 addEventListener('keydown', e => {

@@ -1,6 +1,6 @@
 # ai-sys-des
 
-An interactive course on system design, with an AI track, a Basics track and practice exercises with prompts for AI agents. One static page with no build step: `index.html`, and the text in `course/`, one file for each topic. Open `index.html` to use it. To publish it, copy both.
+An interactive course on system design, with an AI track, a Basics track and practice exercises with prompts for AI agents. One static page with no build step: `index.html`, and the text in `course/`, one file for each topic. Open `index.html` to use it. To publish it, copy `index.html`, `course/` and `welcome/`.
 
 ## Check a change
 
@@ -24,6 +24,8 @@ A new rule needs a case in `check.test.js` that breaks it and one that passes.
 | `course/references.js` | All references |
 | `course/prompts.js` | Prompts for any task, shown on the Practice page |
 | `course/exercises.js` | The exercises, each with its own prompts |
+| `welcome/index.html` | The welcome page. `index.html` opens it when the address has no `#`; `#home` is the lesson list. Scrolling follows one question through a system. It draws one line for each lesson in the catalog |
+| `welcome/lesson-*.webp`, `welcome/phone-*.webp` | Pictures of step 3 of the gateway lesson on a desktop and a phone, light and dark. Take them again when a lesson page looks different |
 | `course/catalog.js` | One line for each lesson and exercise, for the lists and the search. Written by `--save`, never by hand |
 | `index.html`, `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |
 | `index.html`, `<script id="app">` | Drawing, addresses, progress, loading of topic files |
@@ -163,6 +165,10 @@ Title (year) | https://link | lesson otherlesson
 ## Progress
 
 Progress is stored in the reader's browser. `aisys-done` holds the steps seen, `aisys-quiz` the answers and the finished lessons, `aisys-last` the last step opened, `aisys-path` the path chosen last, and `aisys-exercises` the ticks of each exercise. In a lesson of that path, the line above the title and the next lesson follow the path.
+
+A profile is a name in this browser: `aisys-people` holds the names and who is active. The first person uses the keys above, so older progress stays. Each other person has the same keys with their id behind a dot, such as `aisys-done.p1abc`. A new key of a person goes in `KEYS`, or "Remove" leaves it behind.
+
+"Copy my progress link" puts the name, steps, finished lessons, ticks and passed challenges behind `#me=`. It does not carry single quiz answers or Break Lab settings. Opening it adds to the person with that name and takes nothing away. See `docs/adr/0011-profiles-without-accounts.md`.
 
 ## Why it is built this way
 
