@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "aastack": {
+      "source": {
+        "source": "github",
+        "repo": "amlanacharya/aastack"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "aastack@aastack": true
+  }
+}
