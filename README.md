@@ -19,18 +19,18 @@ A new rule needs a case in `check.test.js` that breaks it and one that passes.
 
 | Part | Holds |
 | :--- | :--- |
-| `course/ai/<topic>.js` | Lessons of the AI track, as text, one file for each group |
-| `course/basics/<topic>.js` | Lessons of the Basics track |
+| `course/ai/<topic>.js` | Lessons of the AI track, as text, and below them their labs. One file for each group |
+| `course/basics/<topic>.js` | The same for the Basics track |
 | `course/references.js` | All references |
 | `course/prompts.js` | Prompts for any task, shown on the Practice page |
 | `course/exercises.js` | The exercises, each with its own prompts |
 | `welcome/index.html` | The welcome page. `index.html` opens it when the address has no `#`; `#home` is the lesson list. Scrolling follows one question through a system. It draws one line for each lesson in the catalog |
 | `welcome/lesson-*.webp`, `welcome/phone-*.webp` | Pictures of step 3 of the gateway lesson on a desktop and a phone, light and dark. Take them again when a lesson page looks different |
 | `course/catalog.js` | One line for each lesson and exercise, for the lists and the search. Written by `--save`, never by hand |
-| `index.html`, `<script id="content">` | The labs, the parser, reading paths, icons and colors. Never touches the page |
+| `index.html`, `<script id="content">` | Helpers for the labs, the parser, the Break Lab, reading paths, icons and colors. Never touches the page |
 | `index.html`, `<script id="app">` | Drawing, addresses, progress, loading of topic files |
 
-A topic file loads when a reader opens its first lesson. Its text stands in a comment, so it needs no escaping. The first line, the last line and "no `*/` in the text" are checked.
+A topic file loads when a reader opens its first lesson. Its text stands in a comment, so it needs no escaping. After the text comes the line `// Labs` and one block `{ }` with the labs of the topic. This form is checked.
 
 ## Add a lesson
 
@@ -106,7 +106,7 @@ Plain words such as "chat memory" are fine once the lesson has given the real na
 
 ## Add a lab
 
-A lab is an object in `LABS`, and its functions never touch the page:
+A lab is an object in `LABS`, and its functions never touch the page. Put it in the file of its lesson, in the `Object.assign(LABS, { ... })` under `// Labs`. Tables and functions that only this topic uses go above it in the same block. What several topics use goes to the `content` script in `index.html`.
 
 - `title`, and `init`, the first state.
 - `ui`, a list of controls: `range(key, label, min, max, step, format)`, `seg(key, label, [[value, text]])`, `pick(key, label, map)`, `toggle(key, label)`, `text(key, label)`, `act([name, text])`.
@@ -114,10 +114,13 @@ A lab is an object in `LABS`, and its functions never touch the page:
 - Optional: `acts`, one function per button that returns the next state. `tick(state)` runs `every` so many milliseconds. `flows(state)` drives the dots of a step that names the lab in `flowsBy`.
 
 ```js
+// Labs
+{
 Object.assign(LABS, {
   wait: { title: 'How long is the queue?', init: { jobs: 100, workers: 5 }, ui: [range('jobs', 'Jobs', 10, 500, 10), range('workers', 'Workers', 1, 20, 1)],
     out: s => { const t = s.jobs / s.workers; return bar('Wait', t / 5, num(t) + ' s', t > 60 ? 'bad' : 'g') + verdict(t <= 60, 'Under a minute.', 'Add workers.'); } }
 });
+}
 ```
 
 Start it with `  name: { title:` as above, so that the check can find repeated names.
@@ -181,7 +184,7 @@ A scenario is an exercise in the group "Choose and defend". It takes about an ho
 - Somebody asks for two good things that do not go together. Give enough numbers to count both sides in one unit.
 - One prompt plays the person who asks. It invents facts that would change a good answer, writes them as Base64 so that they stay fixed and the reader cannot read them, and shows them at the end. The prompt names only what the facts are about.
 - Another prompt plays somebody who has to live with the answer: a colleague, a caller, a customer, a seller.
-- Add the sentence that the reader will hear in real life to `PATTERNS`, with the id of the scenario. The lesson `tradeoffs` shows that list.
+- Add the sentence that the reader will hear in real life to `PATTERNS` in the file of the lesson `tradeoffs`, with the id of the scenario. The lesson `tradeoffs` shows that list.
 
 ## Break Lab
 

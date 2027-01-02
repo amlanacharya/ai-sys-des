@@ -255,3 +255,26 @@ flows: req:user>api job:api>safe>q>gpu@0.8 data:gpu>out>cdn@3.8 res:api>user@5.6
 ?? Traffic triples for one hour. What should users see? | An error, until enough GPUs are added | *A longer queue that shows the wait | Lower quality images for everyone | A queue turns a spike into waiting time. Paid jobs keep their priority, and relaxed jobs wait for idle GPUs.
 ?? The prompt is harmless, but the picture is not. Where do you catch it? | In a longer list of forbidden words | In the terms that users accept | *In a check on the finished picture | The words do not decide what the model draws. Only the output shows it.
 */});
+
+// Labs
+{
+const CLIPS = [['Beach_final.mp4 at 02:14', 'red bag on the sand', { red: ['vis'] }], ['Townhall.mp4 at 12:40', 'speaker says "Q3 target"', { q3: ['sp'] }], ['Match.mp4 at 88:03', 'crowd cheering', { goal: ['vis', 'sp'] }], ['Q3 target deck.png', 'title contains "Q3 target"', { q3: ['ti'] }], ['IMG_4032.jpg', 'woman with a red bag', { red: ['vis'] }], ['Goal celebration.mov', 'named by its owner', { goal: ['ti', 'vis'] }]];
+const shopParse = q => {
+  const t = q.toLowerCase(), g = (re, i = 1) => (t.match(re) || [])[i], k = g(/(?:under|below|less than)\s*(?:rs\.?|₹)?\s*([\d,.]+\s*k?)/);
+  const price = k ? parseFloat(k.replace(/,/g, '')) * (k.includes('k') ? 1000 : 1) : 0;
+  const f = { colour: g(/\b(red|blue|black|white|green|grey|pink|yellow)\b/), gender: g(/\b(men|women|kids|boys|girls)\b/), category: g(/\b(running shoes|shoes|sneakers|shirt|dress|jacket|jeans|watch|bag|laptop|phone)s?\b/), price: price ? 'at most ' + num(price) : '' };
+  const rest = t.replace(/(?:under|below|less than)\s*(?:rs\.?|₹)?\s*[\d,.]+\s*k?/, ' ').replace(/\b(for|in|a|the|with)\b/g, ' ').split(/\s+/).filter(w => w && !Object.values(f).join(' ').includes(w)).join(' ');
+  return { f, rest };
+};
+
+Object.assign(LABS, {
+  mm: { title: 'What can it find?', init: { q: 'red', ti: true, vis: false, sp: false }, ui: [seg('q', 'Query', [['red', 'woman with a red bag'], ['q3', 'Q3 target'], ['goal', 'goal celebration']]), toggle('ti', 'Titles and tags'), toggle('vis', 'Pictures and keyframes'), toggle('sp', 'Speech transcripts')],
+    out: s => { const all = CLIPS.filter(c => c[2][s.q]), hit = c => c[2][s.q].filter(k => s[k]); const f = all.filter(c => hit(c).length); return (f.length ? rows(f.map(c => [`${c[0]}<small>${esc(c[1])}</small>`, hit(c).map(k => ({ ti: 'title', vis: 'picture', sp: 'speech' }[k])).join(' + '), 'good'])) : say('Nothing found.')) + verdict(f.length === all.length, 'Everything relevant was found.', `${all.length - f.length} more in the library that this setup cannot see.`); } },
+  shopq: { title: 'Type a shopping query', init: { q: 'red running shoes under 3k for men' }, ui: [text('q', 'Query')],
+    out: s => { const { f, rest } = shopParse(s.q), n = Object.values(f).filter(Boolean).length; return figs(Object.entries(f).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), esc(v || 'any'), v ? 'g' : ''])) + say(`${n} filters. Left for text search: ${rest ? '"' + esc(rest) + '"' : 'nothing'}.`); } },
+  funnel: { title: 'How many items to rank?', init: { n: 3 }, ui: [range('n', 'Candidates sent to the ranker', 2, 7, 1, v => short(10 ** v))],
+    out: s => { const c = 10 ** s.n, ms = 5 + c * .02 + 5; return bar('10M items: retrieval', 100, '5 ms', 'l') + bar(short(c) + ': ranking', Math.max(1.5, s.n / 7 * 100), secs(c * .02 / 1000), ms > 200 ? 'bad' : 'o') + bar('100: re-rank to 20', 4, '5 ms', 'g') + figs([['Feed opens in', secs(ms / 1000), ms > 200 ? 'bad' : 'g']]) + verdict(ms <= 200, 'Fast enough to run on every open.', 'The user has already left. Retrieve harder, rank less.') + say('Bar widths are on a log scale.'); } },
+  gpuimg: { title: 'GPUs for the busy hour', init: { m: 1, st: 30, pk: 3 }, ui: [range('m', 'Images a day', .5, 20, .5, v => num(v, 1) + 'M'), range('st', 'Denoising steps', 1, 50, 1), range('pk', 'Peak vs average', 1, 6, 1, v => v + '×')],
+    out: s => { const jobs = s.m * 1e6 / 4 / 86400 * s.pk, sec = .5 + .15 * s.st; return figs([['Jobs per second at peak', num(jobs, 1)], ['Seconds per job', num(sec, 1)], ['GPUs at peak', num(Math.ceil(jobs * sec)), 'y'], ['Storage a day', num(s.m * 1.5, 1) + ' TB', 'l']]) + say('4 images per job and 1.5 MB per image. Add headroom on top.'); } }
+});
+}

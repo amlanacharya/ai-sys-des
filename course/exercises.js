@@ -1520,4 +1520,628 @@ Keep the settings in one file, with a field for the reason. Refuse to start if a
 -- Ask about my numbers
 Here are my results: [PASTE THE TABLE]. Ask me five questions that a senior engineer would ask before believing them.
 Wait for my answer after each question. If an answer is weak, name the measurement that is missing.
+@stolentoken | The key in the ticket | key | orange | What if it breaks?
+A travel portal has two million customers logged in. A login gives a signed token that is good for 24 hours. Forty services check the signature by themselves and ask nobody, 30,000 times a second. Twenty minutes ago a support person pasted a customer's token into a public ticket. The head of security says: "Lock it now." Nobody has ever built a way to do that.
+time: 1 hour
+lessons: stateless ratelimit gateway cache
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What can somebody do with this token in the next hour? Write the three worst actions, and who pays for each.
+you: What can you do in the next ten minutes, with what exists today? Who notices it?
+you: Next month you build something better. What does one more question on each request cost at 30,000 a second, and what happens when the service that answers is down?
+you: How long may a stolen token live? Give a number, and say what an honest customer feels at that number.
+done: Two plans on one page: the next ten minutes, and the next month
+done: A drawing of one request with your design, with the place where a locked token is stopped
+done: A number for the longest time a stolen token still works, and the sum behind it
+done: You said what each of the forty services does when the login service does not answer
+own: Look at a token of an app you use. How long does it live, and can you end it from another device?
+own: Build it small: two services, one signed token, one way to lock it. Measure what the check costs
+-- The interviewer
+You interview me for a senior position. The case: [PASTE THE SITUATION].
+Ask for my plan for the next ten minutes, then for next month. One question at a time, and wait.
+After each answer change one thing and ask again: the login service is down, one service cannot be updated, the thief already has a second token.
+If I name a technique, ask what it costs for each request and who runs it. Do not teach me and do not give hints.
+After eight questions, quote my weakest sentence and say why it is weak. No model answer.
+-- The thief
+Here is my design for tokens: [PASTE IT].
+You have one valid token from a public ticket. Try to keep your access as long as possible.
+For each step give the exact request, the service that receives it, and what my design answers. Use only what is written in my design. Where it says nothing, write SILENT and go on as if it worked in your favour.
+Stop when my design has shut you out. Give the minutes that passed. Do not repair anything.
+@lostevent | The order that nobody packed | cart | green | What if it breaks?
+A shop takes 50,000 orders a day. Its code writes the order into the database and then sends a message to the warehouse. Last month 31 orders were paid and never packed. Twelve parcels were packed for orders that do not exist. A developer says: "Put both into one transaction, then it is solved." The database and the message broker are two systems.
+time: 2 hours
+lessons: outbox transact queue stream pay retry
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Between which two lines of code do the 31 orders get lost? And how can the twelve parcels happen? Draw both as a sequence of steps.
+you: Is the developer right? What would have to be true of the two systems?
+you: Which mistake would you rather have, a message that never comes or one that comes twice? Who repairs it, and where?
+you: Your repair writes something down and something else picks it up. What happens when the second part stands still for a day?
+done: Two drawings that show how an order gets lost and how a parcel without an order comes to be
+done: A small program that you stopped at each line with a kill, 100 times in all. No order was lost
+done: The warehouse got one message twice, and packed once
+done: A number that somebody watches, which would have shown the first lost order within an hour
+own: Find a place in your own code that writes to two systems, and stop the program between them
+own: Do it again with an order that changes three times in one second. Which version does the warehouse pack?
+-- Stop it anywhere
+Here is my design for saving an order and telling the warehouse: [PASTE IT].
+Go through it line by line. After each line the power fails. Say what is in the database, what is at the broker, and what the warehouse believes.
+Then do the same with a broker that takes a message but whose answer gets lost.
+Show the result as a table. Mark each row where the two sides disagree for ever, and not only for a while. Do not propose a repair.
+-- Build the smallest version
+Build my design with one database, one table that plays the broker, and one program that plays the warehouse: [PASTE YOUR DESIGN].
+First write the check: 1,000 orders, the programs are killed at random moments and started again. At the end compare orders and parcels.
+Show me that the check fails for the simple version which writes and then sends. Then build mine.
+Show the command, the real output, and what you did not test.
+@twoleaders | Two bosses in one building | server | lilac | What if it breaks?
+A wholesaler keeps its stock in a database with a leader in building A and a copy in building B. On Tuesday the cable between them was cut for 90 seconds. After ten seconds the copy made itself leader. Building A never knew. It took 4,100 changes in that time, and B took 2,600. Now the cable works again, and for 380 articles the two do not agree.
+time: 1 hour
+lessons: lease replicate failover consist
+sheet: Decision page
+also: Change one fact; Score my decision
+you: It is now. What do you stop first, and what may go on?
+you: 380 articles have two numbers. Which rule decides, and for which articles must a person count the shelf?
+you: How could A have known that it is no longer the leader, without the cable?
+you: With two buildings, can you ever be safe and always open? What changes with a third place, and what does it cost?
+done: A time line of the 90 seconds with what A believed and what B believed
+done: A rule for the 380 articles, tried on five examples that you made up, one of them nasty
+done: A design in which the old leader cannot write, even if it wakes up late and is sure of itself
+done: You said how many seconds of no writing the business accepts, and who told you
+own: Find out how the database that you use chooses a new leader, and what it does with the old one
+own: Run three copies on your computer, cut one off and write to both sides
+-- The director of the wholesaler
+You are the director: [PASTE THE SITUATION]. Trucks leave at 14:00, and it is 11:20.
+First invent three facts that would change a good answer: one about the trucks, one about the 380 articles, one about building B. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+You do not know what a leader is. Ask what you may sell, and what you tell the customers.
+At the end decode the facts, and quote the moment where I could have found each one.
+-- The late leader
+Here is my design for choosing a leader: [PASTE IT].
+Play this: the leader freezes for 40 seconds in the middle of a write and then goes on as if nothing had happened. Its clock is also wrong.
+Write the events with their times. At each event say who believes to be leader, and who can really write.
+Look for one order of events in which two can write. If you find none, say which sentence in my design prevents it. Do not improve the design.
+@halfmigrated | Sixty-one percent | code | yellow | What if it breaks?
+A table with 900 million customers gets two new fields for first and last name. A script goes through it, splits the old name and empties the old field. After two hours it stopped at 61%. Twelve of 24 servers already run the new version, which reads only the new fields. The other twelve read only the old one. The phone rings: customers have no name.
+time: 1 hour
+lessons: transact replicate shipagent migrate
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many customers have no old name any more? Which server shows an empty name to whom?
+you: Forward, back, or stand still: what do you do in the next 15 minutes? What makes each of the three dangerous?
+you: How would you have cut this change into steps, so that at each moment both versions work?
+you: At which step is there no way back? What must you have seen before you take it?
+done: A table: old or new server, finished or unfinished row, and what the customer sees in each of the four cases
+done: A plan in steps. For each one you said what both versions read and write
+done: The plan ran on your computer with a million rows while a second program read and wrote, and no name was empty
+done: You stopped the script in the middle and started it again, and it did no harm
+own: Take the next change of a table in your own project and write it in these steps
+own: Measure it: how long does the same change lock a table with ten million rows?
+-- The colleague on the phone
+You are on call with me: [PASTE THE SITUATION]. You are nervous and propose quick actions: start the script again, put all servers on the new version, load the backup of last night.
+Bring them one at a time, each with a good reason. I say yes or no and why.
+If I say yes, tell me exactly what customers see ten minutes later, counted in rows. If I say no without a reason, do it.
+At the end list my decisions with their time, and name the one that cost most. No plan of your own.
+-- Attack each step
+Here is my plan for the same change in small steps: [PASTE IT].
+For each step try three things: the program stops in the middle, the servers go back to the version before, a customer changes the name at this moment.
+Say what stands in the row afterwards, field by field. Mark each case where a name is lost or old.
+Use only what my plan says. If all cases of a step are fine, write one line and go on.
+@poolempty | The database is bored | gauge | blue | What if it breaks?
+A ticket shop has 20 servers. Each may hold 20 connections to the database, which takes 500 at most. 300 people a second pay. Payment holds a connection for 0.1 seconds, and in this time it also asks a tax service. This morning the tax service needs 9 seconds instead of 80 milliseconds. Nothing works any more, not even the list of concerts. The database is at 4%. Somebody types: "Pool to 100!"
+time: 1 hour
+lessons: latency retry observe failover
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many connections does payment need on a normal day, and how many this morning? Do the sum before you go on.
+you: What happens if each server gets 100 connections?
+you: Why does the list of concerts fail, which needs no tax? What would keep it alive?
+you: May a ticket be sold without the tax? Who decides that, and what do you need later?
+done: The two sums, with what you assumed
+done: A small program with a pool and a slow service, in which the list fails. Then your change, and it stays alive
+done: For each call to another system, a longest wait and what happens after it
+done: You know which figure would have shown the cause within a minute, and it was not the load of the database
+own: Find a call to another system in your own code that happens while something is held: a connection, a lock, a file
+own: Make one of your dependencies ten times slower for five minutes, and write down what fails first
+-- The interviewer
+We do a design interview about an incident: [PASTE THE SITUATION].
+Play the system. I ask for figures, one at a time, and you invent them so that they fit the story. Write down each figure and never change it.
+I may ask for twelve figures. Do not say which one matters, and do not comment on my choice.
+When I name the cause, ask me for the figure that proves it. Then ask what I change today and what next month, and push once against each.
+At the end say which of my questions brought nothing.
+-- Make it happen
+Build a small program that shows this failure: [PASTE THE SITUATION].
+Scale the numbers down so that it runs on one computer in a minute. It needs a pool, a slow service that I can make slow with a switch, and two kinds of requests.
+Print for each second: finished requests of each kind, connections in use, requests that wait.
+Do not build a protection. I add that myself: [MY CHANGE].
+Show me both runs, with the command and the real output.
+@oldapp | The phones that never update | phone | green | What if it breaks?
+Three million people buy bus tickets with an app. 22% of them have a version that is more than a year old. 140 companies use the same interface from their own programs. In it the field "price" is a number in cents. Next month the first foreign city joins, with another currency. The product manager says: "Change the field. It is one line."
+time: 1 hour
+lessons: request modelapi pay pilot
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many phones break if you change the field today? What does a passenger see, at the door of the bus?
+you: Name three ways to bring in the currency. Who does the work in each: you, the app, or the 140 companies?
+you: How do you find out who still uses the old field? And how long do you wait for them?
+you: What do you do with the last 2% that never update?
+done: The old and the new answer of the interface on one page, and an old app that reads the new one without harm
+done: A check that fails if somebody removes or changes a field that is in use
+done: A letter to the 140 companies with a date, a reason and what happens on that day. At most ten lines
+done: You can say in one sentence which changes are harmless and which are not
+own: Read the rules of an interface that you use. What do they promise, and for how long?
+own: Take two versions of an interface from your own project, and let an old client talk to the new one
+-- The smallest of the 140
+You run a shop with four people and one programmer who comes on Fridays. You use this interface: [PASTE THE SITUATION].
+Here is the letter that I sent you: [PASTE YOUR LETTER].
+Answer as this person would. Ask what you do not understand. Say when you could really do it, and what you do if nobody helps you.
+Write a second answer, two weeks after the date in my letter, when you have forgotten it. Do not be kind to me.
+-- Old and new together
+Here are the old and the new form of my interface: [PASTE BOTH].
+Write a small old client that only knows the old form, and a new one. Let both talk to the server, in both directions.
+Try also: a missing field, an unknown field, a zero, an empty text, a new value in a list of known values.
+Show a table with what each client does. Change nothing in the old client, because nobody can update it. Report only what you ran.
+@oneline | One line, eight hundred servers | flag | pink | What if it breaks?
+At 16:10 a person changed one line in a configuration: a limit from 500 to "5OO", with two letters O. Four seconds later all 800 servers had it and stopped. New servers read the same line and stop too. The tool that sends out configurations asks for a login, and the login runs on these servers. New program versions go out in five careful steps over two hours. Configurations do not. "They are only settings."
+time: 1 hour
+lessons: failover observe shipagent oncall
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How do you get in when the login is down? Write the steps with a name at each one.
+you: What should a server do with a value that it cannot read?
+you: How careful must a change of a setting be? Write a rule that people still follow when something burns and they have five minutes.
+you: With 1% of the servers first: how long do you wait, and which figure stops you? Is that figure quiet enough to see anything?
+done: A way in for the worst day that does not need your own system. You tried it once
+done: A small program that gets a broken setting, goes on with the last good one, and says so loudly
+done: A list of everything that reaches all servers at once: settings, switches, certificates, rules. Each with its first step
+done: One date that is waiting for you, such as a certificate that ends. You know who gets the warning, and when
+own: Go through your own project: what can one person change for everybody in one minute?
+own: Break a setting on purpose in a test system, and stop the time until all is well again
+-- The outage
+Play this incident: [PASTE THE SITUATION]. You are the system and everybody in it. I am on call.
+Start at 16:11 with what I see: alarms, messages, two people who ask. Each of my actions costs minutes. Tell me the time after each one.
+If I need the login, it does not work. If I ask a person, they answer as people do at 16:15 on a Friday.
+No hints. Stop when the servers run, or at 18:00. Then show my actions in order, with the minutes that each one cost.
+-- What else is only a setting?
+Here is how changes reach my servers: [PASTE YOUR LIST, WITH THE STEPS FOR EACH KIND].
+Find changes that reach all of them without a first small step. Ask me about what is not in the list. One question at a time, at most ten.
+For each one that you find, write how a wrong value would look on the first server and how many seconds later on the last.
+Do not propose tools.
+@quietrot | The copy was wrong too | doc | lilac | What if it breaks?
+A pension fund has 80 million payments in a database, two copies and a backup for each of the last 30 nights. A pensioner calls: her account is wrong by $12.40. You look closer. For five weeks a small mistake in a program has changed one row in 50,000. The copies agree with the original in every row.
+time: 2 hours
+lessons: replicate failover transact observe
+sheet: Decision page
+also: Change one fact; Score my decision
+you: About how many rows are wrong? Why did the copies not help?
+you: What is in the oldest backup? What can you still do with it, and what not?
+you: From what could you calculate the right values again? Where might it still be written down?
+you: Which sum or comparison would have noticed the first wrong row in the same night?
+done: The sum for the wrong rows, and a list of places that still know the truth
+done: A check that runs each night, which found one wrong row that you hid in a million
+done: You restored a backup on another computer, counted the rows and wrote down how long it took
+done: A letter to the pensioners in six sentences, which says what you know and what you do not know yet
+own: Restore the last backup of something that is yours. Do it today, not when you need it
+own: Write down for one of your tables: how old may the oldest good copy be, and who says so?
+-- Hide a mistake
+Write a small program that makes a table with a million payments and a list of the events that led to them.
+Then change 20 rows so that no error appears: a cent, two accounts swapped, an old value, a payment that is missing. Keep the list of changes in a file, and do not show it to me.
+I write a check: [MY CHECK]. Run it, and say only how many rows it reported.
+When I give up or say that I have all of them, compare with the file. Show what I missed, and which kind it was.
+-- The supervisor
+You work for the authority that watches pension funds: [PASTE THE SITUATION]. Here is my plan: [PASTE YOUR PLAN].
+Ask me eight questions, one at a time: since when, how many, how do you know, who was told, what was paid out, what if the repair is wrong too.
+Accept no "we believe". If I have no number, write OPEN and go on.
+At the end read me the list with OPEN. No advice.
+@flood | Ten thousand at the same door | shield | orange | What if it breaks?
+At 9:20 a theatre that sells tickets online gets 600,000 requests a second instead of 2,000. They come from 90,000 addresses. At the same time a second thing hurts: one request asks for 100 artists, for each their 100 shows, and for each show 100 reviews. It is allowed, and it stops a server for 30 seconds. At 10:00 the tickets for a famous singer go on sale, and 80,000 real people will come.
+time: 1 hour
+lessons: ratelimit cdn balance gateway
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many requests is that for each address? Would a limit for each address help, and whom does it hit at 10:00?
+you: Where do you stop the flood, so that it never reaches what is expensive? List the places from the outside to the inside.
+you: How many rows does the one big request ask for? By what do you count, if not by requests?
+you: Your limiter asks one central counter for each request. What happens to the counter today?
+done: The path of a request with each place where it can be refused, and what a refusal costs there
+done: A rule for the big request that you tried: it is refused before it starts, and a normal one passes
+done: A plan for 10:00 in which real people wait in a queue they can understand
+done: You said what the site does when the limiter itself is down: let all in or nobody. And why
+own: Find the most expensive request that your own system allows to anybody
+own: Send your own test system ten times its normal load, and see which part gives up first. Only your own
+-- Forty minutes
+You are the operations room of this theatre: [PASTE THE SITUATION]. It is 9:20. Give me the figures that I ask for, and keep them fixed.
+I say what I do. Each action takes a time that fits real life, for example ten minutes until a provider answers the phone.
+If my action also stops honest visitors, let three of them call, with what they see on the screen.
+At 10:00 tell me how many of 80,000 got in. Then show which of my actions helped, with numbers, and which did not.
+-- Count the cost first
+Here is the form of the requests that my interface allows, and my rule against expensive ones: [PASTE BOTH].
+Write ten requests: five that a normal screen needs, and five that are as expensive as possible and still pass my rule.
+For each one count the rows that it reads, and show the sum.
+Use only my own test system. Do not change my rule. If you cannot get past it, say which sentence stopped you.
+@forgetme | Delete me, everywhere | lock | blue | What if it breaks?
+Each month 120 people ask a health app: "Delete everything about me." You have 30 days. Their data is in the database, the search, an event stream that keeps a year, the backups of 35 nights, the memory of an assistant, and at a supplier in another country. And there is a log of who read which record. The law says nobody may change it for seven years. The lawyer says: "All of it must go." The auditor says: "Nothing may go."
+time: 1 hour
+lessons: memory tenants stream remember replicate
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Go through the seven places. Where can you delete, where only wait, and where neither?
+you: What exactly must the log keep, and does it need a name for that?
+you: The backup of last night is restored in two weeks. How do you stop deleted people from coming back?
+you: How do you show after 30 days that it is done? To the person, and to the auditor?
+done: A table with the seven places, what happens there, after how many days, and how you know
+done: Your way for the log: a change can be noticed, and the person can no longer be recognised. You explained it to somebody without technical words
+done: A test person whom you deleted in a small system, restored from a backup, and who was still gone afterwards
+done: One question for the lawyer and one for the auditor that you cannot answer yourself
+own: Ask a company for your own data, then for its deletion. Compare the answers with your table
+own: Write the same table for a project of yours. Which place did you forget at first?
+-- Two who do not agree
+You play two people in one meeting: the lawyer and the auditor of this health app: [PASTE THE SITUATION].
+Each of them invents one fact that the other does not know. Write both as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+They argue with each other and not only with me. I lead the talk and ask the questions.
+Neither gives in because of a friendly word, only because of a concrete procedure. You are not giving legal advice, and you say so once.
+At the end each says in one sentence what they sign. Then decode the facts.
+-- Find the person again
+Here is how my system deletes a person: [PASTE YOUR TABLE].
+You want to find this person again after 30 days. Look in each place, also in those that I did not name: temporary files, error messages, exports, the mailbox of support, numbers that only one person can have.
+For each find give the place, what is still there, and how it leads to a name.
+If a place is not in my table, write MISSING. Do not guess where you have no reason.
+@logbill | Nothing about Mrs Okoro | search | yellow | What if it breaks?
+A delivery service pays $31,000 a month for its servers, and $38,000 for its logs. To save money it keeps the full path of only one request in a hundred. On Monday Mrs Okoro, the largest customer, writes: "At 11:42 my order failed. Why?" Her request was not among the one in a hundred. The head of finance still wants half of the bill gone.
+time: 1 hour
+lessons: observe tracing watch spend
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Which question do you want to answer with a log, which with a figure, and which with the path of one request? One real example for each.
+you: Which requests must always be kept? When do you know that a request is one of them, at the start or at the end?
+you: What can go at once? What would you miss first?
+you: What does it cost to keep all failures, if 0.4% of four million requests a day fail? Assume a size, and do the sum.
+done: A new plan with the bill before and after, line by line
+done: You sent 1,000 requests with five failures through a small program, and all five were kept with their full path
+done: An answer to Mrs Okoro in four sentences, honest about what you do not know
+done: For each alarm that is left: the person who gets it, and what they do then
+own: Take the logs of one day from your own project. Which share did anybody ever read?
+own: Find your own request in your system by its number, through all parts. How long did it take?
+-- Cut the bill with me
+You are the head of finance: [PASTE THE SITUATION]. You read one line of the bill after the other, and ask: "Who needs this, and when was it last read?"
+Here are my kinds of logs with size and days: [PASTE OR INVENT TEN LINES].
+I defend each line in one sentence or let it go. Count the money along.
+When half is gone, invent an incident from last month that fits my system. Ask me to explain it with what is left. Do not say beforehand which line I will need.
+-- Which ones do you keep?
+Here is my rule for which requests are kept with their full path: [PASTE IT].
+Invent 20 requests: normal ones, slow ones, failed ones, ones that failed in a later part after the decision was made, and one that succeeded and was still wrong.
+For each one say what my rule does, and at which moment it knows enough to decide.
+Show those that somebody would ask about later and that are gone. Do not write a new rule.
+@likes | Forty million hearts | heart | pink | Design it from nothing
+A singing contest has 40 million viewers. In the final they tap a heart, about five times each in ten minutes. The screen shows how many hearts each of the eight singers has, and the 100 busiest fans. In your test one row of the database takes 1,000 changes a second. The broadcaster says: "Exact, and live."
+time: 2 hours
+lessons: shard cache stream feed sizing
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many taps a second is that on average? How many in the worst second, and how do you get there?
+you: How far is that from what one row can take? What do you do with one number that everybody wants to change?
+you: How exact must the number on the screen be, and how exact the one that decides? Are they the same number?
+you: How do you find the 100 busiest of 40 million without sorting all of them each second?
+done: The sums, and a drawing with a number at each arrow
+done: A small program in which 50 writers count at the same time. The end result is exact, and you measured how late the screen is
+done: You stopped one counter in the middle, and can say how many taps were lost or counted twice
+done: One sentence for the broadcaster on what "live" means, in seconds
+own: Do the same for views of a video, where nobody decides anything with the number. What can go?
+own: Add cheaters: a program that taps 1,000 times a second. Where do you notice it?
+-- The interviewer
+You lead a design interview of 45 minutes: [PASTE THE SITUATION].
+Let me begin, and say little. If I draw boxes before I have a number, ask: "How many a second?"
+After 20 minutes bring a change: the final is moved to ten countries at once. After 30 minutes one part fails, and you choose the one that I talked about least.
+Keep the time and tell me every ten minutes. At the end give 0, 1 or 2 points for: numbers, one clear decision, failure, what I left out on purpose. Quote a sentence of mine for each.
+-- Count against me
+Here is my design for the count: [PASTE IT].
+Follow one single tap from the finger to the screen. At each part say how often it can be counted: never, once, or more often. Show the order of events for each case that is not once.
+Then follow the moment in which the contest ends: which taps are still on their way, and who decides about them?
+Use only what I wrote. Do not design a better one.
+@tengb | Ninety percent, then nothing | cloud | blue | Design it from nothing
+Film students send their films to a festival: 10 GB each, often from a train, with 8 Mbit a second. One in three attempts breaks off, and then it starts again from the beginning. In the last evening 400 send at the same time. Everything goes through your four web servers, which also show the website. In the end a program makes three smaller versions of each film, and needs 40 minutes for one.
+time: 2 hours
+lessons: cdn queue stateless retry sizing
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How long does one film take at 8 Mbit a second? How much arrives in the last evening each second?
+you: Must a film pass through your web servers? Who else could take it, and how do you still decide who may send?
+you: A break at 90%: what must both sides know to go on from there?
+you: The deadline is midnight. Does a film count that began at 23:10? Where is that written, and who sees it?
+done: The sums, and a drawing in which the web servers stay calm
+done: You sent a file of 1 GB in parts, pulled the cable three times, and the result was the same to the last byte
+done: A film that was sent twice was processed once
+done: The page that a student sees at 23:58, as a sketch, with a sentence for each state
+own: Find out how a service that you use goes on after a break. Pull the cable and look
+own: Calculate what it costs to keep all films for a year, and who will ask for them
+-- A bad train
+Write a small program that stands between sender and receiver and behaves like a train: it is slow, breaks off at random, sometimes delivers a part twice, and sometimes loses only the answer.
+My way to send in parts: [PASTE YOUR DESIGN OR CODE].
+Send a file of 200 MB through it, 20 times. Compare the result byte by byte.
+Show for each run: breaks, bytes that were sent again, and right or wrong. Do not repair my code. If it fails, give me the smallest run that fails.
+-- The last evening
+You are three people in the last evening: a student with a film of 14 GB and a telephone as a modem, the organiser, and somebody who tries to send something that is not a film.
+Here is my design and the page that they see: [PASTE BOTH].
+Play them one after the other, step by step, with the time. Say only what they see and do.
+If my page does not answer their question, let them write a mail to the festival, and show it to me.
+@nearest | The nearest one is across the river | globe | green | Design it from nothing
+A bicycle courier service has 60,000 couriers on the road. Each telephone sends its place every four seconds. 500 times a second a customer asks: who is near me? Today a query goes through all couriers and calculates the distance. The list is right, but it takes six seconds. And twice a day two customers get the same courier. Sometimes the nearest one is on the other side of the river.
+time: 2 hours
+lessons: nearby index shard realtime transact
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many places arrive each second? How many of them will anybody ever read?
+you: An index sorts by one value, but a place has two. How can you make neighbours on the map neighbours in the index as well? What goes wrong at the edge?
+you: Saturday night, and half of all couriers are in one quarter. What happens to your division of the map?
+you: Two customers, one courier, the same second. At which place is it decided, and how does the loser find out?
+done: The sums, and what you keep only in memory, with the reason
+done: A program with 60,000 invented couriers that finds the ten nearest, and its result is the same as that of the slow way. You measured both
+done: Ten customers wanted one courier at the same time, 100 times over. Each time exactly one got him
+done: You said what the customer sees when the places are 30 seconds old
+own: Do it with something that hardly moves, such as charging stations. What becomes simpler?
+own: Use the real travel time for the last ten candidates. What does that change, and what does it cost?
+-- The interviewer
+Design interview, 45 minutes: [PASTE THE SITUATION].
+Ask me first what I want to know from you. Answer briefly, and invent figures that fit. Keep them fixed.
+Later ask about three places where simple designs break: the edge between two areas, the full quarter, the two customers. Ask about them only through examples, and never name the technique.
+If I name a product, ask what it does inside.
+At the end tell me which of the three I saw before you asked.
+-- Check against the slow way
+Build my search for the nearest couriers: [PASTE YOUR DESIGN].
+Write the slow and simple way first. It is the judge.
+Then compare 10,000 random places, and add nasty ones: exactly on an edge, in the corner of four areas, where nobody is, where 30,000 are.
+Show how often the results differ, with the first three differences. Show the times of both.
+Do not change the slow way to make them agree.
+@twoeditors | Both of them typed | doc | lilac | Design it from nothing
+Two inspectors check a railway tunnel, and both write in the same report. In the tunnel there is no network for three hours. Outside both telephones send what they have, and the later one wins. Last month a crack disappeared from a report in this way. One of the two telephones had a clock that was twelve minutes fast. The head of the inspectors says: "Nothing may ever get lost, and nobody should have to think about it."
+time: 2 hours
+lessons: offline consist realtime chat replicate
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What exactly happened with the crack? Write the events with both clocks.
+you: Which parts of the report can be joined without a question, and where must a person decide? Three examples for each.
+you: If clocks lie, how do you know what came first? And when is "neither was first" the honest answer?
+you: Do you send the whole report, or each change? What does that mean after three hours without a network?
+done: The story of the crack as a sequence of events, with the moment at which it was lost
+done: A small program with two copies that change without each other and then meet. In each order they end up the same, and nothing is missing
+done: A screen for the case where a person must decide, as a sketch. Somebody who does not know the project understood it
+done: You said which text is not worth joining, and what you do there
+own: Open a shared document on two devices, switch off the network, change the same word, and watch what happens
+own: Add a third inspector who comes back after a week
+-- Mix up the order
+Here are my rules for joining two reports: [PASTE THEM].
+Invent six changes by two people without a network: to the same field, to different fields, one deletes what the other changes, both add the same thing.
+Apply them in five different orders, and deliver one of them twice. Show the report after each order.
+Mark each difference between the five, and each change that is gone without anybody being told. Do not repair the rules.
+-- The inspector with cold hands
+You are an inspector with 20 years in tunnels: [PASTE THE SITUATION]. You wear gloves, and you have 40 minutes before the next train.
+I show you, one after the other, what your telephone would display: [PASTE YOUR SCREEN TEXTS].
+Say what you would press and what you believe happened then. If a text needs thought, press the larger button.
+At the end tell me what you believe is in the report. I compare it with what is really there.
+@numbering | A number for everything | tag | yellow | Design it from nothing
+A parcel service has twelve sorting centres. At the busiest time they print 50,000 labels a second in all, and a centre must go on when its line is cut for a day. The label has room for 13 digits. Today one database gives the numbers one after the other. When it stands still, twelve centres stand still. And a competitor orders one parcel each evening, and so knows how many you had that day.
+time: 1 hour
+lessons: sizing shard index shortener failover
+sheet: Decision page
+also: Change one fact; Score my decision
+you: How many numbers fit into 13 digits? How long do they last at your load? Assume a daily number, and do the sum.
+you: How can twelve centres give out numbers without asking each other, and never the same one twice?
+you: What should a person be able to read from the number, and what not? What does the competitor see now?
+you: A computer is replaced, and its clock jumps back by three minutes. What does your way do?
+done: The sum with the number of years until it is full
+done: The 13 digits as a drawing: what each part means, and who gives it out
+done: A program with twelve parts that made ten million numbers, with one restart and one clock that jumped. None came twice
+done: You said what your numbers do to a database index when they are the key: in order or scattered
+own: Look at the order numbers of a shop over a few days. What do they tell you?
+own: Do it again with 20 letters and digits in place of 13 digits. Which problem disappears?
+-- The competitor
+You are the competitor of this parcel service: [PASTE THE SITUATION]. Here is my new way to make numbers: [PASTE IT].
+You order one parcel each evening for two weeks. Invent the numbers that you would get, exactly as my rule makes them.
+Show what you learn from them: volume, centres, times, customers. Write the calculation.
+Then try to guess the number of a parcel that is not yours. How many attempts do you need? Say it plainly if you learn nothing.
+-- Two of the same
+Here is my rule for numbers: [PASTE IT].
+Search for a way to get the same number twice. Try: two programs in one centre, a restart in the same moment, a clock that jumps back, a centre that gets the name of an old one, a counter that is full.
+For each one write the exact events with times, and both numbers.
+If it cannot happen, quote the part of my rule that prevents it. No improvements.
+@oncejob | Every night at two | clock | orange | Design it from nothing
+At 2:00 a program sends the bills of an electricity company. It needs five hours and ten minutes, and at 7:00 the offices open. For safety it is installed on three servers. Last month two of them believed that it was their turn, and 1,900 customers got two bills. In October the clocks go back, and there are two o'clocks. The company grows by 3% a month.
+time: 2 hours
+lessons: lease queue retry failover longrun transact
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Three servers, and one should do it. Who decides, and what if this one falls asleep in the middle?
+you: Can you promise that the program runs exactly once? If not, what else can you promise to the customers?
+you: How long will it take in a year if nothing changes? What can run side by side, and what not?
+you: It stops at 4:30 after 60% of the bills. What happens when somebody starts it again?
+done: The sum for next year
+done: A program for 10,000 invented bills that ran on three places at once, was killed five times, and sent each bill once
+done: You said what happens in the night with two o'clocks, and in the one without, and you tried both
+done: At 6:00 somebody knows if it will be finished by 7:00, and has a choice
+own: Look for everything in your own project that runs by the clock. Who notices if it does not run?
+own: Change the nightly run into many small ones over the day. What becomes easier, what harder?
+-- Kill it
+Build a small version of my design for the nightly bills: [PASTE IT].
+First write the check: 10,000 customers, three programs at the same time, and a fourth that kills one of them at random moments. At the end each customer has exactly one bill.
+Sending a bill is a call that you write too. Sometimes it succeeds and the answer gets lost.
+Show me the check with a simple version that has no protection. Then build mine. Show the real output of both, and what you did not test.
+-- The interviewer
+Ask me about this system: [PASTE THE SITUATION].
+Begin with: "How do you make sure that it runs exactly once?" Whatever I answer, ask for the moment between two steps in which my answer does not hold.
+Stay with one question until I give you a sequence of events or say that it cannot be done.
+Then bring the two o'clocks, and then the growth. At most ten questions. No technical word that I have not used first.
+At the end say where I promised more than my design holds.
+@splitit | One program, ninety people | users | blue | Design it from nothing
+Twelve teams, 90 people in all, work on one program for booking holidays. It goes live every three weeks, and if one team is not ready, all wait. The new technical director wants 40 services by next summer. A booking takes a room, a flight and the money. Today that is one transaction. You once tried it with three services. The flight failed, the room was to be given back, and that failed as well.
+time: 2 hours
+lessons: complexity transact retry queue request
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What hurts today: the program, the release, or who owns what? How can you tell?
+you: Is there a smaller step that gives most of it? At which sign would you take the next one?
+you: If you separate one thing, which one first, and why this one? What does it need to know from the others?
+you: The room cannot be given back. What is now true in each system, who sees it, and who ends it?
+done: A map with the parts, their owners, and how often two parts change together. From real changes if you have some
+done: A decision for the next six months, and the sign at which you go further
+done: The booking as a list of steps. For each one: how it is undone, and what happens if that fails too
+done: You played the case with the room in a small program, and nobody was left without an answer
+own: Count in your own project: which files change together? Does that fit the folders?
+own: Draw who talks to whom in your company, and beside it which systems talk to each other
+-- The technical director
+You are the new technical director: [PASTE THE SITUATION]. At your last company 300 people worked with 40 services, and it was good.
+First invent three facts that would change a good answer: a promise to the board, one about the teams, one about your last company that you do not like to mention. Write them as one line of Base64, under ten words each, so that they stay fixed and I cannot read them.
+Argue well and with experience. If I say "too complex", ask for a number.
+At the end say what you would sign. Then decode the facts, and show which question would have found them.
+-- Every step can fail
+Here are the steps of my booking, and how each one is undone: [PASTE THEM].
+Go through all cases: step two fails, step three fails, undoing step one fails, an answer never comes, the same order comes again.
+For each case say what room, flight and money believe after one minute and after one day, and what the customer has read.
+Mark each case in which nobody is responsible. Do not add steps.
+@lockers | The wall that holds parcels | key | green | Design the code
+At a station there is a wall with 90 lockers in three sizes. A courier puts in a parcel, the customer gets a code and has three days. After that the parcel goes back. A door can be stuck, a customer can open the door and not take the parcel, and a small parcel may use a large locker if nothing else is free. Write the program for it: types, functions and states, without a database and without a screen.
+time: 2 hours
+lessons: complexity aibuild transact parts
+you: Which things in this story have a life with states, and which are only values? Draw the states of a locker with all arrows.
+you: Which arrow must be impossible? How does your code prevent it, and not only your attention?
+you: Who chooses the locker? What has to change when somebody wants another rule?
+you: What did you ask before you began? Write five questions, and your assumption for each.
+done: The states on paper first, then the code. Under 200 lines, and you can explain each type in one sentence
+done: Checks for the stuck door, the full wall, the third day, and the code that is used twice
+done: The change from the prompt is built in. You counted the places that you had to touch
+done: You removed one type or one layer that did nothing, and nothing was missing
+own: Do the same with a lift, a car park or a coffee machine: 45 minutes, by the clock
+own: Write it a second time in the style that you use less: with plain functions or with classes. Compare the change
+-- The interviewer for the code
+You lead an interview about the design of code: [PASTE THE SITUATION].
+First let me ask questions, and answer briefly. Then let me draw and write. I show you my work in pieces.
+Ask only about what is on the page: "Who may call this?", "What if it is called twice?", "Where would I see that the door is stuck?"
+After I am done bring one change that fits real life and that I do not expect. Ask me to count the places before I touch anything.
+No code from you. At the end quote the line that will hurt most in a year.
+-- Forbidden steps
+Here is my code with the states of a locker: [PASTE IT].
+Write 30 calls in an order that a tired courier, an impatient customer and a broken door could cause.
+Run them. After each call show the state of the locker, and if it fits the real world.
+Report each case where the program believes something that is not true, with the shortest order of calls that leads there. Change nothing in my code.
+@discounts | Forty-seven discounts | cart | pink | Design the code
+In a shop one function calculates the price. It has 3,000 lines and 47 rules: students, birthdays, three for two, a voucher. The marketing team wants a new one each week, without waiting for a release. Last Friday a voucher of $5 and 10% off met for the first time. On a basket of $40 the cash desk said $31.50, and the website said $31.00. Nobody dares to touch the function.
+time: 2 hours
+lessons: migrate complexity pricing aibuild
+you: How do the two prices come about? Which one is right, and who may say so?
+you: What is the same in all 47 rules, and what is different? Write a rule as data, with as few fields as possible.
+you: Which rule does not fit your form? Do you bend the form, or the rule?
+you: How do you replace the function without one wrong price in the shop? What do you compare, and for how long?
+done: Before you changed anything: 50 baskets with the price that the old function gives, also the odd ones
+done: Five rules in your new form. A sixth came in without a change to the code
+done: The order of the rules is written in one place, and a person from marketing could read it
+done: Old and new ran side by side over the same baskets. You explained each difference
+own: Find the longest function in your project. Pin down what it does with examples, before you read it
+own: Let somebody who does not program write a rule. Where do they get stuck?
+-- The marketing team
+You are two people from marketing in this shop: [PASTE THE SITUATION].
+Bring me one new discount after the other, six in all, as people say them: unclear, friendly, and always for tomorrow. One contradicts an earlier one. One sounds simple and is not.
+I ask back and write the rule in my form: [PASTE YOUR FORM].
+After each one, give me a basket and ask for the price. If my price is not what you meant, say what you meant, but only then.
+-- Pin it down first
+Here is an old function that nobody dares to touch: [PASTE IT, OR LET ME ASK YOU TO WRITE AN UGLY ONE WITH 12 RULES].
+Do not clean it up. Write examples that hold on to what it does today, also where it looks wrong. Look for values where its behaviour jumps: zero, one cent, exactly at a limit, two discounts at once.
+Run them and show the output. List separately what looks like a mistake, and ask me for each one: keep it or repair it?
+@twothreads | It is only one line | loop | lilac | Design the code
+A program lends out connections: at most ten at a time, to 64 threads. Under load the counter sometimes says eleven, and sometimes the program stands still for ever. The line is "if (used < 10) used = used + 1". A second place moves money between two accounts, and locks the first account and then the second. On a busy day one thread moves from A to B, and another from B to A. In the tests all is green.
+time: 2 hours
+lessons: transact retry ratelimit aibuild
+you: Write down the steps of two threads in which the counter goes wrong. How many steps does the one line really have?
+you: And why does the second place stand still? Draw who holds what, and who waits for what.
+you: What does a thread do that gets no connection: wait for ever, wait for a while, or give up? Who decides?
+you: The tests are green. What does that prove, and what would you need to trust them?
+done: Two sequences on paper, one for the wrong counter and one for the standstill
+done: A test that shows each mistake at least once in a minute on your computer, before the repair
+done: Your own small pool, with a limit, a longest wait and a way to give back after an error. Under 100 lines
+done: A thousand runs with 64 threads: never eleven, never a standstill. And you can say why, not only that
+own: Do the same in a language without threads, where two tasks take turns. Which mistake stays?
+own: Measure the pool with one large lock, and then with something finer. Was it worth it?
+-- You are the scheduler
+Here is my code: [PASTE IT]. You decide which thread runs next, and you are mean.
+Two threads, later three. Show after each step: thread, line, all values, who holds which lock, who waits.
+Your aim is a wrong value, a standstill, or a thread that never gets its turn. Show the shortest sequence that leads there.
+If you find none, name the rule in my code that prevents it. Change nothing.
+-- A test that finds it
+I want to make a mistake in this code visible: [PASTE THE CODE WITH THE MISTAKE].
+Write a test that starts many threads, and makes the dangerous moment longer without changing what the code means.
+Run it 100 times. Show how often the mistake appeared, and how long a run takes.
+Then I repair it: [MY REPAIR]. Run the same test again, without changing it. Tell me honestly what 100 green runs say, and what they do not say.
+@slowpage | Nine seconds in the valley | globe | orange | Design the code
+Farmers order seeds on a website. Many have old telephones and 1.6 Mbit a second, and in the fields often nothing at all. The first page loads 1.8 MB, most of it program code for things that are further down. After nine seconds the button appears, and then it jumps, because a picture arrives. One farmer is blind and has written for the third time. The team says: "We rewrite it with the new framework."
+time: 2 hours
+lessons: latency cdn cache request realtime
+sheet: Decision page
+also: Change one fact; Score my decision
+you: Where do the nine seconds come from? Do the sum with the line, before you blame the framework.
+you: What does a farmer need in the first second, and what can come later? Draw the page in three stages.
+you: Which parts are the same for everybody, and which only for one person? Where should each be made: beforehand, on the server, or on the telephone?
+you: Somebody orders in the field without a network. What do they see, and when is the order really made?
+done: A limit in KB for the first page, with the sum that leads to it
+done: One page that you measured before and after on a slowed line and a slowed processor. Both values stand side by side
+done: You ordered with the keyboard only, and then with a screen reader and closed eyes. Each place where you got stuck is on a list
+done: An order without a network that arrived later, and arrived once
+own: Measure the first page of your own project on a slow line. What is the largest thing that nobody asked for?
+own: This course is a page too. Measure it and write down what you would change
+-- The farmer
+You are a farmer, 61, with an old telephone at the edge of a field: [PASTE THE SITUATION]. The sun shines on the screen.
+I describe what your screen shows after one, three, six and nine seconds: [PASTE YOUR STAGES].
+Say at each moment what you see, what you believe and what you press. If nothing happens, press again. If you lose patience, call the shop, and let me hear the call.
+Do not talk about technology. At the end say if you have ordered, and how often.
+-- Who sends all this?
+Here is the list of files that my page loads, with size and time: [PASTE IT FROM THE NETWORK VIEW OF THE BROWSER].
+Sort them: needed to see something, needed to do something, needed later, needed by nobody that you can recognise.
+Calculate the time for each group at 1.6 Mbit a second, and show the sum.
+For each file where you are not sure, ask me. Do not recommend a framework or a tool.
+@twonumbers | Two screens, two truths | chart | blue | Design the code
+It is 10:40. On the screen of the sales team there were 10,187 sales yesterday. The accounting program says 10,412. The managing director wants to know by noon which one is right. You know this much: some cash desks in the mountains send their sales only in the morning. Returns are counted in one of the two. One screen has the day of London, the other that of the shop. And last week a program was started twice.
+time: 2 hours
+lessons: stream observe queue index
+sheet: Decision page
+also: Change one fact; Score my decision
+you: What is the difference, and how much could each of the four reasons explain? In which direction does each one pull?
+you: What is "a sale yesterday"? Write a definition that decides all four cases.
+you: A sale of yesterday arrives today at 9:00. Does yesterday's number change? Who must know that?
+you: How do you calculate yesterday again without counting anything twice?
+done: An answer for the managing director in three sentences, ready in 20 minutes, with what you do not know yet
+done: The definition, and two invented tables in which both numbers come out as in the story, explained down to the last sale
+done: A program that calculates one day again. You let it run three times, and the number stayed the same
+done: A check that compares the two numbers each morning, and a limit from which on somebody is called
+own: Take a number that two people in your company name differently, and find the reason
+own: Write down for one number of yours: who defines it, when is it final, what may still change?
+-- The four reasons
+Make two tables for this story, one for each screen: [PASTE THE SITUATION].
+Hide the four reasons in them with sizes that you choose, so that exactly the two totals come out. Keep the sizes in a file, and do not show them to me.
+I ask questions as SQL. Run them and show only the result. No comment, no hint.
+When I name my four numbers, compare them with the file. Show where I counted a sale under two reasons.
+-- The managing director
+You have eleven minutes until the meeting: [PASTE THE SITUATION]. Here is my answer: [PASTE YOUR THREE SENTENCES].
+Ask what somebody asks who has to stand up with this number: "So which one do I say?", "Was it wrong last month as well?", "Who is to blame?"
+If I explain technology, look at the clock. If I am more certain than I can be, notice it and ask how I know.
+At the end repeat in your own words what you will say. I check if it is true.
+@stories | Tell me about a time | users | green | Do it by hand
+Almost every interview has a part without a drawing: a conflict, a mistake, a decision without enough facts, something that you would do differently. Most people tell what the team did, leave out the number, and need six minutes. Write six true stories from your own work, and tell them aloud until they last two minutes.
+time: 3 hours
+lessons: tradeoffs method pilot
+sheet: Decision page
+you: Which six situations do you take? One each for: a conflict, a mistake of yours, a hard decision, something you ended, something you learned late, something you are proud of.
+you: What did you do in each one, and not your team? Write sentences with "I", and keep only those that are true.
+you: What was the result as a number? If you have none, what did somebody see that was different afterwards?
+you: Which story do you not like to tell? What would somebody learn about you from it?
+done: Six stories on half a page each, all true, each with one decision that was yours
+done: Each one told aloud and recorded, under two minutes. You listened to yourself
+done: A person who was there read one of them and said: yes, that is how it was
+done: For each one the answer to "What would you do differently today?", and it is not "nothing"
+own: Use one story for three different questions. What do you tell first each time?
+own: Collect one line each Friday: what was hard, what did I decide, what came of it
+-- Dig for it
+You help me to remember, and you do not write for me. The situation in one sentence: [YOUR SITUATION].
+Ask me one question at a time: what was at stake, what did I know then, what else could I have done, who was against it, what exactly did I do, what came of it.
+When I say "we", ask: "And you?" When I use a big word, ask for what somebody could have seen.
+Stop after ten questions. Give me my own sentences in order, unchanged. Mark gaps with GAP. Invent nothing.
+-- The second question
+You lead an interview about how I work. Ask me one usual question, and let me tell my story: [TELL IT AS YOU WOULD ALOUD].
+Then ask three times further, where the story is smooth: at a "we", at a number without an origin, at a conflict in which only the others were wrong.
+At the end say in one sentence what you now believe about me, and quote the sentence that made you believe it.
+Say also what you still doubt. Do not rewrite my story.
 */});

@@ -5,19 +5,20 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { spawnSync, execFile } = require('child_process');
 
 const at = name => path.join(__dirname, name);
-const MAX_FIRST = 150 * 1024, MAX_TEXT = 60 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
+const MAX_FIRST = 70 * 1024, MAX_TEXT = 75 * 1024, MAX_HIDDEN = 34, MAX_LONGEST = .45, WIDTHS = [[1400, 900], [375, 800]], OUT = '.artifacts/verification';
 
-// The page and its text files as one string, with each kind of text in its own block. The rules and their tests read that.
-const TEXT_FILE = /^courseText\('([^']+)', \(\) => \{\/\*\n([\s\S]*)\n\*\/\}\);\n$/;
+// The page and its topic files as one string, with each kind of text and the labs of each topic in a block of their own. The rules and their tests read that.
+const TEXT_FILE = /^courseText\('([^']+)', \(\) => \{\/\*\n([\s\S]*?)\n\*\/\}\);\n(?:\n\/\/ Labs\n(\{\n[\s\S]*\n\}\n))?$/;
 const readText = p => fs.readFileSync(at(p), 'utf8').replace(/\r\n/g, '\n');
 const readFiles = () => ['ai', 'basics', '.'].flatMap(dir => fs.readdirSync(at(`course/${dir}`)).filter(f => f.endsWith('.js') && f !== 'catalog.js').sort().map(f => {
   const name = path.posix.join(dir, f.slice(0, -3)), source = readText(`course/${name}.js`), m = source.match(TEXT_FILE);
-  if (!m || m[1] !== name || m[2].includes('*/')) throw Error(`course/${name}.js must start with "courseText('${name}', () => {/*", end with "*/});" and hold no other "*/"`);
-  return { name, text: m[2], source };
+  if (!m || m[1] !== name) throw Error(`course/${name}.js must start with "courseText('${name}', () => {/*", and its text must end with "*/});" and hold no other "*/". After that comes nothing, or "// Labs" and one block in { }`);
+  return { name, text: m[2], labs: m[3] || '', source };
 }));
 const BLOCKS = { more: n => n.startsWith('ai/'), basics: n => n.startsWith('basics/'), references: n => n === 'references', prompts: n => n === 'prompts', exercises: n => n === 'exercises' };
-const TEXT_BLOCK = /<script type="text\/plain" id="\w+">[\s\S]*?<\/script>\n/g;
-const readPage = files => readText('index.html') + Object.entries(BLOCKS).map(([id, mine]) => `<script type="text/plain" id="${id}">\n${files.filter(f => mine(f.name)).map(f => f.text).join('\n')}\n</script>\n`).join('');
+const TEXT_BLOCK = /<script (?:type="text\/plain" id="\w+"|data-labs="[^"]+")>[\s\S]*?<\/script>\n/g;
+const LAB_BLOCK = /<script data-labs="([^"]+)">\n([\s\S]*?)<\/script>/g;
+const readPage = files => readText('index.html') + files.filter(f => f.labs).map(f => `<script data-labs="${f.name}">\n${f.labs}</script>\n`).join('') + Object.entries(BLOCKS).map(([id, mine]) => `<script type="text/plain" id="${id}">\n${files.filter(f => mine(f.name)).map(f => f.text).join('\n')}\n</script>\n`).join('');
 const readCatalog = () => { try { return readText('course/catalog.js'); } catch { return ''; } };
 
 // What the home page and the lists show before a text file is loaded.
@@ -46,10 +47,14 @@ const load = html => {
     if (!m) throw Error(`the page has no text block "${id}"`);
     return m[1];
   };
-  const script = html.match(/<script id="content">\n([\s\S]*?)<\/script>/)?.[1];
-  if (!script) throw Error('index.html has no script "content"');
+  const content = html.match(/<script id="content">\n([\s\S]*?)<\/script>/)?.[1];
+  if (!content) throw Error('index.html has no script "content"');
+  // Where each part stands, so that a rule can name the file and the line.
+  const lineOf = (source, code) => source.slice(0, source.indexOf(code)).split('\n').length;
+  const parts = [{ file: 'index.html', line: lineOf(html, content), code: content }, ...[...html.matchAll(LAB_BLOCK)].map(([, name, code]) => ({ file: `course/${name}.js`, line: lineOf(readText(`course/${name}.js`), '\n// Labs\n') + 2, code }))];
+  const script = parts.map(p => p.code).join('\n');
   const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS, BREAK_SYSTEMS, breakRun, breakState, breakCheck, fileOf }';
-  return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock, CATALOG: null }), html, script, readBlock };
+  return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock, CATALOG: null }), html, script, parts, readBlock };
 };
 const addressesOnDisk = () => JSON.parse(fs.readFileSync(at('addresses.json'), 'utf8'));
 const addressesOnMain = () => {
@@ -117,17 +122,16 @@ const welcomeFaults = (text, { LESSONS }) => {
 
 const RULES = {
   welcome: c => welcomeFaults(c.welcome ?? readText(WELCOME), c),
-  page: ({ script, html }) => {
-    const start = html.indexOf(script);
-    return [...script.matchAll(PAGE)].map(m => `index.html:${html.slice(0, start + m.index).split('\n').length} the content script uses "${m[0]}". Move it to the app script`);
-  },
-  labs: ({ LESSONS, LABS, script }) => {
+  page: ({ parts }) => parts.flatMap(({ file, line, code }) => [...code.matchAll(PAGE)].map(m => `${file}:${line + code.slice(0, m.index).split('\n').length - 1} ${file === 'index.html' ? 'the content script' : 'a lab'} uses "${m[0]}". Move it to the app script`)),
+  labs: ({ LESSONS, LABS, script, parts, fileOf }) => {
+    const home = Object.fromEntries(parts.flatMap(p => labNames(p.code).map(n => [n, p.file])));
     const defined = labNames(script), used = LESSONS.flatMap(l => l.steps.slice(0, -1).map(s => s.lab).filter(Boolean));
     return [
       ...repeats(defined).map(n => `lab "${n}" is defined twice, so the later one wins. Rename one`),
       ...Object.keys(LABS).filter(n => !defined.includes(n)).map(n => `lab "${n}" is not written as "  ${n}: { title:", so repeats cannot be seen`),
       ...used.filter(n => !LABS[n]).map(n => `lab "${n}" is used but not defined`),
       ...repeats(used).map(n => `lab "${n}" is used on two steps and would share its state`),
+      ...LESSONS.flatMap(l => l.steps.map(s => s.lab).filter(n => home[n] && home[n] !== `course/${fileOf(l)}.js`).map(n => `lab "${n}" is in ${home[n]}, but ${l.id} loads only course/${fileOf(l)}.js. Move it`)),
       ...Object.entries(LABS).map(([n, l]) => [n, labFault(l)]).filter(x => x[1]).map(([n, e]) => `lab "${n}" fails: ${e}`),
       ...defined.filter(n => !used.includes(n)).map(n => `lab "${n}" is never used. Delete it`),
       ...LESSONS.flatMap(l => l.steps.flatMap((s, i) => [
@@ -248,8 +252,8 @@ const RULES = {
   size: ({ html, files, catalog }) => {
     const kb = x => zlib.gzipSync(x).length, first = kb(html.replace(TEXT_BLOCK, '')) + kb(catalog);
     return [
-      ...(first > MAX_FIRST ? [`index.html and course/catalog.js are ${Math.round(first / 1024)} KB gzipped, limit ${MAX_FIRST / 1024}. See docs/adr/0010`] : []),
-      ...files.filter(f => kb(f.source) > MAX_TEXT).map(f => `course/${f.name}.js is ${Math.round(kb(f.source) / 1024)} KB gzipped, limit ${MAX_TEXT / 1024}. Split its group. See docs/adr/0010`)
+      ...(first > MAX_FIRST ? [`index.html and course/catalog.js are ${Math.round(first / 1024)} KB gzipped, limit ${MAX_FIRST / 1024}. See docs/adr/0013`] : []),
+      ...files.filter(f => kb(f.source) > MAX_TEXT).map(f => `course/${f.name}.js is ${Math.round(kb(f.source) / 1024)} KB gzipped, limit ${MAX_TEXT / 1024}. Split its group. See docs/adr/0012`)
     ];
   }
 };

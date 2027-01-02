@@ -554,3 +554,66 @@ flows: data:terms>prompt req:claim>prompt>model@0.5 job:old>tune>model@0.5 res:m
 ?? The assistant quotes last year's prices in perfect house style. What do you change? | Train it again on this year's price list | *Put the current prices into the prompt for each request | Add a rule that says prices must be current | It lacks a fact, and the fact will change again. Look it up when it is needed.
 ?? Twelve examples in each prompt give the right format, at a million calls a day. What now? | Let a second model repair the format | Ask for the format in a shorter sentence | *Test a tuned model that needs no examples | The behaviour is stable and the traffic is high. That is where training pays back, if the test score holds.
 */});
+
+// Labs
+{
+const NEEDS = { quote: ['Draft a quote email', 'Model', 'Language and tone, checked by a person.'], price: ['Work out the price', 'Code', 'One right answer.'], shade: ['Judge shade from photos', 'Model + person', 'Judgment, with an expert for unclear cases.'], disc: ['Allow a discount', 'Code', 'Authorization must be enforced.'] };
+const PULLS = { quote: ['Draft a quote', ['AGENTS.md', 'quote.md', 'prices.csv', 'customers/rao']], status: ['Weekly status', ['AGENTS.md', 'status.md', 'projects/rao']], brand: ['Fix a typo in a template', ['AGENTS.md', 'templates/']] };
+const SIZES = { team: ['Team notes', 'Files and Git'], manuals: ['50,000 manual pages', 'Search index, retrieval'], crews: ['Crew bookings', 'Transactional database'], permit: ['Six week permit job', 'Durable workflow'], tenant: ['Customer data', 'Authorization and isolation'] };
+const FAULTS = { price: ['Quotes last year\'s price', 'Look it up', 'A missing fact that will change again.'], tone: ['Sounds like an advert', 'Rules and examples', 'A habit. Say what you want and show two good letters.'], format: ['Forgets the claim number', 'Rules, and a check in code', 'Easy to state and easy to test.'], volume: ['Right, but needs 12 examples a call', 'Fine-tune', 'A stable habit at high traffic. Training pays back.'], sums: ['Adds the damages wrongly', 'Code', 'One right answer. Let a program calculate it.'] };
+// What a client says, the two good things behind it, the first question, the number that decides, and the scenario that practises it.
+const PATTERNS = {
+  own: ['"Our own would be cheaper."', 'Own', 'Rent', 'Who looks after it in a year?', 'The share of hours in which it is busy', 'pilotgrew'],
+  asked: ['"Everybody has agents now."', 'What they ask for', 'What they need', 'What would be different on the day it works?', 'The share of cases that go another way', 'onlyagents'],
+  fast: ['"Instant, and never wrong."', 'Quick', 'Checked', 'Which part of the answer must be right?', 'The share of requests that need the check', 'voiceline'],
+  alone: ['"It should simply do it."', 'Acts alone', 'Asks first', 'Can a mistake be undone, and how fast?', 'The price of a mistake, times how often', 'alone'],
+  ship: ['"We need it by Friday."', 'Early', 'Sure', 'What exactly is promised, and to whom?', 'Minutes until the old version runs again', 'friday'],
+  open: ['"It may never be down."', 'Always answers', 'Always right', 'How do we make a wrong answer good?', 'The price of making it good', 'lastseats'],
+  theirs: ['"We need our own version."', 'One for all', 'One for them', 'What are you afraid of?', 'Hours for each release, with two versions', 'bigclient'],
+  keep: ['"Save everything."', 'Learn from it', 'Protect people', 'What for, and until when?', 'Days until nobody uses it any more', 'saveall'],
+  strict: ['"Block more of that."', 'Catch all of it', 'Bother nobody', 'How many honest people does it hit?', 'Honest people stopped for each extra catch', 'blockmore'],
+  atonce: ['"Save it all, show it at once."', 'Cheap to write', 'Quick to read', 'Which three questions do people really ask?', 'Rows written for each row read', 'meters'],
+  halve: ['"Half the cost, and nobody notices."', 'Cheaper', 'Just as good', 'Who would notice first?', 'The loss in the weakest group', 'halfcards'],
+  again: ['"Let us start from zero."', 'Repair', 'Rebuild', 'Where do most of the changes happen?', 'The share of changes in the two worst files', 'fromzero'],
+  later: ['"It must work for millions."', 'Simple now', 'Ready for later', 'What is full first, and in which month?', 'Months until the present design is full', 'growth'],
+  push: ['"At once, for everyone."', 'Work when it is written', 'Work when it is read', 'How many people read one entry?', 'Reads for each write', 'starfeed'],
+  deep: ['"As deep as possible, for all."', 'Deep', 'On time', 'What is it worth one hour too late?', 'What the longer run finds in addition', 'ninereport'],
+  tell: ['"Write it all into the instructions."', 'Tell it everything', 'Let it look things up', 'Which lines does each request need?', 'Forgotten rules in 100 requests', 'onefile'],
+  more: ['"The agents could do much more."', 'More changes', 'Changes somebody understands', 'Who can explain this one tomorrow?', 'Hours of honest reading a day', 'toomany'],
+  live: ['"Live means live."', 'No delay', 'Time to stop it', 'Who is hurt by ten seconds?', 'Seconds until somebody can react', 'livemeans'],
+  sell: ['"Get more out of each visit."', 'Sell today', 'Be believed tomorrow', 'What would a customer say who saw the rule?', 'The month in which the loss is larger', 'christmas'],
+  peace: ['"It should think of everything."', 'Help without being asked', 'Leave people in peace', 'What does it cost to be interrupted?', 'The share of hints that people act on', 'peace'],
+  last: ['"A person decides in the end."', 'Show the answer first', 'Let them think first', 'What do they do when it is wrong?', 'Right decisions where the machine errs', 'lastword'],
+  equal: ['"Treat them all the same."', 'The same for all', 'Fair to this one', 'Whom does the rule hit without naming them?', 'Refused people in each group', 'sameforall'],
+  ask: ['"Everybody should be able to ask."', 'Everybody can ask', 'One number is right', 'Who decides what the word means?', 'Wrong numbers from queries that ran', 'truenumber'],
+  made: ['"A picture for every story."', 'Real', 'Made for it', 'What does the reader believe they see?', 'The price of finding a real one', 'picture'],
+  reuse: ['"Which caches do we need?"', 'Use it again', 'Make it fresh', 'What may two people share?', 'Wrong answers in 1,000 hits', 'cacheplan']
+};
+const GUESSES = { hang: ['Hang up', .06, .02, .18, '6%', '2%', '18%'], old: ['Old answers', .05, .04, .07, '5%', '4%', '7%'], call: ['Price of a call', 3, 2, 5, '$3', '$2', '$5'], trip: ['Price of a lost trip', 9, 5, 20, '$9', '$5', '$20'] };
+
+Object.assign(LABS, {
+  need: { title: 'Model or code?', init: { t: 'quote' }, ui: [pick('t', 'Step', NEEDS)],
+    out: s => { const [, who, why] = NEEDS[s.t]; return figs([['Give it to', who, who === 'Code' ? 'g' : 'o']]) + say(why); } },
+  semantic: { title: 'Sort the task', init: { t: 'price' }, ui: [pick('t', 'Task', NEEDS)],
+    out: s => { const [, who, why] = NEEDS[s.t]; return figs([['Belongs to', who, who === 'Code' ? 'g' : 'o']]) + say(why); } },
+  pull: { title: 'What gets opened?', init: { t: 'quote' }, ui: [pick('t', 'Task', PULLS)],
+    out: s => rows(PULLS[s.t][1].map(f => [f, 'loaded', 'good'])) + say(`${PULLS[s.t][1].length} items loaded. The rest of the workspace stays on disk.`) },
+  swap: { title: 'Switch the model', init: { files: false, tests: false }, ui: [toggle('files', 'Corrections are written into files'), toggle('tests', 'Common test tasks exist')],
+    out: s => rows([['Price list and templates', 'kept', 'good'], ['Corrections from past work', s.files ? 'kept' : 'lost', s.files ? 'good' : 'gone'], ['Proof the new model copes', s.tests ? 'run the tasks' : 'none', s.tests ? 'good' : 'warn']]) + verdict(s.files && s.tests, 'Switching is a test run.', 'Switching is a rebuild or a gamble.') },
+  more: { title: 'Are more agents justified?', init: { split: false, clean: false, write: true }, ui: [toggle('split', 'Parts are independent'), toggle('clean', 'Each part needs its own context'), toggle('write', 'They would edit the same files')],
+    out: s => { const yes = s.split && s.clean && !s.write; return figs([['Use', yes ? 'Several agents' : 'One agent', yes ? 'l' : 'g']]) + say(s.write ? 'Shared writes collide. Keep one writer.' : yes ? 'Independent, isolated work. Measure that it helps.' : 'Nothing gains from splitting yet.'); } },
+  need2: { title: 'What does the requirement need?', init: { t: 'team' }, ui: [pick('t', 'Requirement', SIZES)],
+    out: s => figs([['Use', SIZES[s.t][1], 'g']]) },
+  gaps: { title: 'Ready for production?', init: { a: true, b: false, c: false }, ui: [toggle('a', 'Scores on identical tasks'), toggle('b', 'Access checked in code'), toggle('c', 'Recovery after a failure')],
+    out: s => { const missing = [['a', 'evaluation'], ['b', 'security'], ['c', 'recovery']].filter(([k]) => !s[k]).map(x => x[1]); return verdict(!missing.length, 'The basics are covered. Check scale next.', `Still missing: ${missing.join(', ')}.`); } },
+  repair: { title: 'Which repair fits?', init: { f: 'price' }, ui: [pick('f', 'What goes wrong', FAULTS)],
+    out: s => { const [, use, why] = FAULTS[s.f]; return figs([['Use', use, 'g']]) + say(why); } },
+  tunecost: { title: 'When does training pay back?', init: { req: '20000', tok: 3000 }, ui: [seg('req', 'Letters a day', [['200', '200'], ['20000', '20,000'], ['1000000', '1 million']]), range('tok', 'Example tokens saved per call', 500, 6000, 500)],
+    out: s => { const day = +s.req * s.tok / 1e6, days = Math.ceil(400 / day); return figs([['Saved each day', '$' + num(day, day < 10 ? 2 : 0), 'g'], ['Training paid back after', num(days) + (days === 1 ? ' day' : ' days'), days < 60 ? 'g' : 'bad']]) + verdict(days < 60, 'Worth a test, if the score holds.', 'Keep the examples in the prompt.'); } },
+  pullpair: { title: 'Which two things pull here?', init: { n: 0, on: false, all: false }, ui: [toggle('on', 'Show the two sides'), act(['next', 'Next client']), toggle('all', 'Show the whole list')],
+    acts: { next: s => ({ ...s, n: (s.n + 1) % Object.keys(PATTERNS).length, on: false }) },
+    out: s => { const list = Object.values(PATTERNS), link = id => `<a href="#exercise-${id}">${EXERCISES.find(e => e.id === id).name}</a>`, [says, a, b, ask, count, id] = list[s.n]; return s.all ? rows(list.map(([q, x, y, , , to]) => [`${q}<small>${x} / ${y}</small>`, link(to)])) : `<p class="lbl">Client ${s.n + 1} of ${list.length} says</p>` + say(says) + (s.on ? figs([['One side', a, 'g'], ['Other side', b, 'o']]) + rows([['Ask first', ask], ['The number that decides', count], ['Practise it', link(id)]]) : ''); } },
+  whichguess: { title: 'Which guess is worth a test?', init: { g: 'old', e: 'mid' }, ui: [pick('g', 'Move this guess', GUESSES), seg('e', 'To', [['low', 'its lowest'], ['mid', 'the guess'], ['high', 'its highest']])],
+    out: s => { const at = { mid: 1, low: 2, high: 3 }[s.e], v = k => GUESSES[k][k === s.g ? at : 1], nina = 4000 * v('hang') * v('call'), tom = 4000 * v('old') * v('trip'), top = Math.max(nina, tom), turned = tom < nina; return bar('Nina, asks live', share(nina, top), '$' + num(nina), turned ? 'bad' : 'g') + bar('Tom, last night', share(tom, top), '$' + num(tom), turned ? 'g' : 'bad') + figs([[GUESSES[s.g][0], GUESSES[s.g][at + 3]], ['Cheaper', turned ? 'Tom' : 'Nina', turned ? 'o' : 'g']]) + say(turned ? 'The winner changes. Measure this one before you decide.' : s.e === 'mid' ? 'Nina is ahead. Now move this guess to both ends.' : 'Nina stays ahead. Try the other end, then leave this guess alone.', turned ? 'warn' : ''); } }
+});
+}

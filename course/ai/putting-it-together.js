@@ -376,3 +376,108 @@ flows: data:plan>tools req:site>plan>gate>crane>clerk@.6 res:crane>gate>plan@3.4
 ?? Your agent has to look into your own calendar. Which connection fits? | A2A, because the calendar is a different system | *A tool, by MCP or as a plain function | A second agent that only looks after the calendar | The calendar obeys and decides nothing. It is a tool. A2A is for the other side that has its own owner and its own will.
 ?? A crane was booked, and the task is "done". Now you need it one day later. What does your agent do? | It changes the date in the finished task | *It starts a new task in the same conversation | It cancels the finished task and waits for a refund | A finished task stays finished. The conversation connects the two, so the other side knows which booking is meant.
 */});
+
+// Labs
+{
+const SHAPES = {
+  one: ['One call', 1, 6, 'One call has to do everything at once, and you cannot see which part failed.'],
+  chain: ['Chain', 3, 15, 'A chain needs steps that you know beforehand and that depend on each other.'],
+  route: ['Sorter', 2, 7, 'There are no clearly different kinds here. The sorter only adds a mistake.'],
+  side: ['Side by side', 4, 9, 'The parts are not independent, or you do not know them yet.'],
+  boss: ['Boss and helpers', 8, 25, 'The parts are known. You pay a boss for finding what you could write down.'],
+  loop: ['Writer and critic', 6, 36, 'A second opinion does not add anything that the first call did not know.'],
+  agent: ['Agent', 15, 90, 'It finds a way, and each time another one. Here you know the way already.']
+};
+const RADIO = {
+  a: ['Sort letters by topic', 'one', [], 'One small question with a short answer. Everything else is decoration.'],
+  b: ['Answer complaints, praise and questions', 'route', ['one'], 'Three kinds, three tones, and praise can go to a small model.'],
+  c: ['Facts, then text, then 60 seconds', 'chain', ['one'], 'Each step needs the one before, and code can check the length.'],
+  d: ['Check a text for facts, tone and law', 'side', ['chain'], 'Three independent looks at the same text. Together they take as long as the slowest one.'],
+  e: ['What did listeners think this year?', 'boss', ['agent'], 'Nobody knows the topics beforehand. The boss finds them, and helpers read the piles.'],
+  f: ['A reply to the minister', 'loop', ['one'], 'It is worth three rounds. The rules can be written down, so a critic can check them.'],
+  g: ['Why are the letters from March missing?', 'agent', ['boss'], 'Every finding decides the next step. This is real detective work.']
+};
+const times = v => v > 1 ? v + ' times' : 'as today';
+const dayText = v => num(v, 1) + (num(v, 1) === '1' ? ' day' : ' days');
+const MISSING = {
+  when: ['When', 'Somebody changes one word in a prompt. "That is not a real change." The play was never used.'],
+  ready: ['Ready', 'It is five to five, and the test cases do not exist yet. So it goes live without them.'],
+  steps: ['Steps', 'Three people do it in three ways. One of them forgets to compare the groups.'],
+  who: ['Who decides', 'Pianos got worse and everything else got better. Four people discuss it until Monday.'],
+  proof: ['Proof', 'In March someone asks why this was allowed. Nobody remembers.'],
+  number: ['Number', 'After three months nobody can say if the play helps. It is dropped, although it did.']
+};
+const HOLDS = {
+  a: ['"We write short function names."', 'advice', 'Nothing bad happens if it is missed once. A text is enough.'],
+  b: ['"Never change a test while repairing a bug."', 'lock', 'It must always hold, and code can see which files changed.'],
+  c: ['"Is the new price rule fair to small workshops?"', 'person', 'It depends on the case, and no code knows what is fair.'],
+  d: ['"No release without test scores."', 'lock', 'Are there scores or not? Code can answer that at any hour.'],
+  e: ['"Delete old customer data now?"', 'person', 'It cannot be undone. A person looks at the exact list first.']
+};
+const HOLD_BY = { advice: 'Advice', lock: 'Lock', person: 'Person' };
+const LAYERS = { client: ['Model client', 'Sends one call and gives you the answer.'], frame: ['Framework', 'The usual agent loop with ready parts.'], rt: ['Runtime', 'Saves the state, waits, and goes on after a stop.'], harn: ['Harness', 'An agent with files, helpers and skills, for long work.'], host: ['Hosting', 'Runs your agent for many users.'], prot: ['Protocol', 'An agreed way to talk. It builds no agent for you.'] };
+const TOOLS_AS = {
+  lc: ['LangChain', 'frame', 'An agent in a few lines, with add-ons that run before and after each call. It runs on LangGraph.'],
+  lg: ['LangGraph', 'rt', 'You draw the steps. It saves each one, can ask a person, and goes on days later.'],
+  da: ['Deep Agents', 'harn', 'A LangChain agent with files, helpers and a plan already built in.'],
+  oa: ['OpenAI Agents SDK', 'frame', 'Agents, handing over to other agents, checks and traces. It works with other models too.'],
+  adk: ['Google ADK', 'frame', 'Agents and fixed flows, close to Google Cloud but not tied to it.'],
+  ms: ['Microsoft Agent Framework', 'frame', 'Agents and workflows for .NET and Python. Follows Semantic Kernel and AutoGen.'],
+  cs: ['Claude Agent SDK', 'harn', 'The loop, the tools and the permissions behind Claude Code, for your own agent.'],
+  te: ['Temporal', 'rt', 'Older than agents. Runs any long process and survives every crash.'],
+  ac: ['AgentCore, Foundry, Agent Runtime', 'host', 'The clouds run your agent, whatever you built it with.'],
+  mc: ['MCP', 'prot', 'Connects an agent with its tools.'],
+  a2: ['A2A', 'prot', 'Connects agents that belong to different owners.'],
+  sd: ['anthropic, openai (packages)', 'client', 'The thin library of the supplier. With this you write your own loop.']
+};
+const NEEDS_OF = {
+  a: ['"Three tools, five rounds."', 'Your own loop', 'Nothing is missing. Build it today, and show it to a clinic tomorrow.'],
+  b: ['"A nurse must agree, and she comes tomorrow."', 'A runtime', 'Save the state and go on later: LangGraph, Temporal, or a table and some care.'],
+  c: ['"It reads 300 files and works for two hours."', 'A harness', 'It needs files, short summaries and helpers. Build on Deep Agents or the Claude Agent SDK.'],
+  d: ['"Six agents need the same checks and traces."', 'A framework', 'Write the check once as an add-on, and use it in all six.'],
+  e: ['"The lab\'s own agent should send us results."', 'A protocol', 'The other side has another owner. Agree on A2A, or on a simple API if there is no agent.'],
+  f: ['"10,000 clinics at once, each one separate."', 'Hosting', 'The agent stays the same. A service runs it, separates the users and grows with them.'],
+  g: ['"It answers wrong in 20% of cases."', 'None of them', 'Look at 30 wrong answers first. It is the prompt, the data or the tools. A new framework gives you the same mistakes in new code.']
+};
+const LETTER_AT = { before: ['Before the question', 'before the question, in step 3'], after: ['After the question', 'after the question, in step 3'], own: ['In a step of its own', 'in step 4, alone'], key: ['Own step, with a number', 'in step 4, with "app-218-letter"'] };
+const WAYS_TO = {
+  a: ['Read your own calendar', 'MCP', 'It obeys, and it is yours. A plain function would do as well.'],
+  b: ['Ask a rental firm for a crane', 'A2A', 'Another owner, who decides, may ask back and needs time.'],
+  c: ['Two helpers inside your app', 'Function call', 'Same owner, same program. A protocol would only add work.'],
+  d: ['Three programs need your drawings', 'MCP', 'Write one MCP server, and all three can use it.'],
+  e: ['Agents of two teams in one company', 'Queue or API', 'Same company. Use what you already have. A2A pays off when many teams bring their own agents.'],
+  f: ['A price from a shop without an agent', 'Its normal API', 'There is nobody to talk to. Wrap the API as a tool of your agent.']
+};
+const TASK = {
+  none: ['Nothing sent yet', { send: ['input', 'The rental firm asks back: "Which street? The crane needs 12 metres of space."'] }],
+  input: ['Needs an answer', { answer: ['work', 'You sent the address. Their person looks at the contract.'], cancel: ['cancel', 'You stopped it before anything was signed.'] }],
+  work: ['Working', { wait: ['done', 'Signed. The contract is attached to the task.'], cancel: ['cancel', 'You stopped it in time.'] }],
+  done: ['Done', { change: ['input', 'A new task in the same conversation: "Wednesday and not Tuesday." They ask: "Same address?"'] }],
+  cancel: ['Cancelled', { change: ['input', 'A new task in the same conversation. They ask: "Which street?"'] }]
+};
+const TASK_NO = { send: 'There is a task already. Do not send it twice, or you will get two cranes.', answer: 'Nobody has asked you anything.', wait: 'Waiting does not help. It is your turn, or it is over.', cancel: 'There is nothing to stop. A finished task stays finished.', change: 'Not now. First answer, wait or cancel.' };
+const taskStep = k => s => { const go = TASK[s.at][1][k]; return go ? { at: go[0], n: s.n + (k === 'send' || k === 'change' ? 1 : 0), msg: go[1], ok: true } : { ...s, msg: TASK_NO[k], ok: false }; };
+
+Object.assign(LABS, {
+  shapes: { title: 'Which shape for this job?', init: { j: 'a', s: 'one' }, ui: [pick('j', 'Job', RADIO), pick('s', 'Shape', SHAPES)],
+    out: s => { const [, best, ok, why] = RADIO[s.j], [name, calls, t, bad] = SHAPES[s.s], good = s.s === best; return figs([['Calls', num(calls)], ['Time', secs(t)], ['Price', calls > 1 ? num(calls) + ' times one call' : 'one call', calls > 5 ? 'bad' : '']]) + (good ? say(why, 'good') : ok.includes(s.s) ? say(calls < SHAPES[best][1] ? 'It works, and it is a good beginning. Another shape is better when you have measured that this one is not enough.' : 'It would work, but it is slower or dearer than needed.', 'warn') : say(bad, 'bad')); } },
+  chainodds: { title: 'How often is all of it right?', init: { n: 6, p: 95, c: 0 }, ui: [range('n', 'Steps', 1, 12, 1), range('p', 'Each step is right', 80, 99, 1, v => v + '%'), range('c', 'A check catches', 0, 95, 5, v => v ? v + '% of mistakes' : 'no check')],
+    out: s => { const p = s.p / 100, q = p + (1 - p) * s.c / 100 * p, all = q ** s.n * 100; return bar('Everything right', all, num(all) + '%', all > 90 ? 'g' : 'bad') + figs([['Wrong letters a day', num(400 * (1 - all / 100)), all > 90 ? 'g' : 'bad'], ['One step, with its check', num(q * 100, 1) + '%'], ['Calls for a letter', num(s.n * (1 + (1 - p) * s.c / 100), 1)]]) + say(all > 90 ? 'Good. Few steps, or checks that catch mistakes early.' : s.c ? 'The check helps. A better one or fewer steps would help more.' : 'Each step looks fine, and together they are not. Try a check, or fewer steps.', all > 90 ? 'good' : 'bad'); } },
+  missingpart: { title: 'Leave one part out', init: { m: 'when' }, ui: [pick('m', 'Missing', MISSING)],
+    out: s => rows(Object.entries(MISSING).map(([k, [n]]) => [n, k === s.m ? 'missing' : 'written', k === s.m ? 'bad' : ''])) + say(MISSING[s.m][1], 'bad') },
+  stagewait: { title: 'From wish to live', init: { b: 1, r: 1, w: 1 }, ui: [range('b', 'Building is faster', 1, 10, 1, times), range('r', 'Review is faster', 1, 6, 1, times), range('w', 'Wish and plan are faster', 1, 4, 1, times)],
+    out: s => { const xs = [['Wish', 4 / s.w], ['Plan', 3 / s.w], ['Build', 6 / s.b], ['Review', 4 * (1 + .08 * (s.b - 1)) / s.r], ['Until live', 3]], all = xs.reduce((a, x) => a + x[1], 0), top = xs.reduce((a, x) => x[1] > a[1] ? x : a); return xs.map(x => bar(x[0], x[1] / 7 * 100, dayText(x[1]), x === top ? 'bad' : 'g')).join('') + figs([['Together', dayText(all), all < 10 ? 'g' : ''], ['Longest', top[0]]]) + say(all < 10 ? 'Half the time, because you did not stop at building.' : s.b > 3 && s.r < 2 ? 'Building is quick now, and the changes lie in front of the reviewers. Look there next.' : `The next place to look at is "${top[0].toLowerCase()}".`, all < 10 ? 'good' : ''); } },
+  whichhold: { title: 'Advice, lock or person?', init: { r: 'a', h: '' }, ui: [seg('r', 'Rule', Object.keys(HOLDS).map((k, i) => [k, String(i + 1)])), seg('h', 'It should be', Object.entries(HOLD_BY))],
+    out: s => { const [what, right, why] = HOLDS[s.r]; return `<p class="say"><b>${what}</b></p>` + (s.h ? verdict(s.h === right, 'Yes. ' + why, s.h === 'person' ? 'A person would click "yes" on this fifty times a week. ' + why : s.h === 'advice' ? 'Advice is followed most of the time. Is that enough here?' : 'Can code really decide this? Think of a case where it would be wrong.') : say('What happens if it is broken once?')); } },
+  whatlayer: { title: 'Which layer is it?', init: { t: 'lg' }, ui: [pick('t', 'Name', TOOLS_AS)],
+    out: s => { const [name, l, why] = TOOLS_AS[s.t]; return rows(Object.entries(LAYERS).map(([k, [n, d]]) => [k === l ? `<b>${n}</b>` : n, k === l ? `<b>${name}</b>` : d, k === l ? 'good' : ''])) + say(why); } },
+  needlayer: { title: 'What does this sentence ask for?', init: { n: 'a' }, ui: [pick('n', 'You write', NEEDS_OF)],
+    out: s => { const [, what, why] = NEEDS_OF[s.n]; return figs([['You need', what, s.n === 'g' ? 'bad' : 'g']]) + say(why, s.n === 'g' ? 'warn' : 'good'); } },
+  replay: { title: 'Where do you send the letter?', init: { w: 'before', a: 1, c: false }, ui: [pick('w', 'The letter is sent', LETTER_AT), range('a', 'Questions in this step', 1, 3, 1), toggle('c', 'The server stops right after sending')],
+    out: s => { const c = s.c ? 1 : 0, n = s.w === 'before' ? 1 + s.a + c : s.w === 'key' ? 1 : 1 + c, runs = 1 + s.a + (c && (s.w === 'before' || s.w === 'after') ? 1 : 0); return figs([['Step 3 starts', num(runs) + ' times'], ['Letters', num(n), n > 1 ? 'bad' : 'g']]) + rows([['The letter is sent', LETTER_AT[s.w][1]]]) + (n > 1 ? say(s.w === 'before' ? 'Every answer starts the step from its first line, and the letter is above the question. It even goes out before anyone has said yes.' : 'The letter was sent, and the server stopped before that was saved. So the step runs once more. Give the letter a number that the mail service knows.', 'bad') : say(s.w === 'key' ? 'It may run as often as it likes. The mail service knows the number and sends the letter once.' : s.w === 'own' ? 'Right without a crash. A step of its own also keeps the question free of effects. Now stop the server.' : 'One letter, as long as nothing stops. Now stop the server.', s.w === 'key' ? 'good' : 'warn')); } },
+  whichlink: { title: 'How do you connect them?', init: { k: 'a' }, ui: [pick('k', 'Situation', WAYS_TO)],
+    out: s => { const [, how, why] = WAYS_TO[s.k]; return figs([['Use', how, how === 'A2A' ? 'o' : 'g']]) + say(why); } },
+  tasklife: { title: 'Rent a crane from another agent', init: { at: 'none', n: 0, msg: 'Send the request to begin.', ok: true }, ui: [act(['send', 'Send request'], ['answer', 'Answer'], ['wait', 'Wait'], ['cancel', 'Cancel'], ['change', 'Change the date'])], acts: { send: taskStep('send'), answer: taskStep('answer'), wait: taskStep('wait'), cancel: taskStep('cancel'), change: taskStep('change') },
+    out: s => rows([['Task', s.n ? `crane-${s.n}` : 'none'], ['State', `<b>${TASK[s.at][0]}</b>`, s.at === 'done' ? 'good' : s.at === 'input' ? 'warn' : ''], ['Whose turn', { none: 'yours', input: 'yours', work: 'theirs', done: 'nobody', cancel: 'nobody' }[s.at]]]) + say(s.msg, s.ok ? (s.at === 'done' ? 'good' : '') : 'bad') }
+});
+}

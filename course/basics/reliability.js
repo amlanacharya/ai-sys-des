@@ -192,6 +192,79 @@ see: voice-1=When a second is too long
 flows: req:u>dns>z1 data:z1>d1@1.9 data:d1>d2@2.9 req:u>dns>z2@0.6
 ?? Your page needs six services, each at 99.9%. What can you promise at most? | About 99.9%, like each of them | *About 99.4%, less than each of them | About 99.99%, since there are six | 0.999 to the power of six is 0.994. To promise more, make some of them optional or give them copies.
 ?? The backup job has been green for a year. How do you know that you can recover? | *Restore it to a test system on a schedule | Check that the file is larger each week | Keep a second copy in another region | A backup that was never restored is a hope. The drill also tells you how long it takes.
+@lease | Leases and fencing | lock | lilac | Reliability
+Only one may do it, even if the one before wakes up and is sure it is still in charge.
+metrics: Holder crashes / Holder freezes / Lock service is cut / Two writers
+learn: A lock that ends by itself>2; How long it should last>3; Why the holder cannot be sure>4; Let the storage refuse>5; Who may give out the lease>6; What to do without a check>7
+legend: req=ask or renew, res=granted, data=write, bad=refused or too late
+nodes:
+a 0,0 blue server Server A~began first | Writes the timetable.
+b 2,2 green server Server B~stands by | Takes over when A is gone.
+ls 1,1 orange lock Lock service~three copies | Gives the lease to one server at a time.
+st 3,1 cyl - timetable | The file that all stations show.
+edges: a<>ls b<>ls a>st/B b>st
+== The brief | Problem | Two servers wrote one timetable
+A railway writes its timetable every minute. Two servers can do it, so that one may fail. If both write at once, stations show a mixture of two plans.
+A **lock** lets only one in. But if the server with the lock crashes, it never gives it back. Then nobody writes, and the boards stand still.
+* Key idea: a lock between machines must survive the death of the one who holds it.
+assume: The railway and the times are illustrative.
+add: a b ls st
+flows: req:a>ls res:ls>a@0.9 data:a>st@1.8 bad:b>ls@0.5
+set: 0=locked for ever! 1=- 2=- 3=possible!
+== Lease | Technique | A lock with an end
+A **lease** is a lock that ends by itself, for example after 20 seconds. While A is well, it **renews** the lease early, say after a third of the time. If A crashes, the lease ends, and B can take it.
+Nobody has to find out if A is dead. Time decides.
+* Good to know: to choose a **leader** is the same thing. The leader is the one who holds the lease.
++ Lease of 20 seconds, renewed early
+chips: a=17 s left
+flows: req:a>ls res:ls>a@0.9 req:a>ls@2 res:ls>a@2.9 bad:b>ls@1.4
+set: 0=B after 20 s+
+== How long? | Trade-off | Short is quick and nervous, long is calm and slow
+After a crash, everybody waits until the lease ends. So a **short** lease brings the next server sooner. But a short pause of a healthy server, or a slow network, is then enough to lose it.
+Take it short when each second without a writer costs money. Take it long when a change is expensive and a wait is not. Measure your longest normal pause first.
+* Try it: find a lease that survives the pause and still changes over in under half a minute.
+chips: ls=how many seconds?
+flows: req:a>ls res:ls>a@0.9
+lab: leaselen
+== Pause | Failure | A sleeps, and wakes up sure of itself
+A checks: "I have the lease." Then it freezes for 30 seconds. Programs do that: the memory is cleaned up, or a virtual machine is moved. The lease ends, and B takes over and writes.
+Now A goes on **at the next line**. For A no time has passed, and it writes an old plan over the new one.
+* Good to know: one more check before the write does not help. The freeze can come between the check and the write.
+chips: a=frozen 30 s; b=new holder
+flows: req:b>ls res:ls>b@0.9 data:b>st@1.8 bad:a>st@3.2
+set: 1=old plan wins! 3=it happened!
+== Fencing | Solution | A number that only goes up
+With each lease the service gives a number: 33 for A, then 34 for B. This is a **fencing token**. Each write carries it. The storage remembers the **highest number it has seen**, and refuses a lower one.
+A wakes up and writes with 33. The storage has seen 34, and says no. It does not matter what A believes.
+* Key idea: the one who is asked to write makes the last decision, not the one who wants to write.
++ A number with each lease
++ The storage refuses old numbers
+chips: a=33; b=34; st=seen 34
+flows: req:b>ls res:ls>b@0.9 data:b>st@1.8 bad:a>st@3.2
+set: 1=refused+ 3=old one is refused+
+lab: fencewrite
+== Majority | Concept | Who watches the lock service?
+If the lock service is one machine, it is the next thing that fails. If it is two, a cut between them leaves two halves, and each could give out a lease. That is a **split brain**.
+So use three or five copies, and give out a lease only when **more than half** agree. Two halves can never both have a majority. The smaller side refuses.
+* Good to know: four copies survive one failure, just like three. That is why the number is almost always odd.
++ Three copies, two must agree
+chips: ls=2 of 3 agree
+flows: req:a>ls res:ls>a@0.9 bad:b>ls@0.4
+set: 2=majority goes on+
+see: consist-3=Majorities that overlap
+== No check | Trade-off | What if the other side cannot refuse?
+A mail server or a printer knows no fencing token. Then a lease makes two writers **rare**, and not impossible. You can make a repeat harmless, with an ID for each action. Or you put a small database in front that checks the number and then passes the work on. Something can still slip through behind it.
+If a rare repeat only costs a little work twice, the plain lease is enough. If it costs money or trust, pay for the check.
+* Good to know: ask of each lock: is it there to save work, or to keep the data right? Only the second kind needs fencing.
+chips: st=what if it cannot check?
+flows: data:b>st bad:a>st@1.2
+see: pay-2=The same request twice
+== Recap | Recap | End by itself, count up, refuse the old
+A lease ends without help. A number that only goes up shows who is late. A majority makes sure that only one lease is given out.
+* One line: never trust a server that says it is the leader. Let the storage check.
+flows: req:a>ls res:ls>a@0.9 data:a>st@1.8
+?? A server checks its lease, freezes for a minute and then writes. What stops the damage? | A second check directly before the write | *A storage that refuses its old number | A lease that is twice as long as before | The freeze can come after any check, and can be longer than any lease. Only the receiver of the write can see that the number is old.
+?? Your lock service has four copies. How many may fail while it still gives out leases? | *One, because three of four are a majority | Two, because half of them are still there | Three, as long as one copy still answers | More than half of four is three. So four copies survive no more failures than three do.
 @observe | Monitoring | chart | blue | Reliability
 Know that it hurts before the customers call, and find out where.
 metrics: You learn from / Alerts at night / Find the cause / Ship or fix?
@@ -255,3 +328,24 @@ flows: req:u>web>ord>db data:web>col@1 data:db>col@2.9 bad:col>al@3.9 ctl:al>das
 ?? The alert "CPU above 90%" fires every night and nobody acts. What do you do? | Raise the limit to 95% and wait | *Remove it, and alert on user impact | Send it to more people on the team | An alert without an action teaches people to ignore alerts. Page on failed or slow requests instead.
 ?? A request passes 11 services, and one is slow. How do you find it? | Compare the average CPU of all the services | *Follow its ID through a trace | Read the logs of each service by time | One ID joins the pieces of the same request, with a time for each. Averages mix it with all the others.
 */});
+
+// Labs
+{
+const downtime = u => { const h = u * 8760; return h >= 48 ? num(h / 24, 1) + ' days' : h >= 1 ? num(h, 1) + ' h' : h * 60 >= 1 ? num(h * 60) + ' min' : num(h * 3600, 1) + ' s'; };
+const pct = (x, d = 3) => num(Math.floor(x * 100 * 10 ** d + 1e-6) / 10 ** d, d) + '%';
+
+Object.assign(LABS, {
+  retry: { title: 'Calls that reach the database', init: { t: 3, l: 5, one: false }, ui: [range('t', 'Tries at each layer', 1, 5, 1), range('l', 'Layers', 1, 5, 1), toggle('one', 'Only one layer retries')],
+    out: s => { const x = s.one ? s.t : s.t ** s.l; return figs([['Database gets', '×' + num(x), x > 9 ? 'bad' : 'g']]) + bar('Load during an outage', Math.min(100, Math.log(x + .01) / Math.log(3125) * 100), '×' + num(x), x > 9 ? 'bad' : 'o') + verdict(x <= 9, 'It has a chance to recover.', 'It was struggling. Now it cannot come back.') + say('The bar is on a log scale. Worst case: every call fails.'); } },
+  window: { title: 'Limit: 100 per minute', init: { g: 2 }, ui: [range('g', 'Seconds between two bursts of 100', 1, 90, 1)],
+    out: s => { const first = 59, second = first + s.g, fixed = Math.floor(second / 60) > 0 ? 200 : 100, slide = s.g >= 60 ? 200 : 100; return rows([['First burst, at 11:59:59', '100 allowed', 'good'], [`Second burst, ${s.g} s later`, '']]) + bar('Fixed window lets through', fixed / 2, fixed, fixed > 100 && s.g < 60 ? 'bad' : 'g') + bar('Sliding window lets through', slide / 2, slide, 'g') + verdict(s.g >= 60 || fixed === 100, 'Both are right. A minute has passed.', `The fixed window allowed 200 requests within ${s.g} s.`); } },
+  nines: { title: 'Chains and copies', init: { a: 3, n: 5, c: 1 }, ui: [range('a', 'Each part works', 0, 4, 1, v => ['99%', '99.5%', '99.8%', '99.9%', '99.99%'][v]), range('n', 'Parts in a row', 1, 20, 1), range('c', 'Copies of each part', 1, 3, 1)],
+    out: s => { const a = [.99, .995, .998, .999, .9999][s.a], one = 1 - (1 - a) ** s.c, all = one ** s.n; return figs([['Whole system', pct(all, all > .9999 ? 5 : 2), all > .999 ? 'g' : all > .99 ? 'y' : 'bad'], ['Down per year', downtime(1 - all), all > .999 ? 'g' : 'bad'], ['One part alone', downtime(1 - a)]]) + say(s.c > 1 ? 'This assumes that copies fail independently. A shared bug or power line breaks that.' : 'Every part you depend on takes its share.'); } },
+  slo: { title: 'Your error budget', init: { t: 1, e: .5 }, ui: [range('t', 'Target over 30 days', 0, 3, 1, v => ['99%', '99.9%', '99.95%', '99.99%'][v]), range('e', 'Requests failing now', .05, 10, .05, v => num(v, 2) + '%')],
+    out: s => { const b = [1, .1, .05, .01][s.t], burn = s.e / b, d = 30 / burn; return figs([['Budget, as full downtime', num(43200 * b / 100, b < .1 ? 1 : 0) + ' min'], ['Burn rate', '×' + num(burn, 1), burn > 10 ? 'bad' : burn > 1 ? 'o' : 'g'], ['Budget gone in', d >= 30 ? 'not this month' : d >= 1 ? num(d, 1) + ' days' : num(d * 24, 1) + ' h', d < 3 ? 'bad' : '']]) + say(burn > 10 ? 'Wake someone up.' : burn > 1 ? 'Open a ticket. It is not an emergency, but it cannot go on.' : 'Within budget. Ship something.', burn > 10 ? 'bad' : burn > 1 ? 'warn' : 'good'); } },
+  leaselen: { title: 'How long should the lease be?', init: { l: 10, p: 12 }, ui: [range('l', 'Lease', 3, 90, 1, secs), range('p', 'Longest pause of a healthy server', 0, 40, 1, v => num(v) + ' s')],
+    out: s => { const safe = s.l * 2 / 3; return bar('Longest wait after a crash', s.l / .9, secs(s.l), s.l < 30 ? 'g' : 'o') + bar('Pause that it survives', safe / .9, secs(safe), s.p < safe ? 'g' : 'bad') + (s.p >= safe ? say('A healthy server loses its lease during a pause.', 'bad') : verdict(s.l < 30, 'It survives the pause, and the change is quick.', 'Safe, but after a crash nobody writes for a long time.')) + '<p class="lbl">Renewed after a third of the time.</p>'; } },
+  fencewrite: { title: 'A freezes, then writes', init: { p: 30, f: false }, ui: [range('p', 'A is frozen for', 0, 60, 5, v => num(v) + ' s'), toggle('f', 'The storage checks the number')],
+    out: s => { const late = s.p >= 20; return rows([['0 s', 'A gets number 33, for 20 s'], ...(late ? [['20 s', 'B gets number 34 and writes']] : []), [`${s.p} s`, !late ? 'A writes with 33, and still holds the lease' : s.f ? 'A writes with 33, refused: 34 was here' : 'A writes over the plan of B', late && !s.f ? 'bad' : 'good']]) + verdict(!late || s.f, 'The newest plan stays.', 'Stations show the old plan.'); } }
+});
+}

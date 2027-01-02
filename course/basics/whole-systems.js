@@ -261,3 +261,23 @@ flows: req:u>api data:api>key@0.9 req:api>pv@1.8 res:pv>api>u@2.8 data:api>led@3
 ?? The provider times out. What do you tell the buyer? | *"We are checking your payment" | "Payment failed, please try again" | "Payment successful, thank you" | A timeout means that you do not know. If you say it failed, she pays again. Check the status first, then tell her.
 ?? How do you find a payment that the provider has and you do not? | Ask buyers to report missing orders | *Compare your ledger with the provider's file each day | Add up your own ledger once more | Your own books can agree with themselves and still be wrong. Only the other side shows the gap.
 */});
+
+// Labs
+{
+const payTap = s => {
+  const n = s.n + 1, lost = s.net && n === 1, seen = s.key && s.n > 0;
+  return { ...s, n, charged: s.charged + (seen ? 0 : 1), log: [...s.log, [`Tap ${n}`, seen ? 'key known, saved result returned' : lost ? 'charged, but the reply is lost' : 'charged, reply received', seen ? 'good' : lost ? 'warn' : s.n ? 'bad' : 'good']].slice(-4) };
+};
+
+Object.assign(LABS, {
+  codes: { title: 'When do the codes run out?', init: { n: 7, m: 100 }, ui: [range('n', 'Characters', 3, 9, 1), range('m', 'New links per month', 10, 1000, 10, v => v + 'M')],
+    out: s => { const c = 62 ** s.n, y = c / (s.m * 1e6 * 12); return figs([['Possible codes', short(c), 'l'], ['They last', y < 1 ? num(y * 365, 1) + ' days' : num(y) + ' years', y < 10 ? 'bad' : 'g']]) + say(`Example: ${'k7Qz2bXm9'.slice(0, s.n)}. Each extra character gives 62 times more.`); } },
+  fanout2: { title: 'Work for one post', init: { f: 3 }, ui: [range('f', 'Followers', 1, 8, 1, v => short(10 ** v))],
+    out: s => { const f = 10 ** s.f; return bar('Push: writes when posting', s.f / 8 * 100, short(f), s.f > 5 ? 'bad' : 'g') + bar('Pull: extra writes', 1, '1', 'g') + figs([['Push takes, at 100K writes/s', secs(f / 1e5), s.f > 5 ? 'bad' : 'g'], ['Pull: lookups per day by these followers', short(f * 20 * 300), 'o'], ['Push: lookups per day', short(f * 20), 'g']]) + say(s.f > 5 ? 'Too many writes for one post. Mix this author in at read time.' : 'Push it. A few writes now save many lookups later.', s.f > 5 ? 'warn' : 'good') + say('Bars are on a log scale.'); } },
+  chatsim: { title: 'Meera sends three messages', init: { num: false, id: false }, ui: [toggle('num', 'Server numbers each message'), toggle('id', 'Phone gives each message an ID')],
+    out: s => { const m = [['Gate 4', 1], ['Bring the tickets', 2], ['Hurry!', 3]], got = [m[0], m[2], m[1], ...(s.id ? [] : [m[1]])], show = s.num ? [...got].sort((a, b) => a[1] - b[1]) : got; return `<p class="lbl">The network repeats message 2 and delivers it late. Dev sees:</p>` + rows(show.map((x, i) => [x[0], show.findIndex(y => y[1] === x[1]) < i ? 'shown twice' : !s.num && i === 1 ? 'too early' : '', show.findIndex(y => y[1] === x[1]) < i || !s.num && i === 1 ? 'bad' : 'good'])) + verdict(s.num && s.id, 'In order, once each. Dev never knows.', !s.num && !s.id ? 'Wrong order, and one twice.' : s.num ? 'The order is right, but one appears twice.' : 'No repeats, but "Hurry!" comes too early.'); } },
+  pay: { title: 'Pay 500', init: { key: false, net: true, n: 0, charged: 0, log: [] }, ui: [act(['tap', 'Pay'], ['reset', 'Start over']), toggle('key', 'Same key for each try'), toggle('net', 'First reply gets lost')],
+    acts: { tap: payTap, reset: s => ({ ...s, n: 0, charged: 0, log: [] }) },
+    out: s => (s.log.length ? rows(s.log) : say('Tap "Pay" twice, as an impatient buyer would.')) + figs([['Charged', num(s.charged * 500), s.charged > 1 ? 'bad' : s.charged ? 'g' : ''], ['Taps', s.n]]) + (s.n > 1 ? verdict(s.charged === 1, 'Tapped more than once, charged once.', 'She pays more than once and calls her bank.') : '') }
+});
+}

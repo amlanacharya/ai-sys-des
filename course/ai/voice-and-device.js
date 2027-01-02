@@ -212,3 +212,15 @@ flows: req:user>router>local data:index>router@0.3 res:local>router@2 alt:router
 ?? A 3B model at 16-bit does not fit on an 8 GB phone. Best first step? | *Quantize the weights to 4-bit | Send all of the requests to the cloud | Remove half of the layers from the model | 4-bit cuts the weights from 6 GB to 1.5 GB with a small loss in quality. Check that loss with your own evals.
 ?? You want summaries, replies and tone changes on one phone. What do you ship? | Three small models, one for each task | *One base model and a small adapter per task | One large model that the phone downloads when needed | Adapters are small and share the base in memory. Three models would not fit side by side.
 */});
+
+// Labs
+{
+Object.assign(LABS, {
+  voicebudget: { title: 'Time to the first sound', init: { e: 200, a: 100, l: 300, t: 150, n: 100, s: true }, ui: [range('e', 'Wait for end of turn', 100, 800, 50, v => v + ' ms'), range('a', 'Final transcript', 50, 400, 25, v => v + ' ms'), range('l', 'LLM first token', 100, 1200, 50, v => v + ' ms'), range('t', 'TTS first audio', 50, 500, 25, v => v + ' ms'), range('n', 'Network', 20, 300, 20, v => v + ' ms'), toggle('s', 'Stream between stages')],
+    out: s => { const x = [['o', s.e], ['b', s.a], ['y', s.l + (s.s ? 0 : 1500)], ['l', s.t + (s.s ? 0 : 700)], ['n', s.n]], t = x.reduce((a, b) => a + b[1], 0); return `<div class="split">${x.map(([c, v]) => `<b class="${c}" style="width:${v / t * 100}%"></b>`).join('')}</div>` + figs([['User waits', num(t) + ' ms', t > 1000 ? 'bad' : 'g']]) + verdict(t <= 1000, 'Feels like a conversation.', s.s ? 'Over a second. The caller starts to repeat themselves.' : 'Without streaming, TTS waits for the whole answer.') + say('Colours follow the order of the sliders.'); } },
+  streams: { title: 'GPUs for live audio', init: { n: 4000, per: 80, pk: 3 }, ui: [range('n', 'Average live streams', 500, 20000, 500), range('per', 'Streams per GPU', 20, 200, 10), range('pk', 'Busy hour vs average', 1, 5, .5, v => num(v, 1) + '×')],
+    out: s => { const g = x => Math.ceil(x / s.per * 1.2); return figs([['GPUs on average', g(s.n)], ['GPUs in the busy hour', g(s.n * s.pk), 'y'], ['Streams at peak', num(s.n * s.pk)]]) + say('Includes 20% spare room, so that workers can drain during a deploy.'); } },
+  ondevice: { title: 'Does it fit on the phone?', init: { p: '3', b: '4', ram: '8' }, ui: [seg('p', 'Model size', [['1', '1B'], ['3', '3B'], ['8', '8B']]), seg('b', 'Bits per weight', [['16', '16'], ['8', '8'], ['4', '4']]), seg('ram', 'Phone memory', [['6', '6 GB'], ['8', '8 GB'], ['12', '12 GB']])],
+    out: s => { const w = s.p * s.b / 8, free = s.ram - 4, ok = w + .5 <= free; return bar('System and apps', 4 / s.ram * 100, '4 GB') + bar('Model + KV cache', (w + .5) / s.ram * 100, num(w + .5, 1) + ' GB', ok ? 'g' : 'bad') + verdict(ok, `Fits, with ${num(free - w - .5, 1)} GB to spare.`, `Needs ${num(w + .5, 1)} GB, and only ${free} GB is free. Use fewer bits or a smaller model.`); } }
+});
+}

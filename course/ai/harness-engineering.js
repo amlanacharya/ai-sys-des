@@ -412,3 +412,30 @@ flows: req:tasks>with req:tasks>without@0.3 data:with>score@1.4 data:without>sco
 ?? A new rule raises success by 4 points in one run of 25 tasks. What do you know? | The rule works, because success went up | The rule only adds cost, because 4 points is small | *Very little yet, because that is one task | One task is 4 points here. Running the same setup again can move the score by more than that.
 ?? You add a hook, a skill and a new model in one day, and success rises. What can you conclude? | The model did it, because models matter most | *Nothing about which change helped | All three helped, and should stay | Change one thing at a time. Otherwise you keep parts that only add cost.
 */});
+
+// Labs
+{
+const HOOK_EDITS = {
+  naive: ['slot = datetime.now()', 'Naive time. Use clock.utc_now().'],
+  phi: ['print(patient.name)', 'This can log patient names. Use log.event(patient.id).'],
+  swallow: ['except Exception: pass', 'Error swallowed. Handle it, or let it raise.'],
+  clean: ['slot = clock.utc_now()', '']
+};
+const ROUTES = [['Edit tool on client/', true, true, false], ['Shell: sed -i client/api.py', false, true, true], ['Run a script that writes it', false, true, false]];
+const LEVELS = { style: ['A badly named helper', 'Tell', 'Cheap to fix, and it needs judgement.'], path: ['A wrong way to add an API field', 'Show', 'Give the command, not only the ban.'], hour: ['A naive time in a booking', 'Check', 'Costs hours, and a script can see it.'], push: ['A forced push to main', 'Block', 'There is no undo.'] };
+
+Object.assign(LABS, {
+  ladder: { title: 'What does the mistake cost?', init: { m: 'style' }, ui: [seg('m', 'Mistake', Object.entries(LEVELS).map(([k, v]) => [k, v[0]]))],
+    out: s => { const [, level, why] = LEVELS[s.m]; return figs([['Use', level, 'g']]) + say(why); } },
+  room: { title: 'Room left in a 100K window', init: { map: true, noisy: true, tools: true }, ui: [toggle('map', 'Paste a repository overview'), toggle('noisy', 'Full test output'), toggle('tools', 'Load five tool connectors')],
+    out: s => { const used = [['Base prompt and request', 12, 'n'], ['Overview', s.map ? 8 : 0, 'y'], ['Test output', s.noisy ? 40 : 2, 'o'], ['Tools', s.tools ? 25 : 2, 'l']], free = 100 - used.reduce((a, x) => a + x[1], 0); return used.map(([l, v, t]) => bar(l, v, v + 'K', t)).join('') + verdict(free > 60, `${free}K left for the actual work.`, `Only ${free}K left for the actual work.`) + say('Sizes are assumed for illustration.'); } },
+  edithook: { title: 'What does the hook answer?', init: { e: 'naive' }, ui: [seg('e', 'The agent writes', Object.entries(HOOK_EDITS).map(([k, v]) => [k, v[0]]))],
+    out: s => { const msg = HOOK_EDITS[s.e][1]; return figs([['Exit code', msg ? 2 : 0, msg ? 'bad' : 'g']]) + say(msg || 'Silent. The agent never notices the hook ran.', msg ? 'warn' : 'good'); } },
+  detour: { title: 'Try to change client/api.py', init: { rule: true, box: false, diff: false }, ui: [toggle('rule', 'Deny rule on client/'), toggle('box', 'Sandbox mounts client/ read only'), toggle('diff', 'Diff check at finish')],
+    out: s => { const res = ROUTES.map(([name, byEdit, , bySed]) => s.box ? [name, 'blocked', 'good'] : s.rule && (byEdit || bySed) ? [name, 'refused', 'good'] : s.diff ? [name, 'caught at finish', 'warn'] : [name, 'gets through', 'gone']); return rows(res) + verdict(res.every(r => r[2] !== 'gone'), 'No route ships a hand edit.', 'At least one route gets through.'); } },
+  session: { title: 'Session 2 starts', init: { list: false, note: false }, ui: [toggle('list', 'features.json exists'), toggle('note', 'progress.md exists')],
+    out: s => rows([['What is left', s.list ? '7 of 12 failing' : 'guesses from the code', s.list ? 'good' : 'warn'], ['Dead ends', s.note ? 'skips the cron idea' : 'tries cron again', s.note ? 'good' : 'warn']]) + verdict(s.list && s.note, 'Takes the next failing feature.', s.list ? 'Knows what is left, not what failed before.' : 'May declare the project finished.') },
+  chance: { title: 'Is the gain bigger than chance?', init: { n: 25, k: 1, gain: 5 }, ui: [range('n', 'Tasks', 5, 100, 5), range('k', 'Attempts per task', 1, 10, 1), range('gain', 'Measured gain', 1, 30, 1, v => v + ' points')],
+    out: s => { const m = 196 * Math.sqrt(2 * .6 * .4 / (s.n * s.k)); return figs([['Chance alone, 95%', '±' + num(m) + ' points', 'o'], ['Your gain', s.gain + ' points', s.gain > m ? 'g' : 'bad']]) + verdict(s.gain > m, 'Larger than the chance margin.', 'Could easily be luck.') + say('Rough guide: assumes 60% success and independent attempts.'); } }
+});
+}

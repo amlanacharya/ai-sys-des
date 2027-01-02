@@ -408,6 +408,83 @@ A B-tree tidies at each write, so reads stay simple. An LSM tree writes first an
 flows: req:src>log req:src>mem data:mem>new@1.4 job:new>comp>old@2.4 res:ask>mem@1
 ?? Rows arrive in the order of time, and the key begins with the time. Each day somebody reads ranges. Does an LSM tree save many writes here? | Yes, because a B-tree writes a full page for each of the rows | *Hardly, because new rows already share the last page | Yes, because ranges are read from the memtable first | With growing keys, about 80 rows go to disk with one page. The large advantage of an LSM tree comes from random keys.
 ?? A store with an LSM tree is quick for single keys and slow for ranges. The Bloom filters are on. Why? | The filters are too small for so many keys | *A filter can only answer for one exact key | The memtable does not keep its rows in order | "Is key 4711 in this file?" is a question for a filter. "Is anything between 4000 and 5000 here?" is not, so every file with a matching range is read.
+@nearby | Search by place | globe | blue | Data
+Find the nearest ones on a map without measuring the distance to all of them.
+metrics: Rows for one search / Across the border / Crowded city / Things that move
+learn: Why one sorted column is not enough>2; Turn a place into one key>3; Look over the edge>4; Choose the size of a cell>5; Split where it is crowded>6; Keep moving things apart>7
+legend: req=search, data=rows, res=nearest three, bad=missed, job=new position
+nodes:
+u 0,0 phone - caller | Somebody has collapsed, and a defibrillator is needed.
+api 1,1 blue server Search~measures at the end | Gets candidates, then measures the real distance.
+tab 2,2 cylb - places | 400,000 defibrillators in the country.
+cell 2,0 orange key Cells~place to key | Says which square of the map a place is in.
+idx 3,1 green rank Index~sorted by cell | An ordinary index on the key of the cell.
+mem 4,0 lilac clock Live places~last one only | Helpers on the move, in memory.
+edges: u<>api api<>tab api<>cell:3- cell>idx:3- idx>tab:3- cell>mem/B
+== The brief | Problem | Three results, 400,000 distances
+An emergency app knows 400,000 defibrillators. Somebody calls: where are the nearest three? The database calculates the distance to **each one**, sorts them all and returns three. It takes two seconds, and a hundred people ask at the same time.
+* Key idea: almost all of them are far away. A good index throws them out without looking at them.
+assume: The app, the country and the numbers are illustrative.
+add: u api tab
+flows: req:u>api>tab data:tab>api@1.9 data:tab>api@2.1 data:tab>api@2.3 res:api>u@3.3
+set: 0=all 400,000! 1=- 2=- 3=-
+== One column | Failure | A band across the whole country
+An ordinary index is sorted by one value. With an index on **latitude** you get all places between two lines: a band two kilometres high and as wide as the country. About 1,000 rows, for three results.
+An index on latitude **and** longitude is hardly better. The first column is a range, so the second one is no longer sorted across it.
+* Good to know: for a small table that is good enough. The trouble starts with many places or many searches.
+chips: tab=a band, 1,000 rows
+flows: req:u>api>tab data:tab>api@1.9 data:tab>api@2.1
+set: 0=about 1,000
+see: index-3=The order of columns
+== Cells | Solution | Divide the map, and give each square a name
+Cut the map into four squares, each of those into four again, and so on. Each step adds a sign to the name. So a place on the map becomes **one key**, and neighbours mostly have names that **begin the same**. A **geohash** works like this.
+One key can be sorted. So an ordinary index finds all places of a cell in a few steps.
+* Good to know: most databases have this built in, or an index of nested boxes, an **R-tree**. Use that before you write your own.
++ A cell for each place, with an index
+add: cell idx
+chips: cell=u33d8
+flows: req:u>api>cell>idx>tab data:tab>api@4.1 res:api>u@5
+set: 0=one cell+ 1=missed!
+== The edge | Failure | The nearest one is ten metres away, in the next cell
+The caller stands at the edge of a cell. The nearest device hangs across the street, in **another cell**. It is not in the result. And two neighbours at a large border can have names that are completely different.
+So read the **cell and its eight neighbours**, then measure the real distance, and sort. If you find fewer than three, take a wider ring.
+* Good to know: you may stop only when the third result is nearer than the edge of what you have read. Outside there could be something closer.
+~ Nine cells in place of one
+~ Measure the real distance at the end
+chips: cell=1 + 8 neighbours
+flows: req:u>api>cell>idx>tab req:cell>idx@2.2 req:idx>tab@3 data:tab>api@4.4 res:api>u@5.3
+set: 0=nine cells 1=found+
+== Size | Trade-off | Large cells waste rows, small cells waste steps
+With **large** cells you read few cells, but most rows in them are too far away. With **small** cells the rows fit well, but to cover the same circle you must read many cells.
+Choose the cell about as large as the distance that people usually search. If searches are very different, save the key of a small cell. Its beginning is the name of the larger one.
+* Try it: search one kilometre around you, and change the size of the cells.
+chips: cell=how large?
+flows: req:u>api>cell>idx
+lab: cellsize
+== Crowded | Technique | The centre has 5,000, the forest has none
+Cells of one size do not fit a country. In the city one cell is full, in the forest you search ring after ring and find nothing.
+A **quadtree** splits a cell only when it is **full**, for example with more than 100 places. So cells are small in the city and large in the forest, and each search reads about the same amount.
+* Good to know: if you divide the map among several servers, divide it by load and not by area. Otherwise one server gets the whole city.
+~ Split only what is full
+chips: cell=split when full
+flows: req:u>api>cell>idx>tab data:tab>api@4.1
+set: 2=small cells+
+see: shard-4=When one shard is too hot
+== On the move | Trade-off | Where it was, or where it is?
+30,000 helpers also share their place, every five seconds. That is 6,000 writes a second, and each one is old after five. To write all of them into the index on disk would keep it busy with things that nobody reads.
+Keep only the **last place, in memory**, and let it disappear after a minute without news. Change the cell only when a helper **crosses an edge**. You lose the path. If somebody needs it, write it elsewhere, in groups.
+* Good to know: fewer reports save battery and load, and make the map older. Report often when somebody is moving and seldom when not.
++ Last place in memory, with an end
+add: mem
+chips: mem=6,000 a second
+flows: job:cell>mem job:cell>mem@0.3 job:cell>mem@0.6 req:u>api>cell@0.2
+set: 3=memory only+
+== Recap | Recap | One key, nine cells, then measure
+Turn a place into a key, read the cell and its neighbours, and measure at the end. Split where it is crowded, and keep what moves in memory.
+* One line: the index finds candidates, and the real distance decides. For somebody on foot, that is the way and not the straight line.
+flows: req:u>api>cell>idx>tab data:tab>api@4.1 res:api>u@5
+?? A search reads only the cell of the caller. What goes wrong? | It reads too many rows in a forest | *It misses a near place across the edge | It finds the same place several times | The nearest place can be a few metres away in the next cell. Read the neighbours too, then measure.
+?? An index on latitude and longitude still reads 1,000 rows for three results. Why? | The index is too large to fit in memory | *The first range leaves the second unsorted | Distances are rounded to whole kilometres | Inside a range of latitudes the longitudes are mixed. Cells solve it by making one sorted key out of both.
 @transact | Transactions | lock | orange | Data
 Several changes that happen together, even when a hundred people click at once.
 metrics: Half-done transfers / Two buyers, one seat / Waiting / Across services
@@ -535,4 +612,135 @@ see: rag-5=Stale permissions in RAG
 flows: req:u1>n1>n2 data:n2>n3@1.9 res:n3>u2@2.9
 ?? A like counter shows 998 in one city and 1,001 in another for a second. What do you do? | Lock the counter in each of the regions | *Nothing, because this delay harms nobody | Hide the counter until the regions agree | Nobody is harmed by a slightly old count. Save strong consistency for things where a wrong answer costs something.
 ?? Three copies, writes wait for two. How many must a read ask to see the newest value? | *Two, so that the sets overlap | One, because the writes already waited | None, if the clocks are in sync | 2 + 2 is more than 3, so at least one copy in the read has the latest write.
+@offline | Changes without a network | doc | green | Data
+Two people change the same notes, far from any signal. Join both, and lose nothing in silence.
+metrics: Older change / Which came first / Sent twice / Same field, both changed
+learn: How "the later one wins" loses work>1; Why clocks do not help>2; See if one knew of the other>3; Send changes, not copies>4; Join by meaning>5; Two people in one sentence>6; When to ask a person>7
+legend: req=change, data=joined notes, bad=lost, ctl=question, res=up to date
+nodes:
+p 0,0 phone - Ana | Looks after the hives on the hill.
+q 0,2 phone - Ben | Looks after the same hives, on other days.
+sv 1,1 blue server Server~collects | Receives changes when there is a signal.
+log 2,0 yellow list Changes~each with an ID | All changes of both, kept one by one.
+mg 2,2 green loop Merge~by meaning | Joins changes by the kind of field.
+as 3,1 pink users Ask~a person decides | Shows both versions when no rule fits.
+edges: p<>sv q<>sv sv>log sv<>mg mg>as
+== The brief | Problem | The later one wins, and the queen is gone
+Two beekeepers share notes about 60 hives. On the hill there is no signal. Ana writes "no queen in hive 12". Ben corrects a telephone number in the same note. In the valley both phones send the **whole note**, and the server keeps the later one. Ben's copy never had Ana's line.
+This rule is **last write wins**. It is simple, and it deletes work without telling anybody.
+* Key idea: the problem is not that two people wrote. It is that one copy replaced the other.
+assume: The beekeepers are illustrative.
+add: p q sv
+flows: req:p>sv req:q>sv@1.2 bad:sv>p@2.4
+set: 0=replaced! 1=the clock says! 2=- 3=one is lost!
+== Clocks | Failure | 10:07 was before 10:02
+Ben's phone is six minutes fast. He wrote first, and his note says 10:07. Ana wrote later, and hers says 10:02. By the clock, Ben is the later one.
+Clocks on two devices **never agree exactly**, and people change them by hand. And even with perfect clocks, "later" would not mean "better". Neither of them had seen what the other wrote.
+* Good to know: a time is fine to show to a person. Do not let it decide whose work survives.
+chips: p=10:02; q=10:07
+flows: req:q>sv req:p>sv@1.2
+set: 1=clocks lie!
+== Who knew what? | Technique | Ask what each one had seen
+Count the changes of each device. A note carries both counters, for example Ana 3, Ben 2. This is a **version vector**. Compare two notes:
+If one has **every counter at least as high**, its writer knew the other note, and it is simply newer. If each is ahead in one counter, nobody knew of the other. Then they are **concurrent**, and must be joined.
+* Try it: move the counters until neither side is newer.
++ A counter for each device
+chips: p=Ana 3, Ben 1; q=Ana 2, Ben 2
+flows: req:p>sv req:q>sv@0.4
+set: 1=newer, or neither+
+lab: versionpair
+== Changes | Solution | Send what you did, not what you have
+In place of the whole note, each phone keeps a list of **changes**: "hive 12: queen = missing". When there is a signal, it sends those that the server does not have yet.
+Two changes to different fields no longer touch each other. Each has an **ID**, so one that arrives twice counts once. And it must be fine if they arrive in another order.
+* Good to know: the phone shows the own change at once, and sends it later. The app works as if the network were always there.
++ A list of changes, each with an ID
+add: log
+chips: log=4 changes, none lost
+flows: req:p>sv req:p>sv@0.3 req:q>sv@0.8 data:sv>log@1.8 data:sv>log@2.1 res:sv>q@2.8
+set: 0=kept+ 2=counts once+
+see: stream-2=A log that keeps everything
+== By meaning | Technique | A number is not a list, and a list is not a text
+Choose a rule for each **kind of field**. A count: add both changes, +3 and -2. A list: keep what either one added. A single value, such as a telephone number: one must win, but keep the other where a person can find it.
+Deleting needs care. If Ana removes an item and Ben's old phone still has it, it comes back. So keep a mark that says "removed", a **tombstone**, until all devices have seen it.
+* Try it: join the same two changes with both rules.
++ A rule for each kind of field
++ Marks for what was removed
+add: mg
+chips: mg=10 + 3 - 2
+flows: req:p>sv req:q>sv@0.3 data:sv>mg@1.3 res:mg>sv@2.4 res:sv>p@3.3 res:sv>q@3.3
+set: 3=a rule for each kind+
+lab: mergekind
+== One sentence | Concept | Two people in the same line
+"After the third word" means another place once somebody else has added a word. There are two known ways. With **operational transformation** a server puts the changes in order, and moves each position to fit. With a **CRDT** each letter has its own ID, and a change says "after letter 81", so no server is needed to agree.
+**Trade-off:** the first keeps the text small but needs the server. The second works between devices that are long apart, but carries more data with each letter. Take the second if being without a network is normal, and a finished library in both cases.
+* Good to know: both make sure that all devices show the **same** text. Neither makes sure that it still makes sense.
+chips: p=adds a word; q=adds a word
+flows: req:p>sv req:q>sv@0.2 res:sv>q@1.2 res:sv>p@1.4
+== Ask | Trade-off | Join it quietly, or ask?
+Ana writes "queen is there", Ben writes "no queen". A program can pick one, but only a person knows what was in the hive. So show **both**, with name and day.
+But each question costs attention. Who gets twenty of them presses the first button. So join in silence where a mistake is small and easy to see. Ask where a wrong value leads to a wrong action.
+* Good to know: show what was joined in silence as well, in a list that can be undone. Trust comes from being able to look.
++ Both versions for a person, if it matters
+add: as
+chips: as=which one is true?
+flows: data:sv>mg ctl:mg>as@1
+set: 3=a person, if it matters+
+== Recap | Recap | Keep changes, compare what was known, join by meaning
+Send changes with IDs. Let counters and not clocks say if one is newer. Join each kind of field by its own rule, and ask a person only when it matters.
+* One line: nothing may disappear without somebody being able to see it.
+see: chat-4=One chat on several devices
+flows: req:p>sv req:q>sv@0.3 data:sv>log@1.2 data:sv>mg@1.4 res:mg>sv@2.6 res:sv>p@3.5
+?? One note carries Ana 4, Ben 1. The other carries Ana 3, Ben 2. What does that mean? | The first is newer, since 4 is the highest | *Neither is newer, so both must be joined | The second is newer, since Ben wrote last | Each side has a change that the other had not seen. No rule about time can make one of them the successor.
+?? Ana removed a hive from the list. A week later Ben's phone sends its old list, and the hive is back. What was missing? | A clock that is the same on both phones | *A mark that says the hive was removed | A faster network between both of them | Without a mark, "never heard of it" and "removed" look the same. The mark must stay until each device has seen it.
 */});
+
+// Labs
+{
+const RACE = {
+  none: [['Asha reads: 14C is free', 'Ben reads: 14C is free', 'Asha writes: 14C = Asha', 'Ben writes: 14C = Ben'], 'Both get a confirmation. Two people, one seat.', 'bad'],
+  lock: [['Asha locks the row, reads: free', 'Ben waits for the lock', 'Asha writes and commits', 'Ben reads: taken'], 'Ben waits a moment, then sees that it is gone.', 'good'],
+  cond: [['Asha: set 14C = Asha if it is free', '1 row changed', 'Ben: set 14C = Ben if it is free', '0 rows changed'], 'One statement each. Ben is told at once.', 'good'],
+  ser: [['Asha reads: free', 'Ben reads: free', 'Asha writes and commits', 'Ben writes: serialization error'], 'The database notices the clash. Your code must try again, and then sees "taken".', 'good']
+};
+const KEYS = { user: [['Shard 1', 34], ['Shard 2', 32], ['Shard 3', 34]], country: [['Shard 1: India', 71], ['Shard 2: Nepal', 21], ['Shard 3: Iceland', 8]], date: [['Shard 1: January', 2], ['Shard 2: February', 3], ['Shard 3: today', 95]] };
+const PICK = { orders: ['Orders and payments', 'Relational (SQL)', 'Several rows must change together, and the rules matter.'], cart: ['Carts for 50M users', 'Key-value', 'One key, one value, enormous traffic, no joins.'], menu: ['Search menus with typos', 'Search engine', 'Ranking and fuzzy text. Fed from the main database, never the only copy.'], rep: ['Revenue by city, 3 years', 'Warehouse (columns)', 'Reads a few columns of billions of rows. Slow for single rows.'], iot: ['A reading per second, 1M sensors', 'Wide-column', 'Huge write volume, always read by sensor and time.'], who: ['Friends of friends', 'Graph, or SQL if shallow', 'Many hops along connections. For one or two hops, SQL is fine.'] };
+// Storage: what a write, a read and a merge cost, and where the load lands.
+const LEVELLED_WRITES = 2 + 3 * 5;
+const COMPACTION = {
+  lev: ['Levelled', (t, l) => 2 + l * t / 2, (t, l) => l + 3, t => 1 / t],
+  tier: ['Tiered', (t, l) => 1 + l, (t, l) => l * t / 2, () => 1]
+};
+const FIELDS = { count: ['Jars of honey: 10', 'Ana: 3 more', 'Ben: 2 fewer', '8', '11'], list: ['To buy: sugar', 'Ana adds frames', 'Ben adds gloves', 'sugar, gloves', 'sugar, frames, gloves'], value: ['Queen: not checked', 'Ana: there', 'Ben: missing', 'missing', 'both, and a person decides'] };
+
+Object.assign(LABS, {
+  btree: { title: 'Find one row', init: { n: 8 }, ui: [range('n', 'Rows in the table', 3, 10, 1, v => short(10 ** v))],
+    out: s => { const n = 10 ** s.n, scan = n / 100, idx = Math.max(1, Math.ceil(Math.log(n) / Math.log(300))) + 1; return bar('Scan: pages read', s.n / 10 * 100, short(Math.max(1, scan)), 'bad') + bar('Index: pages read', idx / 60 * 100, idx, 'g') + figs([['Scan takes', secs(scan * .0001), scan > 1e4 ? 'bad' : ''], ['Index takes', num(idx * .1, 1) + ' ms', 'g']]) + say('The scan bar is on a log scale. Real scans run in parallel and read ahead, but they still grow with the table.'); } },
+  lag: { title: 'Will I see my own comment?', init: { lag: 200, gap: 100, own: false }, ui: [range('lag', 'Replica is behind by', 0, 2000, 50, v => v + ' ms'), range('gap', 'Page reloads after', 0, 2000, 50, v => v + ' ms'), toggle('own', 'Read from the leader after a write')],
+    out: s => { const ok = s.own || s.gap >= s.lag; return figs([['Read goes to', s.own ? 'leader' : 'replica'], ['Comment is', ok ? 'there' : 'missing', ok ? 'g' : 'bad']]) + verdict(ok, s.own ? 'Always there. The leader does some extra reads.' : 'The replica had caught up in time. This time.', `The replica needs ${s.lag - s.gap} ms more. The user posts it again.`); } },
+  shardkey: { title: 'Today\'s writes on three shards', init: { k: 'date' }, ui: [seg('k', 'Shard by', [['user', 'User ID, hashed'], ['country', 'Country'], ['date', 'Date']])],
+    out: s => KEYS[s.k].map(([n, v]) => bar(n, v, v + '%', v > 60 ? 'bad' : 'g')).join('') + verdict(s.k === 'user', 'Even. And "all data of one user" is on one shard.', s.k === 'date' ? 'You pay for three machines and use one.' : 'The busy shard decides your limit.') },
+  ring: { title: 'Add one shard', init: { n: 3 }, ui: [range('n', 'Shards today', 2, 20, 1)],
+    out: s => bar('hash mod N: keys that move', s.n / (s.n + 1) * 100, Math.round(s.n / (s.n + 1) * 100) + '%', 'bad') + bar('Consistent hashing', 100 / (s.n + 1), Math.round(100 / (s.n + 1)) + '%', 'g') + say(`With 1 TB on ${s.n} shards, that is ${num(1000 * s.n / (s.n + 1))} GB against ${num(1000 / (s.n + 1))} GB over the network.`) },
+  pickdb: { title: 'Pick a workload', init: { w: 'orders' }, ui: [seg('w', 'What the app does', Object.entries(PICK).map(([k, v]) => [k, v[0]]))], out: s => figs([['Good fit', PICK[s.w][1], 'g']]) + say(PICK[s.w][2]) },
+  race: { title: 'Two buyers, seat 14C', init: { m: 'none' }, ui: [seg('m', 'Protection', [['none', 'Read, then write'], ['lock', 'Lock the row'], ['cond', 'Conditional update'], ['ser', 'Serializable']])],
+    out: s => { const [t, m, c] = RACE[s.m]; return rows(t.map((x, i) => [`${i + 1}. ${x}`, '', s.m === 'none' && i === 3 ? 'bad' : ''])) + say(m, c); } },
+  quorum: { title: 'Copies that must answer', init: { n: 3, w: 2, r: 2 }, ui: [range('n', 'Copies (N)', 1, 7, 1), range('w', 'Write waits for (W)', 1, 7, 1), range('r', 'Read asks (R)', 1, 7, 1)],
+    out: s => { const w = Math.min(s.w, s.n), r = Math.min(s.r, s.n), ok = r + w > s.n; return figs([['R + W', `${r + w} ${ok ? '>' : '≤'} ${s.n}`, ok ? 'g' : 'bad'], ['Writes survive', `${s.n - w} lost`, s.n - w ? '' : 'o'], ['Reads survive', `${s.n - r} lost`, s.n - r ? '' : 'o']]) + verdict(ok, 'Each read meets at least one copy with the latest write.', 'A read can miss the latest write completely.') + (s.w > s.n || s.r > s.n ? say(`Limited to ${s.n}, because there are only ${s.n} copies.`) : ''); } },
+  whereload: { title: 'Where does the work land?', init: { r: 20, w: 2, i: 3, n: 1, h: 1 }, ui: [range('r', 'Reads', 0, 50, 1, v => v + 'K/s'), range('w', 'Writes', 0, 10, .5, v => num(v, 1) + 'K/s'), range('i', 'Indexes', 0, 10, 1), range('n', 'Read copies added', 0, 9, 1), range('h', 'Shards', 1, 8, 1)],
+    out: s => { const write = s.w * (1 + s.i) / s.h, read = s.r / s.h / (s.n + 1), all = write + read, top = Math.max(10, all); return bar('Writes, repeated by each copy', share(write, top), num(write, 1) + 'K', 'o') + bar('Reads, shared by the copies', share(read, top), num(read, 1) + 'K', 'g') + figs([['Each machine does', num(all, 1) + 'K/s', all > 10 ? 'bad' : 'g'], ['Machines', (s.n + 1) * s.h]]) + say(all <= 10 ? 'It fits. Now ask what happens when one machine is missing.' : write > 10 ? 'The writes alone are too much. Another copy repeats them. Fewer indexes or more shards help.' : 'The writes fit. More copies, or a cache, can take the reads.', all > 10 ? 'bad' : ''); } },
+  batchwrite: { title: 'Save in groups', init: { ms: 0, early: true }, ui: [range('ms', 'Collect for', 0, 1000, 20, v => v ? v + ' ms' : 'not at all'), toggle('early', 'Say "saved" before the commit')],
+    out: s => { const per = Math.max(1, 4 * s.ms), commits = 4000 / per, lost = s.early && s.ms ? per : 0; return bar('Commits', share(commits, 4000), num(commits) + '/s', commits > 1000 ? 'bad' : 'g') + figs([['Rows in one commit', num(per)], ['A scanner waits up to', s.early ? 'no time' : s.ms + ' ms', !s.early && s.ms > 200 ? 'o' : 'g'], ['Lost in a crash', num(lost) + ' rows', lost ? 'bad' : 'g']]) + say(!s.ms ? 'One commit for each scan. Safe, and the disk must confirm 4,000 times a second.' : lost ? 'The scanner has forgotten these rows, because you said that they were saved.' : 'Nothing is lost. The scanner keeps the row until you confirm it, and pays with waiting.', lost ? 'bad' : ''); } },
+  pagecost: { title: 'Bytes on disk for each new byte', init: { k: 1 }, ui: [range('k', 'New rows that share a page write', 1, 80, 1)],
+    out: s => { const b = 1 + 8192 / (100 * s.k), top = 83, win = b < LEVELLED_WRITES; return bar('B-tree', share(b, top), num(b, 1) + ' times', win ? 'g' : 'bad') + bar('LSM tree, levelled', share(LEVELLED_WRITES, top), LEVELLED_WRITES + ' times', win ? '' : 'g') + figs([['10,000 rows/s, B-tree', num(b, 1) + ' MB/s'], ['10,000 rows/s, LSM', LEVELLED_WRITES + ' MB/s']]) + say(s.k === 1 ? 'Random keys: each row pulls its own page to the disk.' : win ? 'Enough neighbours on each page. The B-tree writes less, and it reads better too.' : 'Better, and the LSM tree still writes less.'); } },
+  bloomread: { title: 'Files read for one question', init: { n: 20, b: 0, q: 'key' }, ui: [range('n', 'Files', 1, 40, 1), range('b', 'Filter bits for each key', 0, 16, 1), seg('q', 'Question', [['key', 'One key'], ['range', 'A range']])],
+    out: s => { const wrong = .6185 ** s.b, r = s.q === 'key' ? s.n * wrong : s.n; return bar('Files read', share(r, 40), num(r, 2), r > 2 ? 'bad' : 'g') + figs([['Filter is wrong in', s.b ? num(wrong * 100, 2) + '%' : 'no filter'], ['Memory for the filters', num(s.b / 8, 2) + ' GB']]) + say(s.q === 'range' ? 'A filter knows single keys only. Fewer files, so more merging, is what helps a range.' : !s.b ? 'Every file is opened, to find nothing.' : r < .5 ? 'Most lookups touch no file at all for a key that is not there.' : 'Better. A few more bits cost little memory.', r > 2 ? 'bad' : ''); } },
+  compactpick: { title: 'Merge early or merge late', init: { m: 'lev', t: 10, l: 3 }, ui: [seg('m', 'Style', Object.entries(COMPACTION).map(([k, v]) => [k, v[0]])), range('t', 'Each level is larger by', 4, 12, 2, v => v + ' times'), range('l', 'Levels', 2, 5, 1)],
+    out: s => { const [, w, r, x] = COMPACTION[s.m], a = w(s.t, s.l), b = r(s.t, s.l), c = x(s.t) * 100; return bar('Written per byte', share(a, 32), num(a, 1) + ' times', a > 12 ? 'bad' : 'g') + bar('Sorted runs to ask', share(b, 32), num(b), b > 8 ? 'bad' : 'g') + bar('Extra space, at worst', c, num(c) + '%', c > 50 ? 'bad' : 'g') + say(s.m === 'lev' ? 'Good to read and small on disk. The disk is busy with rewriting.' : 'Cheap to write. A range must ask every run, and a large merge needs free space for a second copy.'); } },
+  versionpair: { title: 'Is one of them newer?', init: { a: 3, b: 1, c: 2, d: 1 }, ui: [range('a', 'Note 1: changes by Ana', 0, 4, 1), range('b', 'Note 1: changes by Ben', 0, 4, 1), range('c', 'Note 2: changes by Ana', 0, 4, 1), range('d', 'Note 2: changes by Ben', 0, 4, 1)],
+    out: s => { const one = s.a >= s.c && s.b >= s.d, two = s.c >= s.a && s.d >= s.b; return figs([['Note 1', `Ana ${s.a}, Ben ${s.b}`, 'o'], ['Note 2', `Ana ${s.c}, Ben ${s.d}`, 'l']]) + (one && two ? say('The same version. Nothing to do.', 'good') : one || two ? say(`Note ${one ? 1 : 2} is newer. It knew everything in the other one.`, 'good') : say('Neither is newer. Each has a change that the other never saw, so join them.', 'warn')); } },
+  mergekind: { title: 'Two changes, one result', init: { k: 'count', m: false }, ui: [pick('k', 'Field', { count: ['A count'], list: ['A list'], value: ['One value'] }), toggle('m', 'Join by meaning')],
+    out: s => { const [was, a, b, last, both] = FIELDS[s.k]; return rows([['Before', was], ['On the hill', a], ['In the garden, sent later', b], ['Result', s.m ? both : last, s.m ? 'good' : 'bad']]) + verdict(s.m, 'The work of both is still there.', 'The later one wins, and the change of Ana is gone.'); } },
+  cellsize: { title: 'One kilometre around you', init: { s: 4, d: 20 }, ui: [range('s', 'Side of a cell', .25, 8, .25, v => num(v, 2) + ' km'), range('d', 'Places in each square kilometre', 1, 200, 1)],
+    out: s => { const n = (2 * Math.ceil(1 / s.s) + 1) ** 2, read = n * s.s ** 2 * s.d, near = Math.PI * s.d; return figs([['Cells to read', num(n), n > 25 ? 'bad' : 'g'], ['Places to measure', num(read), read > 10 * near ? 'bad' : 'g'], ['Really within 1 km', num(near)]]) + (n > 25 ? say('Many small reads for one search.', 'bad') : verdict(read <= 10 * near, 'Few cells, and not much is thrown away.', 'Most of what you read is too far away.')); } }
+});
+}
