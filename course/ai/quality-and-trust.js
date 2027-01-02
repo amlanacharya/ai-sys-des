@@ -1,6 +1,7 @@
 courseText('ai/quality-and-trust', () => {/*
 @evals | LLM evaluation platform | chart | blue | Quality and trust
 Is version B better than A, and where is it worse? Find out before your users do.
+level: intermediate
 metrics: Compared with / Cost per run / Judge trusted / Regressions
 learn: Pin everything>2; Layer three kinds of scorer>3; Correct a biased judge>4; Tell signal from noise>5; Gate the release>6
 legend: req=change, data=outputs, res=scores, bad=blocked, ctl=new test case
@@ -76,6 +77,7 @@ see: tracing-6=Tests from real failures
 ?? The judge prefers answer A when it is shown first, and B when B is first. What do you do? | Keep the order fixed, so that it is fair | *Judge both orders, and count only agreement | Ask the judge to ignore the order | The judge has a position bias. Swapping the order shows it, and a verdict that flips is no verdict.
 @moderate | Content moderation | shield | pink | Quality and trust
 Cheap checks for everything, expensive ones for the doubtful few, people for the hardest.
+level: basic
 metrics: Items an LLM reads / Policy change takes / Doubtful items / Appeals
 learn: Write the policy first>2; Build a cascade>3; Set two thresholds>4; Keep up with evasion>5
 legend: req=post, data=unsure, bad=removed, res=allowed, ctl=labels
@@ -141,6 +143,7 @@ flows: req:user>hash>cls data:cls>llm@1.8 data:pol>llm@1.8 data:llm>human@2.8 ba
 ?? Why use two thresholds and not one? | *So that unclear posts go to a person | So that the classifier runs twice as fast | So that each country gets its own limit | One line forces a guess on every post. Two lines leave room in the middle for review.
 @live | Live-stream moderation | play | orange | Quality and trust
 Decide within seconds, on half the story, while people are watching.
+level: advanced
 metrics: Reacts within / Sees / Frames to score / Action
 learn: Why live is different>1; Fuse three signals>2; Spend samples where risk is>3; Act in steps>4
 legend: req=stream, data=signal, res=action, alt=to a human
@@ -200,6 +203,7 @@ flows: req:cam>fr req:cam>ch@0.2 data:ch>au>win@1.2 data:risk>win@2 res:win>actn
 ?? You cannot check every frame of 10,000 streams. How do you spend the budget? | Check all the streams once a minute | Check the streams with the most viewers only | *Check risky streams often, and the rest rarely | Risk is not spread evenly. A low base rate finds candidates, and the budget goes to them.
 @injection | Agent security | shield | pink | Quality and trust
 A web page can give your agent orders. You cannot prevent every trick, so limit what a trick can do.
+level: intermediate
 metrics: Reads strangers' text / Holds secrets / Can send out / A trick can
 learn: See why text becomes an order>2; Count the three powers>3; Know the limits of filters>4; Put a gate on the way out>5; Keep the reader without tools>6
 legend: req=request, data=content, res=answer, bad=hidden order, ctl=approval
@@ -275,6 +279,7 @@ flows: req:user>agent bad:web>read@0.4 data:read>agent@1.8 req:agent>gate>out@2.
 ?? The filter missed an attack. Which layer still protects the passports? | A longer system prompt that forbids sharing | *A gate that sends to known addresses only | A second filter with the same training data | The gate does not judge the page. It checks where the message goes, and that rule holds whatever the text said.
 @tracing | Tracing LLM apps | chart | lilac | Quality and trust
 All servers are green, and the answer was wrong. Record enough to explain it, and notice the next one.
+level: basic
 metrics: Can explain it / Bad answers seen by / Traces kept / Becomes a test
 learn: Read one answer as a tree>2; Record what you need to replay>3; Measure quality in production>4; Keep the right traces>5; Turn failures into tests>6
 legend: req=question, data=spans, res=score, job=new test, bad=wrong answer
@@ -357,6 +362,7 @@ flows: req:user>app>find req:app>llm@1.6 data:find>store@1.8 data:llm>store@2.4 
 ?? You keep 1% of traces, chosen at the start of each request. What do you lose? | The average reply time over the day | The order of the steps within each trace | *Almost all of the rare failures | At the start nobody knows how it will end. Decide after the answer, and keep each failure.
 @trials | Testing a whole agent | flag | blue | Quality and trust
 An answer can sound right while nothing was done. Test what the agent changed in the world.
+level: intermediate
 metrics: Says it is done / Really done / Done 5 times of 5 / Forbidden acts
 learn: Why you check the world, not the words>2; What a test case needs>3; Why once is not enough>4; Which steps to grade>5; How the test set grows>6
 legend: req=wish, tool=action, data=state, res=reply, ctl=grade, bad=forbidden
@@ -429,6 +435,7 @@ flows: data:start>world req:sim>agent@.8 tool:agent>world@1.7 data:agent>log@2 d
 ?? A case fails in 20 of 20 runs, with two different models. What do you do first? | Take a stronger model, since both are too weak | Remove the case, since nobody can solve it | *Read the case, since the goal or the rules may be wrong | Zero from 20 is more often a broken test than a hard task. Check that a person could pass it.
 @mutants | Tests an agent cannot fool | flag | green | Quality and trust
 The agent wrote the code and the tests, and everything is green. How to find out what that is worth.
+level: advanced
 metrics: Tests green / Planted bugs caught / Tests by / Can damage
 learn: Why its own tests prove little>2; How to test the tests>3; What rules catch that examples miss>4; Where to run code you do not trust>5; When self-checking helps>6
 legend: req=task, tool=code, data=test, ctl=result, bad=planted bug
@@ -507,6 +514,7 @@ flows: data:spec>yours req:spec>agent tool:agent>code@1 data:yours>code@1.8 bad:
 ?? You give the agent your hidden checks, so it can work faster. What happens? | It works faster, and the checks are as good as before | It ignores them, since it did not write them itself | *It passes them, and they stop telling you anything | A hidden check is worth something because nobody aims at it. Show the rule, and keep the exact inputs.
 @failures | Reading failures | search | orange | Quality and trust
 "82% correct" does not tell you what to do on Monday. Reading 100 runs does.
+level: basic
 metrics: Runs read / Failure groups named / Answers right / Next step
 learn: How to read runs without a plan>2; How to turn notes into groups>3; Why only the first mistake counts>4; How to choose what to repair>5; How far to trust a judge>6
 legend: req=runs, data=notes, res=groups, ctl=check, job=repair
@@ -585,6 +593,7 @@ flows: req:runs>you data:you>notes@1 data:notes>groups@1.8 res:groups>fix@2.6 jo
 ?? Your judge calls 90% of the runs good, and you agree with it in 95% of the good runs. What must you also know? | How long the judge needs for each of the runs | How much one call to the judge costs per day | *How many of the bad runs it also calls good | A judge that says "good" to everything agrees with every good run. Only the bad runs show if it can see a problem.
 @redteam | Attack it first | shield | pink | Quality and trust
 How to try to break your own AI product, before someone does it for fun or money.
+level: intermediate
 metrics: Ways in, tested / Attacks that worked / Good requests refused / Repaired for good
 learn: What an attacker would want>2; Four ways in>3; What "no attack worked" is worth>4; What a too careful system costs>5; How to repair the whole class>6
 legend: req=normal request, bad=attack, res=answer, ctl=finding, tool=action
@@ -658,6 +667,7 @@ flows: req:user>filter>bot bad:red>filter@1 tool:bot>wall@2 ctl:tests>filter@2.6
 ?? You tried 100 attacks and none worked. What can you tell your boss? | The system is safe against attacks of all kinds | *Up to 3 in 100 such attempts could still work | About half of the real attacks would be stopped | Nothing found in 100 tries fits a real rate of up to about 3%. And only for the kinds you tried.
 @guards | Guardrails, place by place | shield | green | Quality and trust
 One filter at the front door is not a guardrail. There are five places where things go wrong.
+level: basic
 metrics: Places checked / Added wait / Stops for sure / A blocked customer gets
 learn: Know the five places>2; Use the cheapest check that can see it>3; Check without making people wait>4; Say no in a useful way>5; Keep permissions out of it>6
 legend: req=question, data=text found, res=answer, bad=stopped, ctl=check
@@ -732,6 +742,7 @@ flows: req:cust>gin>bot data:docs>gdoc>bot@.8 data:bot>gact>shop@1.6 res:bot>gou
 ?? A check needs 500 ms and blocks 1 question in 200. The model needs 700 ms for its first word. What do you do? | Run the check first, since blocked calls cost money | *Run both at once, and drop the answer if needed | Remove the check, since it blocks so little | You pay for one useless answer in 200, and the other 199 people wait no longer than without a check.
 @guardtune | A guardrail you can trust | gauge | lilac | Quality and trust
 "99% accurate" can mean that most of the people it blocks did nothing wrong. Learn to check the checker.
+level: intermediate
 metrics: Blocked by mistake / Attacks missed / Words seen too early / If it breaks
 learn: Do the sum about rare events>2; Draw the line where it costs least>3; Check words that are already flowing>4; Decide what happens when it breaks>5; Test it before it may block>6
 legend: req=message, bad=attack, res=answer, ctl=score, job=test message
@@ -801,6 +812,7 @@ flows: req:all>guard>line>bot bad:all>guard>line>stop@.8 job:probe>guard@1.6
 ?? For three weeks the checker blocked nothing, and nobody noticed. What would have told you on the first day? | *A forbidden test message that is sent each hour | A second checker behind the first one | A weekly report about the number of messages | Silence can mean "no attacks" or "switched off". Only a message that must be blocked can tell them apart.
 @evalsuite | An eval suite from nothing | flag | yellow | Quality and trust
 You have no tests, three people and a release on Friday. This is how to begin, and how to decide.
+level: basic
 metrics: Cases / Checked by / A release is decided by / Tests match real life
 learn: Begin with thirty real failures>2; Check the end and not the way>3; Keep two suites>4; Decide about a release>5; See if the tests predict real life>6
 legend: req=case, data=result, res=score, job=real failure, bad=worse, ctl=decision

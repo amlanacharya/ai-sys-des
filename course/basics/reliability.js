@@ -1,6 +1,7 @@
 courseText('basics/reliability', () => {/*
 @retry | Timeouts and retries | loop | pink | Reliability
 A retry fixes a small failure, and turns a big one into a disaster.
+level: intermediate
 metrics: Stuck threads / Small glitch / Real outage / Money taken
 learn: Give up in time>2; Retry with patience>3; Do not multiply retries>4; Stop calling what is broken>5
 legend: req=call, res=reply, bad=failed, job=retry, alt=fallback
@@ -68,6 +69,7 @@ flows: req:u>web>bk>pr bad:pr>bk@2.7 job:bk>pr@4 res:pr>bk>web>u@5
 ?? Five layers each try three times. The lowest service is down. What do you change? | Allow each layer five tries, not three | *Let one layer retry, and the others pass errors on | Make each of the layers wait a bit longer | Three tries at five layers multiply to 243 calls. One layer keeps it at three.
 @ratelimit | Rate limiting | gauge | yellow | Reliability
 Say no to a few, so that you can keep saying yes to everyone else.
+level: intermediate
 metrics: One noisy client / Bursts / Counts across servers / Client learns
 learn: Decide who and what to limit>2; Fix the window edge>3; Count together>4; Say no politely>5
 legend: req=request, bad=429, data=counter, res=reply
@@ -132,6 +134,7 @@ flows: req:g>gw req:s>gw@0.3 data:gw>r@1.2 bad:gw>s@2.1 req:gw2>api@1
 ?? You add 10 gateways with a local limit of 100 each. What can a client reach? | 100 requests, because the limit is the same | *Up to 1,000 requests, 100 at each one | 10 requests, because the limit is divided | Each gateway counts alone. A shared count, or a divided limit, gives you the number you meant.
 @failover | Surviving failure | heart | green | Reliability
 Everything breaks sometimes. Decide in advance what users notice.
+level: advanced
 metrics: One server dies / One zone dies / One region dies / Tested
 learn: Multiply the nines>2; Remove single points>3; Choose a region strategy>4; Practise failing>5
 legend: req=traffic, data=copy, bad=failed, ctl=switch, res=reply
@@ -194,6 +197,7 @@ flows: req:u>dns>z1 data:z1>d1@1.9 data:d1>d2@2.9 req:u>dns>z2@0.6
 ?? The backup job has been green for a year. How do you know that you can recover? | *Restore it to a test system on a schedule | Check that the file is larger each week | Keep a second copy in another region | A backup that was never restored is a hope. The drill also tells you how long it takes.
 @lease | Leases and fencing | lock | lilac | Reliability
 Only one may do it, even if the one before wakes up and is sure it is still in charge.
+level: advanced
 metrics: Holder crashes / Holder freezes / Lock service is cut / Two writers
 learn: A lock that ends by itself>2; How long it should last>3; Why the holder cannot be sure>4; Let the storage refuse>5; Who may give out the lease>6; What to do without a check>7
 legend: req=ask or renew, res=granted, data=write, bad=refused or too late
@@ -267,6 +271,7 @@ flows: req:a>ls res:ls>a@0.9 data:a>st@1.8
 ?? Your lock service has four copies. How many may fail while it still gives out leases? | *One, because three of four are a majority | Two, because half of them are still there | Three, as long as one copy still answers | More than half of four is three. So four copies survive no more failures than three do.
 @observe | Monitoring | chart | blue | Reliability
 Know that it hurts before the customers call, and find out where.
+level: intermediate
 metrics: You learn from / Alerts at night / Find the cause / Ship or fix?
 learn: Watch four signals>2; Alert on user pain>3; Follow one request>4; Spend an error budget>5
 legend: req=request, data=telemetry, bad=error, ctl=alert, res=answer

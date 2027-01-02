@@ -1,6 +1,7 @@
 courseText('ai/ai-engineering-fundamentals', () => {/*
 @problem | Start with the problem | flag | orange | AI engineering fundamentals
 A solar installer takes three days to send a quote. Before choosing any technology, find out why.
+level: basic
 metrics: Outcome / Judgment steps / Exact steps / Added when
 learn: Name the outcome>2; Map the work as done today>3; Split judgment from rules>4; Add complexity on evidence>5
 legend: req=request, data=information, ctl=decision, res=quote
@@ -61,6 +62,7 @@ flows: req:cust>sales>assist data:survey>assist@0.6 data:price>assist@0.9 req:as
 ?? The team says the new assistant is "better". What do you ask for before building more? | A demo with the most impressive example | A list of the models that were compared | *The number that should move, and its value today | Without a starting value nobody can tell improvement from enthusiasm.
 @workspace | The workspace is the product | doc | blue | AI engineering fundamentals
 Before building an agent, organise what a new employee would need to write that quote.
+level: basic
 metrics: Finds the rules / Loads / Policy held by / New task needs
 learn: Organise like a new hire will read it>2; Write a map, not a manual>3; Choose push or pull>5; Enforce what must hold>5
 legend: req=request, data=file, ctl=enforced rule, res=draft
@@ -128,6 +130,7 @@ flows: req:user>app>model data:model>map@1.4 data:model>flow@2 data:model>files@
 ?? Prices are in a CSV, an old PDF and a chat thread. What do you do first? | Load all three and let the model pick | Ask the model to merge them on each quote | *Make one file the source, and link to it | Three copies disagree sooner or later. The model cannot know which one the business trusts.
 @parts | Model, harness, tool, skill | gear | green | AI engineering fundamentals
 Words that get mixed up in meetings. One quote request shows what each part does.
+level: basic
 metrics: Words reused / Arithmetic by / Integrations / Tested like
 learn: Name each part>2; Tell a tool from a skill>3; Give exact work to code>4; Reuse software habits>5
 legend: req=request, tool=call, data=information, res=answer
@@ -186,6 +189,7 @@ flows: req:user>harness data:harness>model@0.8 tool:harness>calc@1.6 tool:harnes
 ?? The assistant can explain how to book a crew, but cannot book one. What is missing? | A skill with clearer booking instructions | *A tool that writes to the booking system | A larger model that follows steps better | A skill tells how. Only a tool acts on another system.
 @portable | Portable knowledge | globe | lilac | AI engineering fundamentals
 The company switches model providers. What does it have to rebuild?
+level: basic
 metrics: After a switch / Expert know-how / Past decisions / Final say
 learn: Keep knowledge in open formats>2; Write down how experts judge>3; Record decisions and failures>4; Keep people where it matters>5
 legend: req=task, data=knowledge, ctl=review, res=record
@@ -251,6 +255,7 @@ flows: data:expert>ws data:ws>b@1 res:ws>log@1.8 req:log>review@2.8
 ?? You want to know whether a new model can replace the old one. What tells you most? | *The same real tasks, run on both models | A public benchmark that both models have taken | A week of using the new one and asking around | Your own tasks show your own risks. A benchmark measures somebody else's work.
 @complexity | Choose complexity deliberately | split | yellow | AI engineering fundamentals
 Someone asks for a memory agent, a router agent and a reviewer agent. Which problem does each solve?
+level: basic
 metrics: Agents / Records / Access control / Recovery
 learn: Start with one agent>2; Dissolve the problem>3; Know where files stop working>4; Enforce guarantees outside the model>5
 legend: req=task, data=data, ctl=control, res=result
@@ -308,6 +313,7 @@ flows: data:one>git ctl:one>auth@0.8 data:one>db@1.6 ctl:one>flow@2.4
 ?? When do several agents earn their extra cost? | When the task has many steps in a fixed order | When all of them must edit the same document | *When the parts are independent and need separate context | Independent reading can run in parallel. Fixed steps need a workflow, and shared edits collide.
 @tradeoffs | Two good things, one choice | scale | orange | AI engineering fundamentals
 Both colleagues are right, and you can build only one of the two. How to choose, and how to defend it a year later.
+level: basic
 metrics: Days of discussion / Both sides in / Back again in / Written down
 learn: Name the two things that pull>2; Put both sides into one unit>3; Find the guess that decides>4; Look for a third way>5; Know when to think for long>6; Read a finished decision page>7
 legend: req=question, data=status, res=answer, ctl=decision, bad=old answer
@@ -410,6 +416,7 @@ flows: ctl:again>page ctl:page>app@1 data:shop>copy@1.8 data:copy>app@2.6 res:ap
 ?? A year later somebody doubts your decision. Which line of the page helps the most? | The names of all people who agreed | The list of all that was discussed | *The number at which you would switch | With this number, anybody can check within five minutes if the decision still holds.
 @practice | Practice: delivery assistant | book | pink | AI engineering fundamentals
 A team exercise: help the installer deliver projects, starting with no framework and no vector database.
+level: basic
 metrics: Workflow / Skills / Compared on / Next step
 learn: Map the manual work>2; Write skills with acceptance criteria>3; Compare two models>4; Justify what comes next>6
 legend: req=task, data=file, ctl=check, res=deliverable
@@ -476,6 +483,7 @@ flows: data:work>space>skills req:skills>models@1.6 ctl:models>evals@2.4 res:eva
 ?? Your first version passes 6 of 10 tasks. What do you do next? | *Read the 4 failures and fix the most common cause | Add memory and a second agent, then run it again | Write 40 more tasks before you change anything | The failures say which layer is missing. Adding layers first hides the cause.
 @method | Prompt, RAG or fine-tune | split | blue | AI engineering fundamentals
 Three ways to improve a model's answers. Each one repairs a different kind of failure.
+level: basic
 metrics: Knows today's terms / House style / Cost to change / Proof
 learn: Tell missing facts from bad habits>2; Start with the prompt>3; Keep changing facts outside>4; Know what tuning is good at>5; Change one thing at a time>6
 legend: req=claim, data=text, res=letter, job=training, ctl=score, bad=wrong letter

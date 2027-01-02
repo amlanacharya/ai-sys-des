@@ -1,6 +1,7 @@
 courseText('ai/from-idea-to-live', () => {/*
 @prompting | Prompts that hold up | doc | orange | From idea to live
 How to write instructions that still work on the strange request of next month.
+level: basic
 metrics: Test questions right / Promises it may not make / Version / Changes proved
 learn: What a prompt must contain>2; What examples do better than rules>3; Where to put what>4; How to change a prompt safely>5; What does not belong in a prompt>6
 legend: req=question, data=facts, res=reply, ctl=test result, bad=wrong promise
@@ -80,6 +81,7 @@ flows: req:buyer>prompt data:facts>prompt@.4 req:prompt>model>code@1.4 res:code>
 ?? A new prompt repairs 6 of 40 cases and breaks 5. What do you know? | *Almost nothing, this could be chance | It is better, since the total has gone up | It is worse, since it broke things that worked | Six against five is what a coin would give. Look at the five, or collect more cases.
 @modelapi | Calling a model for real | key | blue | From idea to live
 The demo needs one line. This is everything around that line.
+level: basic
 metrics: Half answers shown / Double actions / First word after / Survives an outage
 learn: What you send each time>2; Why you must read the stop reason>3; How streaming can fail>4; Which limit you hit first>5; How to repeat a call safely>6
 legend: req=request, res=words, tool=action, ctl=limit, alt=second model, bad=broken
@@ -159,6 +161,7 @@ flows: data:state>client ctl:meter>client@.4 req:client>api@1.3 res:api>client>a
 ?? The booking tool times out. What makes it safe to call it again? | A longer time limit for the second call | A note in the prompt to act only once | *The same action number as in the first call | The booking system sees the number and knows that this change was already made.
 @spend | Cheaper and faster | scale | yellow | From idea to live
 Where the money goes in an AI product, and which cut hurts nobody.
+level: basic
 metrics: Cost per question / Waiting time / Prompt reused / Questions solved
 learn: How a loop multiplies the bill>2; How prompt caching works>3; What can wait until night>4; Why the cheap model can cost more>5; What makes it feel fast>6
 legend: req=question, data=prompt, res=answer, job=night job, alt=harder ones
@@ -236,6 +239,7 @@ flows: req:user>small res:small>answer@1 alt:small>large@1.6 data:cache>large@2.
 ?? The small model solves 70% and the large one 95%. A failure costs ten minutes of a lawyer. Which one is cheaper? | *Probably the large one, since failures cost the most | The small one, since each call costs a tenth | Both are equal, since the lawyer is paid anyway | Ten minutes of a lawyer cost far more than any call. The number of failures decides.
 @swapmodel | Changing the model safely | loop | lilac | From idea to live
 Your model will be switched off one day. Be ready before the email arrives.
+level: intermediate
 metrics: Refund cases right / All cases right / Users on the new model / Way back
 learn: Why a model name can change under you>2; How an average hides a loss>3; What to change in the prompt>4; How to let real traffic decide>5; What must be able to go back>6
 legend: req=request, res=answer, alt=copy, ctl=share, data=test cases, bad=worse
@@ -309,6 +313,7 @@ flows: data:tests>old data:tests>new res:old>report@1.2 res:new>report@1.2 req:u
 ?? You give the new model 1% of the users for one day and see no problem. What have you shown? | The new model is at least as good as the old one | The new model can take all of the traffic safely | *It does not fail badly. Small losses are still hidden | One day at 1% is too little data for a small change. It only rules out a disaster.
 @pilot | From idea to daily use | users | green | From idea to live
 The demo got applause. This is how it becomes something people open every morning.
+level: basic
 metrics: Use it each week / Time saved per case / Agreed goal / Decision on
 learn: How to choose the task>2; Which number to agree on first>3; How to run a small pilot>4; How to count time honestly>5; Why good tools are left alone>6
 legend: req=case, res=draft, data=what you saw, ctl=decision, bad=ignored
@@ -380,6 +385,7 @@ flows: data:staff>watch>idea ctl:idea>goal>decide@2 req:idea>tool@2 res:tool>pil
 ?? The pilot ends. Use is good, and the time fell from 20 to 18 minutes. The rule said stop above 17. What now? | Continue, since the users say that they like it | Continue, since 18 is almost as good as 17 | *Stop or change it, as agreed, and say why | The rule was made to protect you from hope. You may start again with a new idea and a new date.
 @rollout | Selling to a large company | lock | pink | From idea to live
 What a bank asks before it lets your AI product in, and how to have the answers ready.
+level: intermediate
 metrics: Questions open / Leaver loses access in / Places data goes / Rules checked
 learn: How staff sign in and leave>2; Where data really goes>3; What the log must prove>4; How the law looks at the use>5; Where the system can run>6
 legend: req=question, data=customer data, res=answer, ctl=sign-in, job=log entry, bad=not allowed
@@ -460,6 +466,7 @@ flows: ctl:bank>door>app ctl:law>app@.6 data:app>store>copy@1.6 job:app>log@2 re
 ?? An employee of the bank was fired this morning. How do they lose access to your app? | They are asked to delete their account in the app | Their password is changed by your support team | *The bank removes them, and your app hears of it at once | The bank's system is the only one that knows. Connect to it, so that nobody has to remember.
 @aibuild | Design it, let AI build it | tool | green | From idea to live
 You decide what is right and how to prove it. The agent writes the code.
+level: intermediate
 metrics: You can explain it / Bugs found by / Size of each piece / Time to undo
 learn: Which decisions stay with you>2; How to attack a design before any code>3; How large a piece should be>4; What to look for in a review>5; How to stay good at it>6
 legend: req=design, ctl=attack or review, tool=code, res=proof, bad=not proved

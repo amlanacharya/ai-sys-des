@@ -1,6 +1,7 @@
 courseText('basics/whole-systems', () => {/*
 @shortener | Design a URL shortener | tag | green | Whole systems
 A tiny product that asks every big question once.
+level: basic
 metrics: Links per second / Code length / Redirect takes / Clicks counted
 learn: Size it>2; Make short codes>3; Serve redirects fast>4; Count clicks without slowing down>5
 legend: req=visit, job=new link, res=redirect, data=event
@@ -68,6 +69,7 @@ flows: job:m>app req:app>id@0.9 req:u>app>c@0.4 res:c>app>u@2.1 data:c>q@2.3 dat
 ?? Counting each click in one database row slows the redirect. What do you do? | Count only every tenth click in the row | *Send the click to a stream, and count later | Give the row its own database server | The visitor needs the address, not the count. Do the slow part after the redirect.
 @feed | Design a news feed | rank | orange | Whole systems
 Your friends post, you open the app, and it is already there.
+level: intermediate
 metrics: Open the feed / A post costs / Famous people / Order
 learn: Pull or push>2; Build feeds ahead>3; Treat famous people differently>4; Rank and page>5
 legend: req=open feed, job=post, data=copy, res=feed
@@ -135,6 +137,7 @@ flows: job:au>ps data:ps>fo>fd@0.9 data:ps>rk>fd@1.1 res:fd>rd@3
 ?? A star with 90 million followers posts. How do you avoid 90 million writes? | Write to the feeds over a full day | *Readers fetch the star's posts when they open the feed | Show the post only to the followers who are active now | Push for normal accounts and pull for the few huge ones. Then no single post causes a flood.
 @chat | Design a chat app | chat | blue | Whole systems
 Every message arrives, in order, once. Even in a tunnel.
+level: intermediate
 metrics: Sent means / Offline phone / Order / Duplicates
 learn: Save before you confirm>2; Reach the right phone>3; Catch up after offline>4; Order and duplicates>5
 legend: req=message, res=delivery, data=save, ctl=confirm, alt=push alert, bad=lost
@@ -199,6 +202,7 @@ flows: req:a>g1>ms data:ms>db@1.8 ctl:ms>g1>a@4 res:ms>g2>b@4.2
 ?? Two phones disagree about the order of messages. What sets the order? | The clock of the phone that sent it | *A number the server gives in each chat | The time at which each phone received it | Phone clocks are wrong, and arrival differs. One counter per chat gives everyone the same order.
 @pay | Design a payment system | card | pink | Whole systems
 Charge once, never twice, and be able to prove it.
+level: advanced
 metrics: Tap twice / Provider silent / Books balance / Mismatch found
 learn: Name every state>2; Make a retry harmless>3; Handle "I do not know">4; Keep a ledger that balances>5
 legend: req=payment, res=result, data=entry, bad=no answer, ctl=check

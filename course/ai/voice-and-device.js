@@ -1,6 +1,7 @@
 courseText('ai/voice-and-device', () => {/*
 @voice | Real-time voice agent | mic | pink | Voice and device
 People expect a reply in about a second. Every stage must stream.
+level: advanced
 metrics: Voice to voice / Talks over you / Turn ends by / Control
 learn: Spend a one-second budget>2; Stream every stage>3; Know when the user is done>4; Handle interruptions>5; Cascade or speech to speech>6
 legend: req=speech, data=text, res=voice, ctl=stop
@@ -76,6 +77,7 @@ flows: req:mic>vad>asr data:asr>llm@1.5 tool:llm>tools@2.2 data:llm>tts@3 res:tt
 ?? The caller starts talking while the agent speaks. What should happen? | The agent finishes its sentence, then listens | *Speech stops, and unheard text leaves the history | The agent speaks louder until the caller stops | People interrupt. If the history keeps words that were never heard, the next answer refers to them.
 @transcribe | Live transcription | wave | blue | Voice and device
 Thousands of audio streams at once, each pinned to a worker that remembers it.
+level: advanced
 metrics: Text appears / Streams per GPU / Deploy drops streams / Speakers
 learn: Why streams must be sticky>2; Batch many streams on one GPU>3; Partial and final results>4; Scale without dropping calls>5
 legend: req=audio, res=text, ctl=drain, data=segments
@@ -145,6 +147,7 @@ flows: req:c1>gate>w1 req:c2>gate>w2@0.4 res:w1>seg>view@1.6 data:w2>seg>store@2
 ?? You deploy a new worker version at 10:05. How do you avoid cutting meetings? | *Stop giving old workers new streams, and let them end | Restart the workers one by one, a minute apart | Copy the open streams into a database each second | A meeting is a long connection. Draining lets the old worker finish what it holds.
 @device | On-device assistant | phone | green | Voice and device
 A small model on the phone for private, quick tasks. The cloud only for hard ones, with consent.
+level: advanced
 metrics: Works offline / Private data / Model size / Hard tasks
 learn: What fits in a phone>2; How the runtime makes it fit>3; Route between phone and cloud>4; Ship and update the model>5
 legend: req=request, res=answer, data=local data, alt=to the cloud, ctl=update

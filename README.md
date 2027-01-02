@@ -39,6 +39,7 @@ Add the text to the file of its group, for example `course/ai/agents.js`, add a 
 ```
 @id | Name | icon | color | Group
 Subtitle.
+level: basic
 metrics: A / B / C / D
 learn: Point>2; Point>3
 legend: req=request, data=data
@@ -69,6 +70,7 @@ Paragraph.
 **Lesson lines**
 
 - `@id` uses lowercase letters only and becomes the address `#id-1`. Do not rename it, and do not remove steps.
+- `level` is `basic`, `intermediate`, or `advanced`. Checked by `check.js`.
 - `metrics` names the four figures above the diagram. `set` changes them.
 - `learn` gives each point and the step that teaches it.
 - `legend` names the moving dots. Kinds: `req res data ctl tool job alt bad`. Each has a default name; for `bad` it is "blocked".

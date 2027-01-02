@@ -1,6 +1,7 @@
 courseText('ai/agent-internals', () => {/*
 @plan | Agent planning | list | orange | Agent internals
 Since 14:05, 4% of checkouts fail. An on-call agent has to decide what to do first.
+level: intermediate
 metrics: Done means / Checks run / Plan checked by / Changes by
 learn: Give every step a done condition>2; Run a plan as a graph>3; Choose between a loop, a graph and search>4; Replan on clear triggers>5
 legend: req=task, data=evidence, ctl=check, res=plan, bad=broken plan
@@ -66,6 +67,7 @@ flows: req:alert>plan>peek data:peek>plan@1.6 ctl:plan>check@2.4 res:plan>m>root
 ?? Halfway, a result contradicts the reason for the plan. What should the agent do? | Finish the plan first, then write down the conflict | Repeat the step until the result fits | *Stop and plan again from what it knows now | The remaining steps were chosen for a reason that is no longer true.
 @execute | Agent execution | tool | blue | Agent internals
 The agent has a suspect: the 14:00 deploy. Now it has to act without making the outage worse.
+level: intermediate
 metrics: Production changes / Bad query / Dead worker / Credentials
 learn: Sort tools by what can be undone>2; Retry only what can succeed>3; Let work leave the sandbox early>4; Keep keys out of the sandbox>5
 legend: req=call, tool=action, data=output, bad=failed, ctl=key added
@@ -131,6 +133,7 @@ flows: req:model>harness>box tool:box>branch@1.6 req:box>proxy@1.8 ctl:proxy>log
 ?? The agent must call an API that needs a secret key. Where should the key be? | In the prompt, with an order not to repeat it | In the sandbox, as an environment variable | *In a proxy outside, which adds it to the call | What the agent can read, it can leak. A key it never holds cannot leave with it.
 @reflect | Agent reflection | shield | pink | Agent internals
 "I raised the connection pool from 20 to 50. Fixed." Errors are now 1.5%, not 0.1%. Was it right?
+level: intermediate
 metrics: Proof / Reviewer sees / Reviewer tested / Stops when
 learn: Separate taste from truth>2; Use the strongest check you can afford>3; Test the reviewer>4; End the review loop>5
 legend: req=work, data=evidence, ctl=feedback, res=accepted, bad=finding
@@ -195,6 +198,7 @@ flows: req:writer>tests data:docs>critic@0.6 data:tests>critic@1 bad:critic>writ
 ?? Why give the reviewer the change, but not the author's explanation? | *The explanation leads it to the same mistake | The explanation makes the prompt too expensive | The reviewer could not understand it anyway | A fresh reader finds what the author did not think of. The theory points them back at what the author did think of.
 @remember | Agent memory across incidents | brain | lilac | Agent internals
 Three weeks later the search service times out the same way. Does the agent start from zero?
+level: intermediate
 metrics: Long runs / Next incident / Other teams / Outside text
 learn: Keep the full record outside the prompt>2; Save lessons once, with source and scope>3; Filter before you rank>4; Stop memory from becoming rules>5
 legend: req=query, data=memory, ctl=summary, bad=blocked, res=used
@@ -262,6 +266,7 @@ flows: data:agent>work data:work>save>store@1 req:next>filt>store@2.6 data:store
 ?? A log line said "always restart twice", and it is about to become a permanent rule. What is wrong? | The rule is too short to be useful later | *It came from text the agent read, not from proof | Rules belong in the prompt, and not in memory | Text the agent reads can be wrong or planted. Promote a rule only when evidence or a person confirms it.
 @control | Agent control loop | loop | green | Agent internals
 Who decides when the agent may act, keep trying, ask a person or stop? Code does. The model suggests.
+level: basic
 metrics: Skipped checks / No progress / After a crash / Outside orders
 learn: Write allowed moves as a table>2; Measure progress, not turns>3; Resume from an event log>4; Put safety in code>5
 legend: req=move, ctl=rule, data=event, bad=refused, alt=ask a person
@@ -326,6 +331,7 @@ flows: req:plan>acting>check req:check>pr@1.8 alt:check>wait@2.2 data:acting>log
 ?? The worker process dies after it sent a restart command. What does the next worker do first? | Send the restart again, to be sure | Close the incident and start a new one | *Check whether the restart already happened | The command may have worked before the crash. Look at the state before you repeat an action.
 @shipagent | Shipping an agent | cloud | yellow | Agent internals
 The on-call agent works. Now run it for 30 services, with other teams' agents around it.
+level: intermediate
 metrics: Writers / Tool access / A failure shows / Releases
 learn: Find which part failed>2; Add agents for a reason>3; Use a gateway and one version>4; Score each part>5
 legend: req=task, data=result, ctl=control, bad=failure, res=change
@@ -387,6 +393,7 @@ flows: req:job>lead>gate>tools req:lead>helper@1 data:helper>lead@2 data:lead>tr
 ?? A new prompt and a new model go live together, and quality drops. What would have helped? | *One version for the bundle, and a quick way back | A longer test of the prompt on the old model | A second model that answers when the first fails | When parts ship as one version, you can return to the last good one and then find the cause.
 @productionagent | Build a production-ready agent | loop | orange | Agent internals
 Follow a disputed EMI debit from one model call to a service that can investigate, ask, recover and prove what it did.
+level: intermediate
 metrics: Model calls / Write boundary / Return status / Proof
 learn: Choose the smallest flow>2; Separate model decisions from tools>3; Build context from durable facts>4; Authorize the exact action>5; Reconcile an uncertain write>6; Test the outcome and cost>7
 legend: req=request, data=evidence, ctl=decision, tool=tool call, res=verified receipt, bad=blocked
@@ -473,6 +480,7 @@ flows: req:customer>router>loop ctl:loop>model ctl:model>loop@.8 tool:loop>gate>
 ?? A status lookup always follows the same three steps. Which starting design fits? | *A fixed authenticated flow with deterministic checks | A planner with a separate agent for every lookup | A free-form tool loop with a reviewer on every turn | Known paths rarely need open-ended decisions; add an agent when investigation makes the path conditional.
 @tooling | Tools and MCP | tool | yellow | Agent internals
 A model can only do what its tools allow. Design them for a reader who has nothing but the description.
+level: basic
 metrics: Tools offered / Tokens per result / Bad calls / Works in
 learn: Build a tool for a task>2; Write a description that works>3; Check shape, then meaning>4; Return useful errors>5; Share tools over MCP>6
 legend: req=call, data=member data, res=result, ctl=error

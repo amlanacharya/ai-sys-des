@@ -1,6 +1,7 @@
 courseText('ai/agents', () => {/*
 @research | Deep research agent | search | blue | Agents
 One question, dozens of pages, and a report where every claim has a source.
+level: intermediate
 metrics: Searches run / Lead agent reads / Gaps / Claims
 learn: What turns a model into an agent>2; Why sub-agents return notes>3; How reflection finds gaps>4; Check citations before sending>5
 legend: req=question, data=notes, ctl=search again, res=report
@@ -73,6 +74,7 @@ flows: req:user>plan>s1 req:plan>s2@0.8 data:s1>notes>write@1.8 data:notes>refle
 ?? Two pages give different prices for the same database. What should the report say? | The newer price, with no comment | The average of both prices, marked as an estimate | *Both prices, their links, and that they disagree | A conflict is a finding. Hiding it makes the report look certain where the evidence is not.
 @coding | AI coding agent | code | orange | Agents
 It edits your repo and runs your shell. The tests keep it honest.
+level: intermediate
 metrics: Finds code by / Knows it works / Can break / Who merges
 learn: Give it the right context>2; Put tests inside the loop>3; Search the repo or index it>4; Sandbox and review>5
 legend: req=task, tool=tool call, data=file or result, res=diff, bad=blocked
@@ -140,6 +142,7 @@ flows: req:dev>agent data:rules>agent@0.2 tool:agent>repo@1 tool:agent>shell>box
 ?? An agent may run commands on your machine. What limits one bad command best? | *A sandbox, with approval for risky actions | A rule in the prompt against dangerous commands | A log of each command to read the next morning | The sandbox limits what a mistake can reach. A rule can be missed, and a log only tells you afterwards.
 @support | Multi-agent support desk | users | green | Agents
 Triage first, then a specialist with only the tools it needs, and a person when the rules say so.
+level: basic
 metrics: Picks the right tool / Can refund / Customer repeats / Angry customer
 learn: When to split one agent into several>2; Put limits in the tool, not the prompt>3; Hand over without losing context>4; Avoid ten calls for a simple question>5
 legend: req=message, tool=action, data=shared state, alt=to a human, res=reply, bad=refused
@@ -207,6 +210,7 @@ flows: req:cust>tri>tech data:state>tri@0.4 req:tech>bill@1.7 tool:bill>api@2.6 
 ?? A customer moves from billing to shipping and must explain it all again. What do you fix? | Give the shipping agent a friendlier opening line | *Pass the ticket state along with the handover | Let one agent keep all forty tools for the chat | The next agent starts empty unless the known facts travel with the customer.
 @workflow | Multi-agent workflow | loop | lilac | Agents
 Long jobs shared by several agents, built to survive crashes and stop before anything irreversible.
+level: intermediate
 metrics: After a crash / Bad output / Runaway loops / Irreversible steps
 learn: Model the work as a graph>2; Use typed contracts>3; Resume and never act twice>4; Budget and approve>5
 legend: req=task, data=result, ctl=saved state, bad=rejected, alt=approval, res=action
@@ -277,6 +281,7 @@ flows: req:job>eng>a1 req:eng>a2@1 data:a1>board>critic@2 ctl:eng>state@2.4 data
 ?? Step 7 of 9 crashes. What lets the run go on from step 7? | A larger step budget for the whole workflow | One agent that remembers all of the steps | *The saved result of each finished step | With saved results the engine knows what is done. Without them it starts again, and repeats side effects.
 @screens | Agents that use a screen | globe | lilac | Agents
 What to do when the only way into a system is a page made for people.
+level: intermediate
 metrics: Invoices right / Time for each / Steps by the model / Can pay alone
 learn: How it sees and clicks>2; When not to use the screen>3; Why long tasks break>4; How a page can give orders>5; How to need the model less>6
 legend: req=task, data=picture, tool=click, res=result, bad=order in the page, ctl=approval

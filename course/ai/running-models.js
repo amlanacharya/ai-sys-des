@@ -1,6 +1,7 @@
 courseText('ai/running-models', () => {/*
 @gpu | Inside a GPU | chip | yellow | Running models
 Why an expensive card gives one user only 200 tokens a second, and serves a hundred users almost as fast.
+level: advanced
 metrics: One chat, at most / All chats together / Weights / The limit is
 learn: Which two speeds a GPU has>2; Why reading is fast and writing is slow>3; Why serving many at once is cheap>4; What smaller numbers buy>5; Which gauges mislead>6
 legend: req=tokens, data=weights, res=new tokens, ctl=reading
@@ -73,6 +74,7 @@ flows: req:chats>calc data:mem>road>calc@.4 res:calc>out@1.8
 ?? The monitor says the GPU is 100% busy, and you serve one user. Can it serve more? | No, a card at 100% has nothing left to give | Only if the model is moved to a larger card | *Yes, more chats can share each trip of the weights | The gauge says that something ran all the time. It does not say how much work each round did.
 @kernels | Kernels and FlashAttention | code | orange | Running models
 The same card and the same model, and suddenly the text may be eight times as long. What changed is the program on the card.
+level: advanced
 metrics: Score table / Result / Travels over the bus / You maintain
 learn: What a CUDA kernel is>2; Which two memories it uses>3; Why plain attention runs out of memory>4; How FlashAttention avoids the table>5; When your own kernel pays off>6
 legend: req=start, data=numbers, res=result, bad=too much
@@ -154,6 +156,7 @@ flows: req:cpu>k data:hbm>k>sram@.6 data:sram>k@2 res:k>out@2.8
 ?? A kernel takes 10% of each round. A colleague offers to make it five times faster within a month. What can you win? | Five times the speed for the whole round | *About 8% less time for the whole round | About half of the time for the whole round | 10% becomes 2%, so 8% is gone and 92% is left. Look for a kernel with a larger share first.
 @feedgpu | The GPU waits for the CPU | clock | orange | Running models
 Why a second expensive card can leave you with two cards that are half idle.
+level: advanced
 metrics: GPU really works / Tokens per second / Cards rented / The limit is
 learn: What happens between two rounds>2; Why small models suffer most>3; How to plan ahead>4; When a faster language helps>5; How to see the gaps>6
 legend: req=requests, ctl=plan for a round, res=new tokens, data=finished text, bad=waiting
@@ -220,6 +223,7 @@ flows: req:users>web>cpu ctl:cpu>ready@1 ctl:ready>gpu@1.8 data:gpu>trace@2.6
 ?? The same engine runs a model that is ten times larger. How much does planning ahead help now? | It helps much more, since there is more to plan | *It helps less, since the GPU part is now long | It helps the same, since the CPU did not change | Planning takes about as long as before, but the round is far longer. The wait is a small share.
 @quantize | Fewer bits, same answers? | filter | lilac | Running models
 Quantization, from 16 bits to 8 or 4: what is rounded, which part gets faster, and how the loss hides behind an average.
+level: advanced
 metrics: Weights of 70B / Cards per copy / Faster at / Loss seen in
 learn: Why one large number spoils the rest>2; Which bits help reading and which help writing>3; How sample texts protect what matters>4; Find the loss behind the average>5; Large and rough, or small and exact>6
 legend: data=weights, job=sample texts, res=answers, bad=wrong answers
@@ -294,6 +298,7 @@ flows: data:big>grid>small data:small>card@2 res:card>test@3
 ?? The total score of the small version fell by one point, which is inside the margin. What do you check before you go live? | If a second run of the same test gives the same total | If the speed is as high as the seller has promised | *If one group of questions lost much more than the others | A small group can fall apart while the average stays. Only a result for each group shows it.
 @speculate | Guess ahead, check once | play | green | Running models
 Speculative decoding: a small model guesses four words, the large one checks them in one go. Very good for one user, and bad for a full server.
+level: advanced
 metrics: Tokens per round / One chat gets / A full server gets / Words chosen by
 learn: Why checking is cheaper than writing>2; Find the best number of guesses>3; Choose who guesses>4; Know when to switch it off>5; Watch the share that is accepted>6
 legend: req=request, ctl=guesses, res=accepted, bad=thrown away
@@ -370,6 +375,7 @@ flows: req:user>eng ctl:dr>eng@.6 ctl:dr>eng@.8 req:eng>big@1.4 res:big>eng@2.6 
 ?? A tool corrects typing errors in long letters and returns the whole letter. Which guesser do you try first? | A small model of another family, since it is quick | *Copying from the prompt, since the answer repeats it | Extra heads trained on poems, since they know language | Almost every word of the answer already stands in the prompt. Copying costs nothing and is right most of the time.
 @loadtest | Load-testing a model | gauge | orange | Running models
 How to find out what your server can do before your users find out.
+level: advanced
 metrics: First word after / Gap between words / Load / Requests that met the goal
 learn: Which four times to measure>2; How a test can hide the queue>3; Where the bend is>4; How to make the test real>5; How tests lie>6
 legend: req=request, data=recorded times, res=words, ctl=goal, bad=too late
@@ -437,6 +443,7 @@ flows: data:real>test req:test>queue>engine@.8 res:engine>out>log@2.4 ctl:goal>l
 ?? The first word takes 6 seconds, but the gap between tokens is a steady 15 ms. Where is the problem? | *Before writing starts: the queue or a long prompt | In the writing: the memory of the card is too slow | In the network: the words arrive in the wrong order | Writing is fast. The time is lost while waiting for a place or reading the prompt.
 @engines | Engines, NIM and clusters | server | blue | Running models
 From a file with weights to a service that a company can run in its own data centre.
+level: advanced
 metrics: You run / Starts in / Longest pause for others / Copies
 learn: What each layer does>2; What an engine decides for you>3; What a packaged container adds>4; How a cluster starts and stops copies>5; When you need a layer above>6
 legend: req=request, res=words, job=weights, ctl=control, data=kept text
@@ -518,6 +525,7 @@ flows: req:app>router>engine>gpu job:files>engine@.6 ctl:cluster>engine@1.4 res:
 ?? You have one GPU, one model and 30 users. A colleague wants to add a multi-node serving layer. What do you say? | Yes, since the engine cannot batch chats alone | Yes, since containers need a router above them | *Not yet, since a single engine can handle this | The layer above solves problems of many copies. Here there is one, and the engine already shares it.
 @kvtiers | When the KV cache leaves the GPU | cloud | blue | Running models
 A student comes back after ten minutes. Must the model read the whole lesson again?
+level: advanced
 metrics: First word after a break / A quiet chat survives / Read again / Schools kept apart
 learn: How a beginning is found again>2; How long a store really keeps something>3; When loading beats reading again>4; What a shared store costs you>5; How a fast answer gives a secret away>6
 legend: req=message, data=KV cache, res=words, ctl=who has it, bad=thrown out
@@ -599,6 +607,7 @@ flows: req:stud>router>ea data:disk>ram>gpu>ea@1 res:ea>router>stud@2.8
 ?? You give each student a salt of their own. What gets worse? | Students can see more of each other | *The same lesson is read again for each one | Chats survive for a shorter time after a break | Nobody can spy now. But the lesson has another name for each student, so nobody profits from the others.
 @manygpu | One model on many GPUs | split | pink | Running models
 What to do when the model does not fit, and what the connections between cards cost.
+level: advanced
 metrics: Weights per card / Talks per token / Slowest part / A failure costs
 learn: Three ways to split>2; What splitting inside a layer costs>3; When to split by layers>4; How experts change it>5; Why training must expect failure>6
 legend: req=tokens, data=partial results, res=next token, job=saved state, bad=failure

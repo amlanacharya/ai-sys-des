@@ -1,6 +1,7 @@
 courseText('ai/high-stakes-systems', () => {/*
 @medical | Clinical decision support | cross | pink | High-stakes systems
 It helps clinicians think and look things up. It does not replace them.
+level: advanced
 metrics: Based on / When unsure / Emergencies / Decides
 learn: Ground it in vetted sources>2; Abstain when unsure>3; Escalate red flags>4; Count harm separately>5
 legend: req=case, data=evidence, res=suggestion, bad=withheld, alt=urgent
@@ -61,6 +62,7 @@ Vetted sources, permission to say "unsure", fixed rules for emergencies, and har
 ?? The sources do not cover the patient's case. What is the right output? | The closest answer, with a lower confidence | A general answer from the model's own knowledge | *"Not enough evidence", and who to ask | A fluent guess is the dangerous case here. Saying so leaves the decision with the clinician.
 @fraud | Fraud detection | card | orange | High-stakes systems
 Decide in tens of milliseconds with fast models. Let the LLM help the people who investigate.
+level: advanced
 metrics: Decision in / Decides / Fraud rings / Labels arrive
 learn: Keep the LLM off the hot path>2; Build live features>3; Find rings with a graph>4; Help analysts with an LLM>5
 legend: req=payment, data=features, res=approved, bad=blocked, alt=to analyst
@@ -127,6 +129,7 @@ Fast and calibrated on the hot path, thoughtful and slow beside it.
 ?? Forty new accounts look normal one by one, but share one phone. What finds them? | *A graph of accounts and the things they share | A higher score threshold for new accounts | A larger tree model on the same columns | Each row looks fine. The signal is in the link between rows.
 @anomaly | Infrastructure anomalies | chart | blue | High-stakes systems
 Wake someone up only when it matters, and hand them a likely cause.
+level: advanced
 metrics: Alerts per night / "Normal" is / One outage pages / Root cause
 learn: Learn the daily rhythm>2; Wait for a sustained breach>3; Group related alerts>4; Let the LLM read the logs>5
 legend: req=metrics, data=context, alt=page, res=hypothesis, bad=noise
@@ -188,6 +191,7 @@ Statistics find the problem cheaply for thousands of metrics. The language model
 ?? One bad deploy triggers 60 alerts. What should the person on call get? | The first alert, and silence for an hour | All 60 alerts, sorted by severity | *One page that groups them and names the deploy | They share a cause and a time. Grouping shows the incident, and not only its effects.
 @pricing | Dynamic pricing | tag | green | High-stakes systems
 Find the best price, inside limits that keep it fair and explainable.
+level: advanced
 metrics: Price set by / Extreme prices / Special cases / Tested
 learn: Estimate demand>2; Optimise inside guardrails>3; Never surge in an emergency>4; Test in the real market>5
 legend: req=signals, data=estimate, res=price, bad=refused, ctl=sales

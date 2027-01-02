@@ -71,6 +71,9 @@ breaks('names', 'a retired name in an exercise', html => inExercises(swap(/^own:
 allows('names', 'the agreed names and plain words', note('The KV cache is the chat memory. A prefix cache keeps the beginning of a prompt, and a semantic cache is a response cache.'));
 
 breaks('format', 'an unknown tag', inLessons(swap('| Problem |', '| Puzzle |')), /unknown tag "Puzzle"/);
+breaks('levels', 'a missing level', inLessons(swap(/^level: (basic|intermediate|advanced)\n/m, '')), /needs "level: basic"/);
+breaks('levels', 'an unknown level', inLessons(swap(/^level: (basic|intermediate|advanced)$/m, 'level: expert')), /got "expert"/);
+allows('levels', 'a valid level', inLessons(swap(/^level: basic$/m, 'level: advanced')));
 breaks('diagram', 'an edge to an unknown node', inLessons(swap('edges: ', 'edges: nobody>nowhere ')), /unknown node/);
 breaks('arrows', 'a new arrow behind a box', inLessons(swap('edges: user<>model model<>api:-1', 'edges: model>tool user<>model model<>api:-1')), /tooling: the arrow model to tool runs behind "check"/);
 breaks('references', 'a link without https', swap('| https://', '| http://'), /needs an https link/);

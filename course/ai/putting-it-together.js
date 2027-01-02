@@ -1,6 +1,7 @@
 courseText('ai/putting-it-together', () => {/*
 @compose | Six ways to combine calls | loop | yellow | Putting it together
 One call, a chain, a sorter, side by side, a boss with helpers, a writer with a critic. And only then an agent.
+level: basic
 metrics: Calls for each letter / You can see the mistake / Same way each time / Reason for each part
 learn: Build a chain with checks>2; Sort, or work side by side>3; Use a boss or a critic>4; Choose the shape for the job>5; Calculate what each step costs you>6
 legend: req=letter, data=part of the work, res=result, ctl=check, bad=sent back
@@ -70,6 +71,7 @@ flows: req:mail>sort>facts>check>out data:write>critic@.8 bad:critic>write@1.6
 ?? A chain of eight steps is right in 66% of cases, though each step is right in 95%. What helps most? | *Fewer steps, and checks between the others | A larger model for the last step only | A critic who reads the final result once | 0.95 to the power of eight is 0.66. The mistakes happen on the way, so you have to catch them there or have fewer places for them.
 @plays | Write a playbook | book | green | Putting it together
 Twelve people use AI in twelve ways. A playbook turns the best way into everybody's way.
+level: intermediate
 metrics: Ways to do it / Known by / Days until it is live / Proof
 learn: Write a play with six parts>2; Connect the stages with files>3; Find the real bottleneck>4; Choose advice, a lock or a person>5; Begin with one play>6
 legend: req=wish, data=file, res=release, ctl=decision, bad=waiting
@@ -149,6 +151,7 @@ flows: req:wish>spec>make>rev>live data:live>note>wish@2.4 data:book>make@.4
 ?? "The agent must never change a test while it repairs a bug." It has happened three times, although the rule is in the instructions. What now? | Write the rule in capital letters at the top | Ask a person to look at each change for this | *Add a check in code that refuses such a change | Advice is usually followed, and "never" needs more than usually. Code can see which files have changed.
 @frameworks | A framework, or your own loop? | tool | orange | Putting it together
 LangGraph, LangChain, an SDK, or forty lines of your own. They are different layers and not rivals.
+level: basic
 metrics: Weeks of choosing / Real users / You can see each prompt / You could leave in
 learn: See five layers>2; Begin with your own loop>3; Find the need, then the tool>4; Read what a framework hides>5; Compare two in one day>6
 legend: req=task, data=what is saved, res=answer, bad=surprise, ctl=order
@@ -224,6 +227,7 @@ flows: req:vet>harn>frame>rt>host req:frame>sdk@.8
 ?? What is the best reason to keep your tools and test cases free of framework code? | *You can change the framework and keep your work | The framework calls plain functions more quickly | Test cases cannot run in most of the frameworks | Frameworks change fast. Tools, prompts and cases are the valuable part, and they should survive the next change.
 @graphs | An agent that can wait | clock | yellow | Putting it together
 It has to ask a person and go on two days later, on another server. This is what LangGraph is for.
+level: intermediate
 metrics: It can wait / A restart loses / Letters sent twice / Go back and look
 learn: Draw state, steps and paths>2; Save after each step>3; Stop, ask and go on>4; Avoid doing it twice>5; Look back, and change it safely>6
 legend: req=application, data=saved state, ctl=decision, res=letter, bad=done again
@@ -298,6 +302,7 @@ flows: req:stu>readn>rules>ask data:ask>saves@1.8 ctl:boss>ask@2.6 res:ask>send@
 ?? 60 cases are waiting for an answer. You want to rename a step tonight. What is the safest way? | Rename it, because only the state is saved and not the steps | Ask all 60 people to answer before midnight | *Keep the old name until the waiting ones are done | A waiting case remembers which step comes next. If that name is gone, it cannot go on.
 @between | MCP inside, A2A between | split | lilac | Putting it together
 Your agent uses your tools. But how does it talk to the agent of another company?
+level: intermediate
 metrics: Orders by phone / Answer comes after / Who sees what / Protocols needed
 learn: Tell the two kinds of connection apart>2; Read an Agent Card>3; Follow a task through its states>4; Handle answers that take hours>5; Limit what the other side may do>6
 legend: req=request, res=answer, data=tool call, ctl=question back, bad=not allowed

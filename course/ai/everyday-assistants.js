@@ -1,6 +1,7 @@
 courseText('ai/everyday-assistants', () => {/*
 @email | Email assistant | mail | orange | Everyday assistants
 It drafts in your voice, and never obeys the emails it reads.
+level: intermediate
 metrics: Sounds like / Sends / Strangers' orders / Tasks
 learn: Learn style from past replies>2; Actions need approval>3; Incoming mail is untrusted>4
 legend: req=email, data=examples, res=draft, tool=action, bad=injected order
@@ -56,6 +57,7 @@ flows: req:in>tri data:past>tri@0.2 data:tri>llm@1 res:llm>you@2 tool:you>act@3
 ?? The drafts are correct but do not sound like you. What helps most? | *A few of your own sent emails as examples | A setting that makes the tone more casual | A longer description of your personality | Your past replies show length, greeting and phrasing. A description leaves the model to guess.
 @meet | Meeting summaries | mic | lilac | Everyday assistants
 Thousands of recordings a day, turned into decisions and owners a few minutes after each call.
+level: intermediate
 metrics: Ready / Long meetings / Action items / Can read it
 learn: Size it for the busy hour>2; Split, summarise, combine>3; Link each item to its moment>4
 legend: req=audio, data=text, res=summary
@@ -110,6 +112,7 @@ Size it for the peak, split long talks, and give each claim a moment to click on
 ?? Someone doubts an action item in the summary. What should they be able to do? | Ask the model whether it is sure | *Click it and hear that moment | Read the full transcript from the start | A link to the time makes each claim easy to check. Then people trust the rest.
 @notify | Smart notifications | bell | yellow | Everyday assistants
 The best notification system mostly decides not to send.
+level: intermediate
 metrics: Pushes per day / Chosen by / Security alerts / Opt-outs
 learn: Score urgency and relevance>2; Spend a daily budget>3; Rules above the model>4
 legend: req=event, data=signals, res=push, alt=digest, bad=dropped
@@ -162,6 +165,7 @@ flows: req:ev>score data:hist>score@0.1 req:score>rule>bud@1 res:bud>push@2.6 al
 ?? The model gives a fraud alert a low score. What should happen? | It waits for the evening digest | It is sent only when the budget allows | *It is sent, because a rule overrides the score | The model predicts clicks, not importance. Some messages must go out whatever it thinks.
 @tenants | Multi-tenant chatbots | gate | blue | Everyday assistants
 One platform, hundreds of businesses, and never one customer's answer in another's chat.
+level: advanced
 metrics: New customer takes / Data leaks / One big tenant / Cost known
 learn: One runtime, many configs>2; Isolate search and cache>3; Quotas and billing per tenant>4
 legend: req=message, data=tenant data, res=reply, bad=leak
@@ -218,6 +222,7 @@ Test isolation like a feature: automated tests that ask as tenant A for tenant B
 ?? One shop goes viral and 299 other bots slow down. What do you add? | A separate server for each of the tenants | *A limit and a fair queue per tenant | A larger model that answers in fewer words | Shared capacity needs shares. A limit stops one tenant from using what the others need.
 @learn | Learning assistant | book | green | Everyday assistants
 A tutor that knows what you know, and does not simply give the answer.
+level: intermediate
 metrics: Knows your level / Next exercise / When stuck / Success is
 learn: Model mastery per skill>2; Pick the next exercise>3; Hints before answers>4
 legend: req=answer, data=mastery, res=exercise, ctl=hint

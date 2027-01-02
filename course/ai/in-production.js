@@ -1,6 +1,7 @@
 courseText('ai/in-production', () => {/*
 @whyslow | Why is it slow? | clock | orange | In production
 Two numbers tell you where the time goes. Read them before you change anything.
+level: intermediate
 metrics: First word after / Gap between words / Waiting in line / Repaired by
 learn: Split the first wait>2; Read the gaps>3; Read both numbers together>4; Name the cause from the charts>5; Repair one thing at a time>6
 legend: req=question, data=times, res=words, bad=waiting
@@ -75,6 +76,7 @@ flows: req:user>own>line>read>write data:write>log>line@2
 ?? Words arrive in bursts of ten, with a pause between bursts. The engine reports a gap of 20 ms. Where do you look? | At the size of the batch inside the engine | At the length of the prompts from other users | *At what sits between the server and the browser | The engine writes evenly. Something on the way collects the words before it passes them on.
 @settings | Engine settings that matter | gear | blue | In production
 A serving engine has more than a hundred settings. Five decide almost everything.
+level: intermediate
 metrics: Chats at once / Memory for chats / Chats paused / Settings changed
 learn: Know five knobs under three names>2; Balance places and memory>3; See what happens when memory is full>4; Choose the piece size>5; Tune in a fixed order>6
 legend: req=chat, data=chat memory, res=words, bad=paused chat, ctl=setting
@@ -144,6 +146,7 @@ flows: ctl:conf>seats req:ask>line>seats>card@.6 res:mem>card@2
 ?? 40 people wait in the queue, all 32 places are taken, and memory for chats is at 45%. What does that tell you? | The card is too slow for this model | *The limit of 32 is lower than it has to be | The prompts are longer than you expected | There is room for more chats. The setting keeps people outside, not the card.
 @watch | What to watch | chart | green | In production
 Sixty charts, and nobody saw it coming. Choose six numbers, and one alarm that is worth waking up for.
+level: intermediate
 metrics: Charts / You learn from / Alarms at night / Finds the cause
 learn: Watch four layers>2; Find the same number on every platform>3; Keep trends and cases apart>4; Build an alarm that is worth waking up for>5; Fit it on one screen>6
 legend: req=question, data=numbers, res=answer, ctl=alarm, bad=trouble
@@ -218,6 +221,7 @@ flows: req:shopper>app>model data:app>nums>page@.8 ctl:nums>alarm@1.6
 ?? You add the customer number as a label to every counter. What happens? | The charts load faster, since each one is small | Each customer can see their own numbers safely | *The number of series explodes, and so does the bill | Each value of a label creates its own series. Customer numbers belong in the single cases.
 @oncall | A night on call | bell | pink | In production
 The phone rings at 03:12. Practise it here, where nobody is waiting for their ferry.
+level: intermediate
 metrics: Guests hit / Minutes to stop it / Cause known / Happens again
 learn: Stop the harm before you search>2; Look in a good order>3; Keep people informed>4; Turn it into a test and a play>5; Practise on a quiet day>6
 legend: req=question, data=numbers, res=answer, bad=harm, ctl=action
@@ -295,6 +299,7 @@ flows: bad:guest>bot data:bot>board>you@.8 ctl:you>bot@1.8 data:play>you@.4
 ?? Which sentence belongs in the report after the night? | The engineer on call should have been more careful | *A prompt could go live without the tests for storms | The model sometimes gives unexpected answers in storms | It names something you can change. The other two leave everything as it was.
 @quietdrop | Quality drops quietly | search | lilac | In production
 No error, no release, no alarm. It just got worse. Here is how to notice in days and not in months.
+level: intermediate
 metrics: Noticed after / Users hit by then / Cause / Fixed questions a day
 learn: Know the four things that move>2; Run two clocks>3; Calculate how soon you can see it>4; Look into the average>5; Prove whose fault it is>6
 legend: req=essay, data=scores, res=correction, bad=worse answer, job=fixed questions

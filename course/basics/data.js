@@ -1,6 +1,7 @@
 courseText('basics/data', () => {/*
 @index | Database indexes | search | yellow | Data
 Find one row among a hundred million without reading the other 99,999,999.
+level: basic
 metrics: One lookup reads / Range queries / Extra lookups / Each insert
 learn: Why scans hurt>1; How a B-tree finds a row>2; Order the columns well>3; What an index costs>4; Read the query plan>5
 legend: req=query, data=pages, res=row, job=insert
@@ -64,6 +65,7 @@ flows: req:app>pl>root>mid>leaf data:leaf>tab@3.5 job:w>pl@1
 ?? A table has 12 indexes, and inserts are slow. What do you do first? | Add one more index that covers the inserts | Move the table to a server with more memory | *Find the indexes no query uses, and drop them | Each insert updates every index. The unused ones cost the same and give nothing back.
 @replicate | Replication | users | green | Data
 Several copies of the data, one place to write, and a short moment when they disagree.
+level: intermediate
 metrics: Reads served by / Main dies / Own writes / Data lost
 learn: Copy the changes>2; Live with lag>3; Choose when to say "saved">4; Promote a replica safely>5
 legend: req=write, res=read, data=changes, bad=stale, ctl=vote
@@ -126,6 +128,7 @@ flows: req:u>app>pr data:pr>r1>r2@1.7 res:r2>app>u@3.5 ctl:mon>r1@1
 ?? A user posts a comment, reloads and does not see it. What is the smallest fix? | Make all of the replicas synchronous | *Read from the leader right after they write | Ask the user to wait and reload again | The replica is a moment behind. Only this user, and only for a short time, needs the newest copy.
 @shard | Sharding | split | pink | Data
 When one machine cannot hold or write it all, decide who keeps what.
+level: intermediate
 metrics: Write capacity / Busiest shard / Add a shard / Query everything
 learn: Split by a key>2; Pick a key that spreads>3; Add shards without moving everything>4; Handle questions that cross shards>5
 legend: req=write, data=moved data, res=read, bad=overload
@@ -192,6 +195,7 @@ flows: req:app>rt>s1 req:app>rt>s3@0.6 data:s1>s4@1 res:s1>rt>app@2
 ?? Three shards become four, and 75% of the keys move. What would have moved fewer? | A larger number of servers from the start | *Consistent hashing in place of hash modulo 3 | Sorting the keys before hashing them | With modulo, a new count changes almost every answer. A ring moves only the keys that the new shard takes.
 @sqlnosql | SQL or NoSQL | list | lilac | Data
 Not a war between two camps. A question about how you will read the data.
+level: basic
 metrics: Joins / Shape of data / Writes scale by / Rules live in
 learn: What tables are good at>2; Four other families>3; Start from the access pattern>4; Use more than one, carefully>5
 legend: req=query, data=copy, res=result
@@ -256,6 +260,7 @@ flows: req:app>sv>sql req:sv>kv@0.8 data:sql>cdc>wh@2 data:cdc>se@3
 ?? Search must be fuzzy, but orders are in Postgres. How do you add a search engine? | Move the orders to it, and drop Postgres | Write to both from the app, in two calls | *Feed it from Postgres, which stays the source | Two writes can disagree when one fails. A copy that is built from the source can always be built again.
 @readwrite | Read-heavy or write-heavy | scale | orange | Data
 Every design moves work to one side: do it when you write, or do it when you read. Count first, then choose who waits.
+level: intermediate
 metrics: Writes / Reads / A read sees / Reads the slow way
 learn: Count both sides, table by table>2; Make reads cheap, and pay on each write>3; Make writes cheap, and pay on each read>4; Give each side its own shape>5; Spot a read that writes>6
 legend: req=scan, res=page view, data=copied change, bad=overload
@@ -334,6 +339,7 @@ flows: req:scan>q>db data:db>st>view@1.6 res:view>cust@3
 ?? A product page shows the average of 40,000 ratings. There are 900 views and two new ratings a second. Where does the work go? | *To the write: update a stored sum and count | To the read: add up the ratings for each view | To the copies: spread the adding over more machines | 900 reads for two writes. A stored sum and count costs each new rating one small update, and each view reads one row.
 @lsm | B-tree or LSM tree | rank | green | Data
 Two ways to put a row on a disk. One keeps everything in its place, the other writes first and tidies up later.
+level: advanced
 metrics: Bytes written per byte / Files per lookup / Range queries / Needs time for
 learn: What a small change costs in a B-tree>2; How an LSM tree turns many small writes into one>3; Why a lookup can touch many files>4; Choose how to merge>5; What happens when merging falls behind>6
 legend: req=new row, data=sorted file, res=lookup, job=merging, bad=waiting
@@ -410,6 +416,7 @@ flows: req:src>log req:src>mem data:mem>new@1.4 job:new>comp>old@2.4 res:ask>mem
 ?? A store with an LSM tree is quick for single keys and slow for ranges. The Bloom filters are on. Why? | The filters are too small for so many keys | *A filter can only answer for one exact key | The memtable does not keep its rows in order | "Is key 4711 in this file?" is a question for a filter. "Is anything between 4000 and 5000 here?" is not, so every file with a matching range is read.
 @nearby | Search by place | globe | blue | Data
 Find the nearest ones on a map without measuring the distance to all of them.
+level: advanced
 metrics: Rows for one search / Across the border / Crowded city / Things that move
 learn: Why one sorted column is not enough>2; Turn a place into one key>3; Look over the edge>4; Choose the size of a cell>5; Split where it is crowded>6; Keep moving things apart>7
 legend: req=search, data=rows, res=nearest three, bad=missed, job=new position
@@ -487,6 +494,7 @@ flows: req:u>api>cell>idx>tab data:tab>api@4.1 res:api>u@5
 ?? An index on latitude and longitude still reads 1,000 rows for three results. Why? | The index is too large to fit in memory | *The first range leaves the second unsorted | Distances are rounded to whole kilometres | Inside a range of latitudes the longitudes are mixed. Cells solve it by making one sorted key out of both.
 @transact | Transactions | lock | orange | Data
 Several changes that happen together, even when a hundred people click at once.
+level: intermediate
 metrics: Half-done transfers / Two buyers, one seat / Waiting / Across services
 learn: All or nothing>2; See the race>3; Lock or detect>4; Work across services>5
 legend: req=request, data=write, bad=conflict, ctl=lock, alt=undo
@@ -553,6 +561,7 @@ flows: req:a>app req:b>app@0.3 ctl:app>db@1 req:app>pay@1.9 res:db>app>a@3.6 bad
 ?? A booking needs a hotel and a flight from two systems. The flight fails. What now? | Keep the hotel, and try the flight next week | *Cancel the hotel with a planned undo step | Hold a lock on both systems until it works | Two systems cannot commit together. A saga gives each step an action that undoes it.
 @consist | Consistency | globe | pink | Data
 When copies disagree, do you want an answer now or the right one?
+level: advanced
 metrics: Reads see / Network splits / Write waits for / Good for
 learn: What "consistent" means here>1; Choose during a split>2; Tune with quorums>3; Merge what diverged>4; Decide for each feature>5
 legend: req=write, res=read, data=copy, bad=refused or old, ctl=merge
@@ -614,6 +623,7 @@ flows: req:u1>n1>n2 data:n2>n3@1.9 res:n3>u2@2.9
 ?? Three copies, writes wait for two. How many must a read ask to see the newest value? | *Two, so that the sets overlap | One, because the writes already waited | None, if the clocks are in sync | 2 + 2 is more than 3, so at least one copy in the read has the latest write.
 @offline | Changes without a network | doc | green | Data
 Two people change the same notes, far from any signal. Join both, and lose nothing in silence.
+level: advanced
 metrics: Older change / Which came first / Sent twice / Same field, both changed
 learn: How "the later one wins" loses work>1; Why clocks do not help>2; See if one knew of the other>3; Send changes, not copies>4; Join by meaning>5; Two people in one sentence>6; When to ask a person>7
 legend: req=change, data=joined notes, bad=lost, ctl=question, res=up to date

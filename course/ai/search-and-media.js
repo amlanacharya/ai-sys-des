@@ -1,6 +1,7 @@
 courseText('ai/search-and-media', () => {/*
 @multimodal | Multimodal search | image | lilac | Search and media
 Type words, find the exact second in a video.
+level: advanced
 metrics: Searches by / Finds in video / Exact names / Result opens
 learn: One space for words and pictures>2; Break a video into searchable parts>3; Add keywords and rerank>4; Return a timestamp>4
 legend: req=query, data=embeddings, res=results
@@ -60,6 +61,7 @@ flows: data:media>split>ienc>index req:user>tenc>index@0.6 data:index>rank@2.4 r
 ?? "Invoice 8841" finds pictures of invoices, but not that one. What do you add? | A larger embedding for each picture | More pictures of invoices in the training set | *A keyword index on the text in the picture | Vectors carry meaning, and a number has little of it. Exact text needs an exact match.
 @shop | E-commerce search | cart | orange | Search and media
 "Red running shoes under 3k for men" must become filters, in a few hundred milliseconds.
+level: advanced
 metrics: Understands filters / Finds model numbers / Answers in / Zero results
 learn: Turn words into filters>2; Combine exact and fuzzy search>3; Rank for relevance and business>4; Keep the big LLM offline>5
 legend: req=query, data=candidates, res=results, job=nightly job
@@ -128,6 +130,7 @@ flows: req:user>parse>bm req:parse>vec@0.9 data:bm>rank@1.8 data:vec>rank@2 job:
 ?? "Red shoes under 3k" returns shoes for 9,000. What is the repair? | *Turn the price into a filter before the search | Add the word "cheap" to the search embedding | Sort the whole result list by price | A price limit is a condition, not a meaning. Filters apply it exactly.
 @recs | Recommendations | rank | yellow | Search and media
 From millions of items to twenty, in the time it takes to open an app.
+level: advanced
 metrics: Items scored / Fresh signals / New items / Feed looks
 learn: Why it must be a funnel>2; How two towers retrieve>3; Rank and re-rank>4; Handle new items and live signals>5
 legend: req=user, data=candidates, res=feed, job=events
@@ -191,6 +194,7 @@ flows: req:user>cand data:items>cand@0.2 data:cand>rank@1.2 data:rank>rer@2.2 re
 ?? Why not run the best ranking model on all ten million items? | It would rank popular items too low | *It is too slow, so a cheap step picks candidates | It needs clicks that most of the items never had | At a hundred milliseconds you can score hundreds of items well, or millions roughly. The funnel does both.
 @image | Image, music and video generation | play | pink | Search and media
 Each job takes seconds to minutes on a GPU, so nobody waits on an open request.
+level: advanced
 metrics: API replies / Time per image / Unsafe prompts / Peak hour
 learn: How diffusion works>2; Make the API asynchronous>3; Size the GPU pool>4; Check both prompt and output>5
 legend: req=prompt, job=job, data=image, res=result link, bad=blocked

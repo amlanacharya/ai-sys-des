@@ -1,6 +1,7 @@
 courseText('ai/how-models-work', () => {/*
 @attention | How a model reads | brain | lilac | How models work
 How one word looks back at the others, and why that fills up GPU memory.
+level: basic
 metrics: Knows what "it" means / Work per new word / Memory per token / Chats on one card
 learn: What attention does>2; What a layer is made of>3; Why models keep a cache>4; How to work out its size>5; How newer models shrink it>6
 legend: req=text, data=kept keys and values, res=next word, ctl=question
@@ -75,6 +76,7 @@ flows: req:words>embed>attn>think>next data:attn>cache@1.6 data:cache>attn@2.4
 ?? A model uses sliding-window layers only. What will it get wrong? | *A question about page 1 of a long contract | A spelling mistake in the last sentence | A short reply to a short greeting | With only window layers, the first page has left the memory by the time you ask.
 @sampling | From scores to words | filter | orange | How models work
 A model never picks a word. It gives every word a score, and your settings decide.
+level: basic
 metrics: Same answer twice / Valid JSON / True / Tokens per order number
 learn: How text becomes tokens>2; What the scores are>3; What temperature and top-p do>4; What they cannot do>5; How to force a format>6
 legend: req=prompt, data=scores, res=token, ctl=rule, bad=wrong token
@@ -142,6 +144,7 @@ flows: req:ask>cut>model data:model>pick@1.4 ctl:rule>pick@1.8 res:pick>out@2.6
 ?? You set temperature to 0 and a test still fails now and then. Why? | *A near-tie can tip when requests are grouped differently | The model learns from the earlier runs of your test | The list of tokens is shuffled at the start of each day | Grouping changes the rounding. Two almost equal scores can then swap places.
 @vectors | Finding by meaning | search | blue | How models work
 How a search over 20 million passages answers in milliseconds, and what it misses.
+level: basic
 metrics: Compared per question / Right passage found / Memory / Finds exact codes
 learn: How meaning becomes a point>2; How a graph index walks>3; How a cell index skips>4; What each one costs in memory>5; Why filters can empty the result>6
 legend: req=question, data=vectors, res=passages, ctl=filter, bad=missed
@@ -208,6 +211,7 @@ flows: req:ask>embed>index ctl:rule>index@.8 data:all>index@1.6 res:index>out@2.
 ?? You switch to a better embedding model. What must also change? | Only the vectors of new passages from now on | *All stored vectors, made again with the new model | The number of links that each point has in the graph | Points from two models live in different spaces. Distances between them mean nothing.
 @doubt | Does it know, or guess? | scale | pink | How models work
 Why models make things up, and how to get an honest "I do not know".
+level: basic
 metrics: Invented rules / Says "not found" / 80% sure means / Proof
 learn: Why guessing pays>2; Which signs of doubt you can read>3; What calibrated means>4; How to tie answers to a source>5; How to test for honesty>6
 legend: req=question, data=text, res=answer, ctl=check, bad=made up
@@ -284,6 +288,7 @@ flows: req:ask>model data:rules>model@.3 res:model>gate>out@1.4
 ?? In five tries the model gives the same wrong date. What does that tell you? | It is unsure, so a person must look at it | *Agreement shows it is steady, not that it is right | The date in the source is probably the wrong one | Repeating finds random mistakes. A mistake that was learned well is repeated every time.
 @reasoning | Models that think first | loop | green | How models work
 What the extra thinking is, how it is trained, and when it is wasted money.
+level: intermediate
 metrics: Rota without a clash / Answer after / Tokens billed / Reward means right
 learn: What thinking tokens do>2; How it is trained without worked answers>3; How a weak checker is cheated>4; When to pay for thinking>5; Why the thinking is not proof>6
 legend: req=task, data=thinking, res=answer, ctl=reward, bad=cheat
@@ -351,6 +356,7 @@ flows: req:task>model data:model>notes@1 res:notes>answer>check@2
 ?? An assistant answers questions about opening hours. You turn thinking up to high. What happens? | Answers get much better, since each is checked | *Answers get slower, and about as good as before | Answers get shorter, since the notes replace them | Opening hours are looked up, not worked out. More steps cannot add a missing fact.
 @budgets | Thinking on a budget | gauge | yellow | How models work
 More tries and more thinking cost real money. How to spend them, and when to stop.
+level: intermediate
 metrics: Good route found / Tokens / Time / Stops because
 learn: Three ways to spend more>2; Why many tries need a checker>3; How a search tree works>4; When to stop>5; How a deadline sets the budget>6
 legend: req=task, data=attempts, ctl=mark, res=best answer, bad=dead end
@@ -422,6 +428,7 @@ flows: ctl:stop>model req:task>model@.6 data:model>one@1.4 data:model>two@1.4 da
 ?? A user waits on the phone. Which way to use more computing fits best? | One long attempt with a very high limit | A tree that marks each step with a large model | *Several short attempts at once, with a quick check | Attempts side by side cost tokens but little time. A long one makes the caller wait.
 @tuning | Fine-tuning in practice | gear | yellow | How models work
 You decided to fine-tune. This is how to do it without fooling yourself.
+level: intermediate
 metrics: Tickets sorted right / Cost per 1,000 / Time per ticket / Training examples
 learn: What good examples look like>2; What LoRA trains>3; When to stop>4; How to learn from a larger model>5; What to compare with>6
 legend: req=ticket, data=examples, job=training, res=label, ctl=score

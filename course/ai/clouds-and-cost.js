@@ -1,6 +1,7 @@
 courseText('ai/clouds-and-cost', () => {/*
 @clouds | The same parts in every cloud | cloud | blue | Clouds and cost
 Forty product names, ten parts. Learn the parts once, and look up the names.
+level: intermediate
 metrics: Names to learn / Parts to learn / You look after / A change costs
 learn: Know the ten parts>2; Find each part in each cloud>3; Choose how deep you rent>4; Draw your own map>5; Ask the right six questions>6
 legend: req=question, data=documents, res=answer, ctl=rules, job=traces
@@ -78,6 +79,7 @@ flows: req:app>guard>run>door data:run>find@1.6 req:run>tools@2 job:run>watch@2.
 ?? A team rents answers by API and wants to change the largest batch size of the engine. What do you say? | *That belongs to the engine, which they do not run | They should ask for a larger quota in their region | They can change it with a parameter in each call | When you rent answers, the engine belongs to the supplier. To adjust it, go one level deeper, and take over the work as well.
 @capacity | Per token, reserved or your own | scale | orange | Clouds and cost
 The bill has tripled, and somebody says "let us buy GPUs". Do the sum first.
+level: intermediate
 metrics: Price of a million tokens / Cards are busy / One card fails / Night jobs cost
 learn: Know three ways to pay>2; See why busy hours decide>3; Count copies with a spare>4; Reserve the calm part only>5; Give each job its speed>6
 legend: req=request, job=night job, res=tokens, alt=overflow
@@ -148,6 +150,7 @@ flows: req:shop>sort>res alt:res>tok@1 job:shop>sort>night@.6 res:tok>bill@1.8
 ?? The day has a calm base and a high peak for two hours. What do you reserve? | *The calm base, and pay the peak per token | Enough for the peak, so that it is always quick | Nothing, since the traffic is not even | The base is used all day, so the lower price pays off. A reservation for the peak is empty for 22 hours.
 @twoclouds | One app, two clouds | split | lilac | Clouds and cost
 The same model from another cloud. It should take a day. Here is what takes the other 24.
+level: intermediate
 metrics: Days planned / Calls at once / A block looks like / Text is processed in
 learn: See how limits are counted>2; Read three kinds of no>3; Know where the text goes>4; Build a thin layer>5; Prove that both are equal>6
 legend: req=delivery note, res=fields, bad=refused, data=results, ctl=limit

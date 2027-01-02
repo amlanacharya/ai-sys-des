@@ -1,6 +1,7 @@
 courseText('ai/harness-engineering', () => {/*
 @harness | What a harness is | gear | orange | Harness engineering
 A clinic booking service. The agent keeps hand-editing the generated API client, and you keep correcting it.
+level: intermediate
 metrics: Correction lives in / Agent can ignore it / Explains why / Next session
 learn: Separate the two harnesses>2; Tell and show>3; Check and block>4; Pick the weakest one that holds>5
 legend: req=task, ctl=rule, tool=action, bad=refused, res=result
@@ -65,6 +66,7 @@ flows: req:you>vendor data:vendor>rules@1 tool:vendor>block@1.8 tool:vendor>chec
 ?? A rule in the instructions was ignored three times, and a mistake is costly. What next? | Move the rule to the top and write it in bold | *Let a check fail when the rule is broken | Switch to a model that follows rules better | Three misses show that a request is not enough. Move one level up, to something that cannot be ignored.
 @context | Instructions and context | doc | blue | Harness engineering
 Everything the model sees on a turn competes for the same space. Most of it is yours to decide.
+level: intermediate
 metrics: Instructions / Test output / Tools loaded / Long sessions
 learn: Write only what the agent cannot find>2; Load detail when needed>3; Cut output at the source>4; Choose compaction, reset or helper>5
 legend: req=request, data=text in context, ctl=summary, res=answer, tool=call
@@ -128,6 +130,7 @@ flows: data:md>ctx data:skill>ctx@0.5 data:out>ctx@1.2 ctl:ctx>note@2.4
 ?? A test run prints 40,000 tokens, and two of them matter. What is the best fix? | Summarise the chat after each test run | *Print failures only, before it reaches the model | Use a model with a longer context window | Cut noise at the source. After it has entered the context you pay for it on every turn.
 @hooks | Hooks and finish gates | play | green | Harness engineering
 Instructions come before the agent acts. Hooks look at what it actually did.
+level: intermediate
 metrics: Bad edit / Fix hint / "Done" with red tests / Going in circles
 learn: Check after every edit>2; Make the message the instruction>3; Gate the finish>4; Count repeated edits>5
 legend: req=task, tool=edit, data=output, bad=sent back, res=accepted
@@ -206,6 +209,7 @@ flows: tool:agent>file>edit bad:edit>agent@1.5 req:agent>stop@2.6 res:stop>done@
 ?? A stop gate blocks the agent, which then tries the same thing forever. What was missing? | A stricter gate that also runs the linter | A message that praises what already works | *A limit, and a message that says how to pass | A gate needs a way out. Say what to fix, and hand over to a person after a few rounds.
 @walls | Walls and result checks | lock | pink | Harness engineering
 Some mistakes are found too late by any check: a forced push, a dropped table, a secret already read.
+level: intermediate
 metrics: Forced push / Secrets file / Script writes client/ / Layers
 learn: Deny, ask, allow>2; Know how walls are walked around>3; Check the result>4; Turn a diagram into a test>5
 legend: req=call, ctl=rule, tool=action, bad=blocked, data=result
@@ -293,6 +297,7 @@ flows: req:agent>perm>repo tool:agent>script>repo@1.4 data:repo>diff@2.8 data:re
 ?? Which action needs a wall in front of it, and not a check after it? | An import that breaks the layer rules | *Deleting the production database | A function without a unit test | A check can only report what already happened. Some things cannot be taken back.
 @longrun | Work across sessions | clock | lilac | Harness engineering
 Twelve booking features will not fit in one session, and a new session remembers nothing.
+level: intermediate
 metrics: Knows what is left / Knows what was tried / Declares victory / Cost
 learn: Keep a feature list the agent cannot rewrite>2; Keep a progress note>3; Start every session the same way>4; Add agents only when they pay>5
 legend: req=task, data=file, ctl=feedback, res=commit
@@ -356,6 +361,7 @@ flows: data:s1>list data:s1>note@0.4 data:list>s2@1.4 data:note>s2@1.6 res:s2>gi
 ?? Session 3 repeats an idea that failed in session 1. What do you add? | A longer history from the earlier chats | A rule that forbids new ideas after session 1 | *A progress note that lists dead ends | The code shows what worked. Only a note can show what was tried and dropped.
 @measure | Is the harness helping? | gauge | yellow | Harness engineering
 You added a rule and the next run went well. That proves very little.
+level: intermediate
 metrics: Evidence / Changes at once / Old parts / Start with
 learn: See how big luck is>2; Change one thing>3; Remove what no longer helps>4; Start small>5
 legend: req=task, data=score, ctl=switch, res=verdict

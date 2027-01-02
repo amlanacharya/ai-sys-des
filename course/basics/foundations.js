@@ -1,6 +1,7 @@
 courseText('basics/foundations', () => {/*
 @request | Life of a request | globe | blue | Foundations
 A train ticket page takes a second to open. Most of that second is travel.
+level: basic
 metrics: Finds the server / Connection / Server work / Page opens in
 learn: What DNS does>2; Why connecting costs round trips>3; What the server does>4; Which delay to attack first>5
 legend: req=request, res=response, ctl=lookup, data=query
@@ -64,6 +65,7 @@ flows: ctl:you>dns>you req:you>near>edge>app>db@1.4 res:db>app>edge>near>you@5
 ?? Each request opens a new connection. What do you gain by keeping one open? | *No repeated handshakes, so fewer round trips | A shorter distance between user and server | Less work for the database behind the app | Connecting and agreeing on keys costs round trips before the first byte. A kept connection pays once.
 @latency | Latency and throughput | gauge | orange | Foundations
 How long one request takes, how many you can serve, and why the two collide.
+level: basic
 metrics: Average / Slowest 1% / Server load / Users notice
 learn: Latency is not throughput>2; Why averages lie>3; Why 90% busy is too busy>4; How fan-out makes slow normal>5
 legend: req=request, res=reply, job=waiting, bad=timed out
@@ -128,6 +130,7 @@ flows: req:u>q>w1>agg req:u>q>w2>agg@0.3 req:agg>s1@2.8 res:s1>agg@3.7
 ?? A page calls 100 services, and each is slow once in 100 calls. What do users notice? | Almost nothing, since 1% is rare | About one slow page in a hundred | *Most pages wait for a slow call | The chance that all 100 are fast is 0.99 to the power of 100, about 37%. So about 63% of pages are slow.
 @sizing | Sizing on a napkin | scale | yellow | Foundations
 Turn "a photo app for 10 million people" into servers and disks in five minutes.
+level: basic
 metrics: Requests per second / Storage a year / Bandwidth / One database
 learn: From users to requests per second>2; Add up the storage>3; Find the number that hurts>4; Design for the peak>5
 legend: req=reads, job=uploads, data=photos

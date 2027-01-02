@@ -1,6 +1,7 @@
 courseText('ai/documents-and-code', () => {/*
 @extract | Document data extraction | doc | blue | Documents and code
 Messy PDFs in, validated JSON out, and a person only where the machine is unsure.
+level: intermediate
 metrics: Output / Fields checked by people / Silent errors / Can trace a value
 learn: Keep the layout>2; Extract into a schema>3; Ground every field>3; Route by confidence and rules>4
 legend: req=document, data=fields, res=clean record, alt=to review, ctl=corrections
@@ -68,6 +69,7 @@ flows: req:src>ocr>cls>ext data:ext>val@2.8 res:val>sys@3.6 alt:ext>human@3
 ?? A supplier changes its layout, and fields start to fail. How should you notice? | A supplier phones about an unpaid invoice | *The review rate for that supplier jumps | The average confidence of all documents falls | One layout is a small part of the total. Watch each supplier, and the change stands out the same day.
 @findocs | Financial documents | card | green | Documents and code
 KYC, statements and loan files, where a wrong digit costs money and every change needs a trace.
+level: advanced
 metrics: Wrong amounts / Edited PDFs / Who changed what / Data location
 learn: Check arithmetic across the page>2; Look for tampering>3; Keep an audit trail>4
 legend: req=document, data=fields, bad=fraud signal, res=approved, ctl=audit entry
@@ -124,6 +126,7 @@ flows: req:app>ext data:ext>chk@1 data:ext>fraud@1.2 data:chk>off@2 res:off>los@
 ?? How can a bank statement show that a number was misread? | *Opening balance plus movements must give the closing one | The font of the number must match the logo | The number must be close to that of last month | The document contains its own test. A misread digit breaks the sum.
 @legal | Legal document review | scale | lilac | Documents and code
 Compare every clause with the firm's playbook, and quote the exact words for each finding.
+level: advanced
 metrics: Reviews by / Findings cite / Definitions / Signs off
 learn: Split into clauses>2; Compare with a playbook>3; No citation, no finding>4; The lawyer decides>5
 legend: req=contract, data=clauses, res=redline, bad=dropped
@@ -186,6 +189,7 @@ flows: req:con>split data:split>def>cmp@0.9 data:play>cmp@1.6 data:cmp>cite@2.8 
 ?? Why review clause by clause, and not the whole contract at once? | A clause is cheaper to store than a contract | Lawyers are used to reading short texts | *One odd line gets lost in a long summary | A summary keeps what is typical. The risk is in the line that is not.
 @resume | Resume screening | users | yellow | Documents and code
 100K applications a week, scored on skills, checked for bias, decided by people.
+level: advanced
 metrics: Load / Model sees / Bias / Decides
 learn: See how small the load is>2; Match on requirements>3; Measure fairness by group>4; Keep the recruiter in charge>5
 legend: req=resume, data=profile, res=shortlist, ctl=audit
@@ -250,6 +254,7 @@ flows: req:in>parse data:parse>hide>match@0.9 data:match>exp@2.6 data:match>aud@
 ?? A candidate asks why they were rejected. What should the system be able to show? | The score, and the average of all candidates | *The job requirement, and what the resume lacks | The version of the model that made the choice | A number explains nothing. A reason names a requirement that the person can check and answer.
 @sql | Text to SQL | list | orange | Documents and code
 A warehouse with thousands of tables, and an answer that must not be plausibly wrong.
+level: advanced
 metrics: Tables in prompt / "Revenue" means / Dangerous queries / Errors
 learn: Retrieve the schema>2; Define metrics once>3; Validate before running>4; Use the error to repair>5; Score by result>6
 legend: req=question, data=context, res=answer, tool=SQL, bad=error
@@ -317,6 +322,7 @@ flows: req:user>ret data:ret>gen@0.9 data:sem>gen@1 tool:gen>val>wh@2.3 res:wh>a
 ?? Two teams get different "revenue" from the same question. What fixes it? | A bigger model that knows finance better | A prompt that asks for the exact number | *One stored definition that every query uses | The model has to guess when a word has two meanings. Define it once, outside the model.
 @review | AI code review | code | blue | Documents and code
 Few comments, each worth reading.
+level: intermediate
 metrics: Sees / Style nits / Comments / Developers
 learn: Give it more than the diff>2; Let tools do the easy part>3; Filter hard>4; Learn from dismissals>5
 legend: req=pull request, data=findings, res=comments, ctl=feedback, bad=dropped
@@ -380,6 +386,7 @@ flows: req:pr>ctx data:ctx>llm@0.9 data:ctx>stat@1 data:llm>fil@2 res:fil>com@2.
 ?? The bug is a missing null check in a caller of the changed function. What must the reviewer see? | The changed lines and nothing else | *The changed function and the code that calls it | The style guide and the last ten reviews | A change can break code that it does not touch. The diff alone does not show that.
 @migrate | Code migration | loop | green | Documents and code
 Move a large codebase to a new version in small steps that always compile.
+level: advanced
 metrics: Order / Easy changes by / Proof / Review size
 learn: Start at the leaves>2; Rules first, model second>3; Build, test, repair>4; Prove behaviour>5
 legend: req=module, data=code, bad=build error, res=small PR, alt=to a person

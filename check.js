@@ -27,7 +27,7 @@ const catalogOf = ({ LESSONS, EXERCISES, REFS }) => {
   return `// Written by "node check.js --save". Do not edit.
 const CATALOG = {
   references: ${REFS.flatMap(g => g.items).length},
-  lessons: ${list(LESSONS.map(l => ({ id: l.id, name: l.name, icon: l.icon, color: l.color, group: l.group, track: l.track, steps: l.steps.length, words: wordsOf(l) })))},
+  lessons: ${list(LESSONS.map(l => ({ id: l.id, name: l.name, icon: l.icon, color: l.color, group: l.group, track: l.track, level: l.level, steps: l.steps.length, words: wordsOf(l) })))},
   exercises: ${list(EXERCISES.map(({ id, name, icon, color, group, time, lessons, done }) => ({ id, name, icon, color, group, time, lessons, done: done.length })))}
 };
 `;
@@ -53,7 +53,7 @@ const load = html => {
   const lineOf = (source, code) => source.slice(0, source.indexOf(code)).split('\n').length;
   const parts = [{ file: 'index.html', line: lineOf(html, content), code: content }, ...[...html.matchAll(LAB_BLOCK)].map(([, name, code]) => ({ file: `course/${name}.js`, line: lineOf(readText(`course/${name}.js`), '\n// Labs\n') + 2, code }))];
   const script = parts.map(p => p.code).join('\n');
-  const names = '{ LESSONS, LABS, REFS, PATHS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS, BREAK_SYSTEMS, breakRun, breakState, breakCheck, fileOf }';
+  const names = '{ LESSONS, LABS, REFS, PATHS, LEVELS, ICON, FILL, seeOf, shown, edgesAt, parseEdge, parseFlow, EXERCISES, PROMPTS, BREAK_SYSTEMS, breakRun, breakState, breakCheck, fileOf }';
   return { ...vm.runInNewContext(`${script}\n;(${names})`, { readBlock, CATALOG: null }), html, script, parts, readBlock };
 };
 const addressesOnDisk = () => JSON.parse(fs.readFileSync(at('addresses.json'), 'utf8'));
@@ -159,6 +159,7 @@ const RULES = {
     ...LESSONS.flatMap(l => l.steps.flatMap(s => s.p.filter(p => /^\w+: ?\S+( \||$)|^(ref|own|src|source): /i.test(p)).map(p => `${l.id}: "${p.slice(0, 40)}" is not a line type and would show as text`))),
     ...LESSONS.flatMap(l => l.steps.flatMap((s, i) => [!s.note && 'needs a "* Label: text" note', !TAGS.includes(s.tag) && `has the unknown tag "${s.tag}"`].filter(Boolean).map(t => `${l.id}-${i + 1} ${t}`)))
   ],
+  levels: ({ LESSONS, LEVELS }) => LESSONS.filter(l => !LEVELS[l.level]).map(l => `${l.id}: needs "level: basic", "level: intermediate" or "level: advanced", got "${l.level || ''}"`),
   diagram: ({ LESSONS, ICON, FILL, shown, edgesAt, parseEdge, parseFlow }) => LESSONS.flatMap(l => {
     const known = id => id in l.nodes, bad = l.edges.filter(e => { const x = reads(() => parseEdge(e)); return !x || !known(x.a) || !known(x.b); });
     const look = [[l.icon, l.color], ...Object.values(l.nodes).filter(n => n.c).map(n => [n.i, n.c])];
@@ -540,6 +541,9 @@ const reading = async browser => {
   expect((await page.locator('#hits').innerText()).startsWith('No lesson'), 'a search without a result should say so');
   await page.locator('#hunt').fill('');
   expect(await page.locator('.paths').isVisible(), 'an empty search should bring the home page back');
+  await page.locator('.levels button[data-level="basic"]').click();
+  expect(await page.locator('.topics a[href="#problem-1"]').isVisible() && await page.locator('.topics a[href="#quantize-1"]').count() === 0, 'the Basic level filter did not filter lessons');
+  await page.locator('.levels button[data-level="all"]').click();
   await page.locator('.topics summary', { hasText: 'Running models' }).click();
   await page.locator('.topics a[href="#quantize-1"]').click();
   expect(await shows(page, 'quantize-1'), 'a lesson in a topic did not open');

@@ -1,6 +1,7 @@
 courseText('basics/messaging', () => {/*
 @queue | Message queues | list | green | Messaging
 Accept the work now, do it soon, and never lose it.
+level: intermediate
 metrics: Upload replies in / Spike / Worker crashes / Bad message
 learn: Decouple asking from doing>2; Absorb a burst>3; Deliver at least once>4; Set poison messages aside>5
 legend: req=request, job=job, res=accepted, bad=failed, ctl=done
@@ -64,6 +65,7 @@ flows: req:u>api job:api>q@0.9 res:api>u@1 job:q>w1@2 job:q>w2@2.2 ctl:w1>q@3.4
 ?? One broken file makes a worker crash again and again. What should happen to it? | Try it again until it works | *After a few tries, move it to a separate queue | Delete it, so that the others can go on | The line must move on, and somebody must see the file. A dead letter queue does both.
 @stream | Event streams | wave | blue | Messaging
 A log of everything that happened, that anyone can read, again and again.
+level: intermediate
 metrics: New consumer / Order of events / Reads in parallel / Fix a bug
 learn: A log, not a queue>2; Keep related events in order>3; Share the work>4; Rewind and replay>5
 legend: req=event, data=read, ctl=replay, job=write
@@ -126,6 +128,7 @@ flows: req:sh>p1 req:sh>p2@0.3 data:p1>em@1 data:p2>st@2 data:p2>an@2.2
 ?? A bug gave last week's totals wrong. What can a stream do that a queue cannot? | Send each event faster the second time | *Read last week's events again, with the fix | Fix the totals without any new code | Reading does not remove events. Move the offset back and run the corrected code.
 @outbox | The outbox | mail | orange | Messaging
 Change your data and tell others about it, without losing one of the two.
+level: advanced
 metrics: Crash in between / Same message twice / Sender stands still / Who else can listen
 learn: Why two writes drift apart>2; Save the message with the data>3; Send it at least once>4; Choose how to read the outbox>5; Keep it small and in order>6
 legend: req=request, data=saved row, job=message, bad=lost, ctl=mark as sent, res=reply
@@ -197,6 +200,7 @@ flows: req:m>api data:api>db@0.9 data:api>ob@0.9 job:ob>rel@2 job:rel>br@2.9 job
 ?? Why does a transaction around "save" and "send" not solve the problem? | It would make each sign-up much too slow | *The broker is not part of that transaction | Messages are too large for a transaction | A database can only undo its own changes. It cannot call a message back from another system.
 @realtime | Real-time connections | bell | orange | Messaging
 How the server gets a word in, when only the browser may start a conversation.
+level: intermediate
 metrics: Delay / Requests wasted / Server can push / After a drop
 learn: Ask again and again>2; Keep the line open>3; Find the right server>4; Come back after a drop>5
 legend: req=ask, res=update, data=publish, bad=lost, ctl=resume

@@ -1,6 +1,7 @@
 courseText('ai/serving-and-knowledge', () => {/*
 @inference | LLM inference platform | chip | yellow | Serving and knowledge
 Many teams, many open models, one API. The GPU memory decides almost everything.
+level: advanced
 metrics: Batching / Chats on one GPU / Who waits / Scales on
 learn: Why the first token and the rest have different limits>2; Size a GPU from weights and KV cache>3; Why continuous batching wins>4; Queue, route and pool requests>6; Scale up when weights take minutes to load>8
 legend: res=tokens, data=weights
@@ -113,6 +114,7 @@ flows: req:teams>api>sched>router>p70 job:batch>api>sched>router>p8@0.7 res:p70>
 ?? Decode is slow with one user on the GPU. What is the limit? | Network to the client | *Memory bandwidth | Compute (FLOPs) | Every decode step reads all the weights again. For 16 GB of weights on 3.35 TB/s, that caps one stream at about 200 tokens per second.
 @chatgpt | ChatGPT, end to end | chat | blue | Serving and knowledge
 How a pile of text becomes a model, and how one message becomes a streamed answer.
+level: basic
 metrics: User sees text after / Remembers the chat / Model used / Unsafe output
 learn: Turn daily users into tokens, GPUs and dollars>2; What each training stage adds>4; Why chat needs state around a stateless model>6; Tools and model routing>8; What blocks a release>9
 legend: req=message, res=tokens, ctl=check
@@ -233,6 +235,7 @@ flows: req:you>chat>mod>orch>router>big data:mem>orch@1.6 tool:orch>tools@2 res:
 ?? You must cut serving cost by half. What do you try first? | *Send easy turns to a small model, cache prefixes | Turn off streaming for the people on the free plan | Train a new and smaller model on your own chats | Routing, caching and shorter prompts cut the tokens you pay full price for. Streaming changes how fast it feels, not what it costs.
 @gateway | LLM gateway | gate | orange | Serving and knowledge
 One door for every model call in the company: one key, one bill, one place for limits.
+level: intermediate
 metrics: Provider keys in apps / Runaway spend / Repeated questions / Provider outage
 learn: Why direct calls to providers do not scale>2; Limit tokens, not only requests>3; Redact before data leaves>5; When a semantic cache lies>6; Fall back without waiting for timeouts>8
 legend: data=cache or counter, ctl=test call, bad=failed
@@ -338,6 +341,7 @@ flows: req:teamA>gw>limits>route>provA res:provA>route>limits>gw>teamA@2.9 req:t
 ?? Similar questions share one cached answer. What else must the key include? | The length and the language of the question | *Tenant, model version and prompt version | The provider, its region and its current status | Without the tenant, one customer can receive another one's answer. Without the versions, a new prompt keeps serving old answers.
 @rag | Enterprise RAG | search | green | Serving and knowledge
 10 million documents, and nobody may see an answer built from a file they cannot open.
+level: basic
 metrics: Index / Leaks / Finds exact codes / When sources disagree
 learn: Two pipelines: ingest and query>2; Size 200 million vectors>3; Where the permission filter belongs>4; Why hybrid search and reranking>6; Answer when documents disagree>7
 legend: req=question, data=chunks, ctl=permissions, bad=leak
@@ -435,6 +439,7 @@ see: ragtest-1=Finding out why an answer is wrong
 ?? A single user wants to chat with three short PDFs. What do you build? | *The full text in a long, cached prompt | A small model tuned on the three files | The same sharded index, with fewer shards | For a few small documents, skip retrieval. Put the text in a long context prompt and use prompt caching.
 @memory | Assistant memory | brain | lilac | Serving and knowledge
 Remember what helps, forget what does not, and let the user see both.
+level: basic
 metrics: Knows you in chat 5 / Contradictions / Added wait per turn / User control
 learn: Five kinds of memory>2; Fit a long chat in a small window>3; Write after the reply, not before>4; Why reconciling is the hard part>5; What "forget me" has to reach>7
 legend: req=message, res=reply, data=facts, ctl=delete
@@ -526,6 +531,7 @@ flows: req:you>asst data:store>recall>asst@0.5 res:asst>you@2 data:asst>extract>
 ?? A deleted fact comes back a week later. Most likely cause? | The recall budget is set too low | The model learned it into its weights | *It was extracted again from the raw log | Deleting only the stored fact leaves its source. Remove or mark the log entry too, and make sure backups follow.
 @ragtest | RAG quality | gauge | green | Serving and knowledge
 The answer is wrong. Find out whether the search or the writing failed, then repair that half.
+level: intermediate
 metrics: Page found / Claims supported / Checked on / When it fails
 learn: Split the problem in two>2; Measure the search alone>3; Check each claim>4; Repair the chunks>5; Test each change>6
 legend: req=question, data=pages, res=answer, ctl=scores, job=new chunks, bad=wrong answer
@@ -607,6 +613,7 @@ flows: job:chunk>idx req:qs>search>write@0.6 data:idx>grade@2 data:write>grade@2
 ?? You double the results from 5 to 10 pages. Recall rises, but more answers are wrong. Why? | The search now finds pages that do not exist | *The writer has more text that is close, but wrong | The questions became harder for the model | More pages bring more near misses. Rerank them and pass on only the best few.
 @knowledgearchitecture | Knowledge architecture lab | book | green | Serving and knowledge
 RAG, OKF and ICM solve different problems. Run the same questions through all three layers.
+level: intermediate
 metrics: Source corpus / Context budget / Authority / Evidence
 learn: Separate retrieval, representation and workflow>2; Read a linked knowledge catalog>3; Use staged context without calling it retrieval>4; Keep old and conflicting facts apart>5; Compare measured outcomes fairly>6; Read a real query trace>7
 legend: req=question, data=evidence, ctl=eligibility, res=record, bad=miss
@@ -686,6 +693,7 @@ flows: data:docs>catalog>policy req:question>policy>retrieve@.4 data:retrieve>st
 ?? A dense search returns five passages for an unanswerable question. What does this establish? | It proves the assistant returned a supported answer | It proves the knowledge catalog has no useful links | *It proves only that the index can rank some passages | Search relevance alone cannot tell whether there is enough evidence to answer.
 @newserve | Newer serving methods | chip | yellow | Serving and knowledge
 Split the work, wake a part of the model, limit the thinking. Three ideas behind current LLM platforms.
+level: advanced
 metrics: Others wait / First token / Work per token / Thinking
 learn: Separate reading from writing>2; Move a cache in time>3; Pay for the active part>4; Keep experts evenly busy>5; Limit the thinking>6
 legend: req=prompt, data=KV cache, res=tokens, ctl=limit, bad=stalled
@@ -763,6 +771,7 @@ flows: ctl:plan>router req:user>router>pre@0.4 data:pre>dec@1.9 req:dec>ea@2.6 r
 ?? Prompts are short and answers are long. What does a separate prefill pool give you? | *Little, because reading hardly interrupts writing | A lot, because long answers need more readers | A lot, because the cache does not have to move | Splitting pays when long prompts disturb others. Here you would run two pools, and move caches, for almost nothing.
 @caches | Which cache is which | list | pink | Serving and knowledge
 Five stores, two ideas. Know what each one saves before you add it.
+level: basic
 metrics: Bill for a day / First word after / Answered without the model / Stores in use
 learn: Tell the two families apart>2; Follow a question through all five>3; See when storing pays off>4; Store what tools say>5; Choose the first one, and the one to avoid>6
 legend: req=question, data=stored, res=answer, job=look up, bad=not found
@@ -842,6 +851,7 @@ flows: req:user>app>resp job:app>tools@1 req:app>model@1.8 data:prefix>model@2.6
 ?? The beginning of a prompt comes from the prompt cache. What do you still pay in full? | Nothing, because the work was stored | *The new text and the whole answer | The answer, but none of the new text | Only the reading of the beginning is saved. The rest of the prompt is read, and the answer is written as always.
 @lookalike | A semantic cache you can trust | search | green | Serving and knowledge
 Two questions look the same and need different answers. Find that out before your users do.
+level: intermediate
 metrics: Answered from the store / Wrong among them / You find out from / After a change
 learn: Why no line separates right from wrong>2; What a wrong hit may cost>3; How to measure it without risk>4; What code must decide first>5; How to clear old answers>6
 legend: req=question, data=stored answer, res=answer, ctl=comparison, bad=wrong answer

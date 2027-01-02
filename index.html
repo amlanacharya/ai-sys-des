@@ -99,7 +99,9 @@ code{background:var(--lilac);border-radius:5px;padding:1px 5px;overflow-wrap:any
 #home{display:none;scroll-margin-top:90px}.athome #home{display:grid;gap:14px}.athome #nav,.athome #mid,.athome #side,.athome #menu{display:none}
 .athome main{grid-template-columns:minmax(0,1fr);max-width:1240px;padding-bottom:40px}
 #home h1{font-size:clamp(28px,4vw,42px);line-height:1.08;font-weight:800;letter-spacing:-.02em;text-wrap:balance}#home>p{max-width:62ch;color:var(--soft)}
-#home h2{font-size:17px;margin:14px 0 8px}#home .tracks{display:flex;gap:10px;flex-wrap:wrap}#home .tracks button[aria-pressed=true]{background:var(--leaf)}
+#home h2{font-size:17px;margin:14px 0 8px}#home .tracks,#home .levels{display:flex;gap:10px;flex-wrap:wrap}#home .tracks button[aria-pressed=true],#home .levels button[aria-pressed=true]{background:var(--leaf)}#home .levels{gap:8px}#home .levels .btn{min-height:38px;padding:0 12px;font-size:13px}
+.lvl{display:inline-block;font-style:normal;font-size:11px;font-weight:700;padding:0 7px;border-radius:99px;border:1px solid var(--line);line-height:1.5;vertical-align:middle}.lvl.basic{background:var(--leafsoft);color:var(--good)}.lvl.intermediate{background:var(--warnbg);color:var(--warn)}.lvl.advanced{background:var(--lilac);color:var(--ink)}
+#nav .lvls{display:flex;gap:4px;margin:0 0 10px}#nav .lvls button{flex:1;min-height:34px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--chip);font-size:12px;font-weight:700}#nav .lvls button[aria-pressed=true]{background:var(--leaf);border-color:var(--ink)}
 .cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
 .cards a,#home .cont{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;text-decoration:none;line-height:1.4}
 .cards a:hover{border-color:var(--ink)}.cards i{grid-row:span 2;width:44px;height:44px;border-radius:12px;border:1.5px solid #23201c;color:#23201c;display:grid;place-items:center}
@@ -239,8 +241,9 @@ const parseLesson = text => {
     m = [...m]; for (const [, k, v] of (s.set || '').matchAll(/(\d)=(.*?)(?= \d=|$)/g)) m[k] = mark(v);
     return { ...s, m, lab: i === blocks.length - 1 ? 'quiz' : s.lab };
   });
-  return { id, name, icon, color, group, sub, mins: minsOf(steps.length), metrics: field('metrics').split(' / '), learn: field('learn').split('; ').map(x => { const [t, k] = x.split('>'); return [t.trim(), +k]; }), legend: { ...COMMON, ...pairs(field('legend'), ',') }, nodes: Object.fromEntries(lines.slice(lines.indexOf('nodes:') + 1).filter(l => l.includes(' | ')).map(parseNode)), edges: field('edges').split(' '), steps, quiz };
+  return { id, name, icon, color, group, level: field('level'), sub, mins: minsOf(steps.length), metrics: field('metrics').split(' / '), learn: field('learn').split('; ').map(x => { const [t, k] = x.split('>'); return [t.trim(), +k]; }), legend: { ...COMMON, ...pairs(field('legend'), ',') }, nodes: Object.fromEntries(lines.slice(lines.indexOf('nodes:') + 1).filter(l => l.includes(' | ')).map(parseNode)), edges: field('edges').split(' '), steps, quiz };
 };
+const LEVELS = { basic: 'Basic', intermediate: 'Intermediate', advanced: 'Advanced' };
 const parseLessons = text => ("\n" + text).split("\n@").slice(1).map(t => { try { return parseLesson(t); } catch (e) { throw Error(`lesson "${t.split(' ')[0]}" cannot be read: ${e.message}`); } });
 const parseRefs = text => text.trim().split(/^# /m).slice(1).map(b => { const [topic, ...ls] = b.trim().split('\n'); return { topic, items: ls.filter(Boolean).map(l => { const [title, url, ids] = l.split(' | '); return { title, url, ids: ids.split(' ') }; }) }; });
 
@@ -640,7 +643,7 @@ const copyPrompt = async b => {
 };
 
 const start = hot => {
-let track = 'ai', li = 0, si = 0, paused = false, clock = 0, portrait = false, flows = [], total = 1, sig = '', nodes = new Map(), tick = 0;
+let track = 'ai', level = 'all', li = 0, si = 0, paused = false, clock = 0, portrait = false, flows = [], total = 1, sig = '', nodes = new Map(), tick = 0;
 const labState = hot.labs || {}, done = stored('aisys-done') || {};
 const count = id => (done[id] || []).length;
 const seen = l => count(l.id) >= l.steps.length;
@@ -779,13 +782,17 @@ const setLab = next => {
 const beat = () => { clearInterval(tick); const lab = LABS[S().lab]; if (lab?.tick) tick = setInterval(() => { if (!paused && !document.hidden) setLab(lab.tick(state(S().lab))); }, lab.every); };
 
 // Page
-// Every word of the question must be in the name, the topic or the key words of the lesson.
-const matches = (l, q) => { const text = `${l.name} ${l.group} ${l.words}`.toLowerCase(); return q.toLowerCase().split(/\s+/).every(w => text.includes(w)); };
-const filterNav = () => { const q = $('find').value.trim().toLowerCase(); $('nav').querySelectorAll('details').forEach(d => { const as = [...d.querySelectorAll('a')]; as.forEach(a => { a.style.display = matches(lessonOf(a.hash.slice(1).split('-')[0]), q) ? '' : 'none'; }); const any = as.some(a => !a.style.display); d.style.display = any ? '' : 'none'; d.open = q ? any : L().track === track ? d.querySelector('summary span').textContent === L().group : d === $('nav').querySelector('details'); }); };
+// Every word of the question must be in the name, the topic, the level or the key words of the lesson.
+const byLevel = l => level === 'all' || l.level === level;
+const levelBadge = l => l.level ? `<em class="lvl ${l.level}">${LEVELS[l.level]}</em>` : '';
+const matches = (l, q) => { const text = `${l.name} ${l.group} ${l.level || ''} ${l.words}`.toLowerCase(); return q.toLowerCase().split(/\s+/).every(w => text.includes(w)); };
+const filterNav = () => { const q = $('find').value.trim().toLowerCase(); $('nav').querySelectorAll('details').forEach(d => { const as = [...d.querySelectorAll('a')]; as.forEach(a => { a.style.display = matches(lessonOf(a.hash.slice(1).split('-')[0]), q) ? '' : 'none'; }); const any = as.some(a => !a.style.display); d.style.display = any ? '' : 'none'; d.open = q || level !== 'all' ? any : L().track === track ? d.querySelector('summary span').textContent === L().group : d === $('nav').querySelector('details'); }); };
 const drawNav = () => {
   const row = (l, i) => `<a href="#${l.id}-1" ${i === li ? 'aria-current="page"' : ''}><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><span>${l.name}</span><em>${count(l.id)}/${l.steps.length}</em></a>`;
   const old = $('find')?.value || '';
-  $('nav').innerHTML = `<div class="opts" role="group" aria-label="Track">${TRACKS.map(([k, t]) => `<button data-track="${k}" aria-pressed="${k === track}">${t}<small>${LESSONS.filter(l => l.track === k).length}</small></button>`).join('')}</div><input type="text" id="find" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off">${GROUPS(track).map(g => { const ls = LESSONS.map((l, i) => [l, i]).filter(([l]) => l.group === g); return `<details ${(L().track === track ? g === L().group : g === GROUPS(track)[0]) ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>${g}</span><em>${ls.length}</em></summary>${ls.map(([l, i]) => row(l, i)).join('')}</details>`; }).join('')}`;
+  const lvls = [['all', 'All', 'All levels'], ['basic', 'Basic', 'Basic'], ['intermediate', 'Int', 'Intermediate'], ['advanced', 'Adv', 'Advanced']];
+  const groups = GROUPS(track).map(g => [g, LESSONS.map((l, i) => [l, i]).filter(([l]) => l.group === g && byLevel(l))]).filter(([, ls]) => ls.length);
+  $('nav').innerHTML = `<div class="opts" role="group" aria-label="Track">${TRACKS.map(([k, t]) => `<button data-track="${k}" aria-pressed="${k === track}">${t}<small>${LESSONS.filter(l => l.track === k).length}</small></button>`).join('')}</div><div class="lvls" role="group" aria-label="Level">${lvls.map(([k, t, a]) => `<button data-level="${k}" aria-pressed="${k === level}" aria-label="${a}">${t}</button>`).join('')}</div><input type="text" id="find" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off">${groups.map(([g, ls], idx) => `<details ${(level !== 'all' || (L().track === track ? g === L().group : idx === 0)) ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>${g}</span><em>${ls.length}</em></summary>${ls.map(([l, i]) => row(l, i)).join('')}</details>`).join('')}`;
   $('find').value = old; if (old) filterNav();
   $('prog').textContent = `Step ${si + 1}/${L().steps.length}`;
 };
@@ -806,7 +813,7 @@ const draw = (fresh, move) => {
   const l = L(), s = S(), n = l.steps.length;
   Object.assign(done, stored('aisys-done')); done[l.id] = [...new Set([...(done[l.id] || []), si])]; save('aisys-done', done); changeAnswers(() => {});
   const mates = LESSONS.filter(x => x.group === l.group), p = pathOf(l), place = p ? `${p.name}, ${p.ids.indexOf(l.id) + 1} of ${p.ids.length}` : `${l.group}, lesson ${mates.indexOf(l) + 1} of ${mates.length}`;
-  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${place}, about ${l.mins} min</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>${breakLink(l) ? `<a class="btn break-lesson-link" href="#break-${breakLink(l)[0]}">Open Break Lab</a>` : ''}`;
+  if (fresh) $('head').innerHTML = `<p class="crumb"><a href="#home">All lessons</a> / ${place}, about ${l.mins} min ${levelBadge(l)}</p><h1>${l.name}</h1><p class="sub">${l.sub}</p>${breakLink(l) ? `<a class="btn break-lesson-link" href="#break-${breakLink(l)[0]}">Open Break Lab</a>` : ''}`;
   $('mets').innerHTML = l.metrics.map((m, i) => { const [v, t] = [].concat(s.m[i]); return `<div class="${t || ''}"><dt>${m}</dt><dd>${v === '-' ? '–' : esc(v)}</dd></div>`; }).join('');
   $('text').innerHTML = `<div class="top"><span>Step ${si + 1} of ${n}</span><span class="tag ${s.tag}">${s.tag}</span></div><h2>${rich(s.h)}</h2>${s.p.map(p => `<p>${rich(p)}</p>`).join('')}${s.code ? `<pre tabindex="0"><code>${esc(s.code.join('\n'))}</code></pre>` : ''}<div class="note"><b>${s.note[0]}</b>${rich(s.note[1])}</div>${s.ch ? `<ul class="ch" aria-label="What changed">${s.ch.map(([k, t]) => `<li><i class="${k === '~' ? 'm' : ''}">${k}</i>${rich(t)}</li>`).join('')}</ul>` : ''}${s.see ? (x => `<p><a class="see" href="#${x.id}-${x.step}">Related: ${esc(x.t)}</a></p>`)(seeOf(s.see)) : ''}${si === n - 1 ? practiceHtml(l) + nextLessonHtml() : ''}${s.assume ? `<p class="fine">${esc(s.assume)}</p>` : ''}<div id="go"><button class="btn" id="back" ${back() ? '' : 'disabled'}>Back</button><button class="btn go" id="next"><span>${nextLabel()}</span><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div><p id="keys">Arrow keys to step, R to replay, Space to pause</p>`;
   $('rail').innerHTML = `<ol>${l.steps.map((x, i) => `<li class="${i < si ? 'past' : i === si ? 'on' : ''}"><button data-step="${i}" ${i === si ? 'aria-current="step"' : ''}><b>${i + 1}</b>${x.n}</button></li>`).join('')}</ol>`;
@@ -828,13 +835,15 @@ const pathHtml = p => {
 ${todo ? `<a class="btn" href="${resumeAt(todo)}">${begun ? 'Continue' : 'Start'}: ${todo.name}</a>` : '<p>Path finished.</p>'}
 <details ${p.name === chosen ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${ls.length} lessons, in order</summary><ol>${ls.map(row).join('')}</ol></details></section>`;
 };
-const card = l => `<a href="#${l.id}-1" class="${isDone(l) ? 'done' : ''}"><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><b>${l.name}</b><span>${statusOf(l)}</span></a>`;
+const card = l => `<a href="#${l.id}-1" class="${isDone(l) ? 'done' : ''}"><i style="background:${FILL[l.color][1]}">${icon(l.icon)}</i><b>${l.name}</b><span>${statusOf(l)} · ${levelBadge(l)}</span></a>`;
 const lessonsHtml = () => {
-  const at = seeOf(last || ''), was = lessonOf(at.id);
+  const at = seeOf(last || ''), was = lessonOf(at.id), inTrack = LESSONS.filter(l => l.track === track);
   const cont = was && !isDone(was) ? `<a class="cont" href="#${last}"><span>Continue: ${was.name}</span><span>${seen(was) ? 'Quiz left' : `Step ${at.step}/${was.steps.length}`}</span></a>` : '';
+  const lvlBar = `<div class="levels" role="group" aria-label="Level">${[['all', 'All levels'], ...Object.entries(LEVELS)].map(([k, t]) => `<button class="btn" data-level="${k}" aria-pressed="${k === level}">${t} (${k === 'all' ? inTrack.length : inTrack.filter(l => l.level === k).length})</button>`).join('')}</div>`;
+  const groups = GROUPS(track).map(g => [g, LESSONS.filter(l => l.group === g && byLevel(l))]).filter(([, ls]) => ls.length);
   return {
     top: `<h1>Pick a lesson</h1><p>Each one stands alone: 5 to 10 short steps with a moving diagram, something to try and a quick check. Follow a path, or open a topic below.</p>${whoHtml()}<div id="seek"><input type="text" id="hunt" placeholder="Find a lesson" aria-label="Find a lesson" autocomplete="off"><p id="hits" class="fine" role="status"></p><div id="found" class="cards"></div></div>${cont}<a class="cont plain" href="#exercises"><span>Practice: ${EXERCISES.length} exercises with prompts for AI agents</span></a><a class="cont plain" href="#break"><span>Break Lab: test load and repair systems</span></a><div><h2>Paths: lessons in a good order</h2><div class="paths">${PATHS.map(pathHtml).join('')}</div></div><h2>All lessons</h2>`,
-    list: `<div class="refs topics">${GROUPS(track).map(g => { const ls = LESSONS.filter(l => l.group === g), ready = ls.filter(isDone).length; return `<details ${was?.group === g ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${g}<em>${ready ? `${ready} of ${ls.length} done` : `${ls.length} lessons`}</em></summary><div class="cards">${ls.map(card).join('')}</div></details>`; }).join('')}</div>`
+    list: `${lvlBar}<div class="refs topics">${groups.map(([g, ls]) => { const ready = ls.filter(isDone).length; return `<details ${level !== 'all' || was?.group === g ? 'open' : ''}><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>${g}<em>${ready ? `${ready} of ${ls.length} done` : `${ls.length} ${ls.length === 1 ? 'lesson' : 'lessons'}`}</em></summary><div class="cards">${ls.map(card).join('')}</div></details>`; }).join('')}</div>`
   };
 };
 const progressLink = () => {
@@ -940,6 +949,7 @@ document.addEventListener('click', e => {
   else if (b && 'copy' in b.dataset) copyPrompt(b);
   else if (b?.dataset.home) openTab(b.dataset.home);
   else if (b?.dataset.track) { track = b.dataset.track; $('find').value = ''; drawNav(); $('nav').querySelector(`[data-track=${track}]`).focus(); }
+  else if (b?.dataset.level) { level = b.dataset.level; if (document.body.classList.contains('athome')) { drawHome(); $('home').querySelector(`[data-level=${level}]`)?.focus(); } else { drawNav(); $('nav').querySelector(`[data-level=${level}]`)?.focus(); } }
   else if (b?.dataset.step) go([li, +b.dataset.step]);
   else if (b?.dataset.q) { const l = L(), q = l.quiz[b.dataset.q]; changeAnswers(a => { (a[l.id] ||= {})[q.q] = q.o[b.dataset.j]; }); drawQuiz(); }
   else if (b?.id === 'retry') show(true);

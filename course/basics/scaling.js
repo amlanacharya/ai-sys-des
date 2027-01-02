@@ -1,6 +1,7 @@
 courseText('basics/scaling', () => {/*
 @balance | Load balancing | split | orange | Scaling
 One address in front, many servers behind, and nobody notices when one dies.
+level: basic
 metrics: Server dies / Slow server / Deploys / Balancer dies
 learn: Spread the requests>2; Choose a better policy>3; Notice dead servers>4; Do not create a new single point>5
 legend: req=request, ctl=health check, bad=failed, res=reply
@@ -62,6 +63,7 @@ flows: req:u>lb>a req:u>lb>c@0.5 ctl:lb>lb2@0.8 res:a>lb@1.9
 ?? A server answers its health check, but each page gives an error. What was wrong with the check? | It ran too often and overloaded the server | *It did not test what the pages need | It came from the wrong data centre | "I am running" is not "I can serve". Check the parts a real request uses, but only those of this server.
 @cache | Caching | clock | green | Scaling
 Keep the answer nearby, and know when it stops being true.
+level: basic
 metrics: Average read / Database load / Stale for / Hot key expires
 learn: Read through a cache>2; Why the hit rate rules>3; Keep it fresh enough>4; Survive a stampede>5
 legend: req=read, res=cached, data=from database, ctl=delete, bad=overload
@@ -124,6 +126,7 @@ flows: req:u>app>c res:c>app>u@1.6 req:ed>app@0.5 ctl:app>c@2.8
 ?? A popular key expires, and 1,000 requests query the database at once. What do you add? | A longer expiry time for all the keys | *One request rebuilds it, the others wait | A second cache with the same expiry time | A longer expiry only delays the same crash. Let one do the work and share the result.
 @cdn | Content delivery | cloud | lilac | Scaling
 Copies of your files in hundreds of cities, and a way to change them.
+level: basic
 metrics: Distance / Origin load / New version visible / Origin down
 learn: Serve from nearby>2; Say what may be cached>3; Change a file safely>4; Shield the origin>5
 legend: req=request, res=file, data=fill, ctl=purge
@@ -187,6 +190,7 @@ flows: req:u1>e1 res:e1>u1@0.9 req:u2>e2@0.3 res:e2>u2@1.3 data:or>e2@2.2
 ?? A page shows the user's name and balance. What should its cache header say? | *That no shared cache may store it | That it may be stored for one minute | That the edge may serve it when the origin is down | Shared caches give the same copy to the next visitor. Personal pages must not be there at all.
 @stateless | Stateless services | server | blue | Scaling
 Servers you can lose at any moment, because nothing important lives on them.
+level: basic
 metrics: Server restarts / Adding a server / Uploaded files / Scheduled jobs
 learn: Find the hidden state>2; Move sessions out>3; Move files and jobs out>4; Scale automatically>5
 legend: req=request, data=session or file, bad=logged out, ctl=scale
